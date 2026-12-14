@@ -2,6 +2,8 @@
 import MargEVTFormal.Backtest
 import MargEVTFormal.Basic
 import MargEVTFormal.BootstrapVariance
+import MargEVTFormal.ConditionalRL
+import MargEVTFormal.ExtremalDependence
 import MargEVTFormal.ExtremalIndex
 import MargEVTFormal.FiniteHorizonVar
 import MargEVTFormal.GEVMaxStable
