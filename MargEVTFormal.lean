@@ -1,4 +1,5 @@
 -- Raiz da biblioteca: importa todos os módulos (para `lake build`).
+import MargEVTFormal.AdaptiveBIC
 import MargEVTFormal.Backtest
 import MargEVTFormal.Basic
 import MargEVTFormal.BootstrapVariance
@@ -23,6 +24,7 @@ import MargEVTFormal.PenaltyTransfer
 import MargEVTFormal.Residuals
 import MargEVTFormal.ResidualsIndep
 import MargEVTFormal.ReturnLevel
+import MargEVTFormal.RootFinding
 import MargEVTFormal.ShapeBound
 import MargEVTFormal.ShapeBoundGEV
 import MargEVTFormal.UniformLLNDeriv
