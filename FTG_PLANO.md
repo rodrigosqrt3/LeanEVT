@@ -16,7 +16,7 @@ Outras formalizações existentes (para comparação, não usadas como dependên
 
 | # | Módulo | Conteúdo | Estado |
 |---|---|---|---|
-| 1 | `FTGAffine` | Unicidade do tipo afim: G(ax+b) = G(cx+d) ⇒ a = c, b = d | escrito |
+| 1 | `FTGAffine` | Unicidade do tipo afim: G(ax+b) = G(cx+d) ⇒ a = c, b = d | **feito** |
 | 2 | `FTGTypes` | Convergência de tipos (Khintchine): se F_n(a_n x + b_n) → G e F_n(α_n x + β_n) → G*, ambos não degenerados, então α_n/a_n → A e (β_n − b_n)/a_n → B, com G*(x) = G(Ax + B). Via pseudo-inversas. | a fazer |
 | 3 | `FTGMaxStable` | Limite de máximos ⇒ max-estável: para todo k, G^k(A_k x + B_k) = G(x). Usa etapa 2 com F^{nk}. | a fazer |
 | 4 | `FTGRealT` | De k inteiro para t > 0 real: G^t(A(t)x + B(t)) = G(x), com A, B mensuráveis/monótonas. Usa etapa 2 com n_t = ⌊nt⌋. | a fazer |
