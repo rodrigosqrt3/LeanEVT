@@ -29,7 +29,7 @@ ORDER="Backtest Basic BootstrapVariance GEVMaxStable ExtremalIndex FiniteHorizon
 GPDQuantile ConditionalRL ExtremalDependence ReturnLevel ImplicitSensitivity JensenGap KKTFarkas LassoKKT AdaptiveBIC MCRootCLT UniformLLNDeriv
 MCRootSE ModifiedScale PPEquivalence NHPPLikelihood PBdHExamples PenaltyTransfer Residuals
 ResidualsIndep ShapeBound ShapeBoundGEV UniformMC VARStable VARCompanion VARMAInfinity
-VARPolyIdentity WaitingTime RootFinding"
+VARPolyIdentity WaitingTime RootFinding MRL SimMetrics"
 [ $# -gt 0 ] && ORDER="$*"
 
 : > verificar.log

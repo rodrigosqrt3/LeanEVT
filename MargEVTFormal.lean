@@ -16,6 +16,7 @@ import MargEVTFormal.KKTFarkas
 import MargEVTFormal.LassoKKT
 import MargEVTFormal.MCRootCLT
 import MargEVTFormal.MCRootSE
+import MargEVTFormal.MRL
 import MargEVTFormal.ModifiedScale
 import MargEVTFormal.NHPPLikelihood
 import MargEVTFormal.PBdHExamples
@@ -27,6 +28,7 @@ import MargEVTFormal.ReturnLevel
 import MargEVTFormal.RootFinding
 import MargEVTFormal.ShapeBound
 import MargEVTFormal.ShapeBoundGEV
+import MargEVTFormal.SimMetrics
 import MargEVTFormal.UniformLLNDeriv
 import MargEVTFormal.UniformMC
 import MargEVTFormal.VARCompanion
