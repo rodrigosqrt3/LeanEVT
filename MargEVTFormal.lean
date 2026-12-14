@@ -6,6 +6,8 @@ import MargEVTFormal.BootstrapVariance
 import MargEVTFormal.ConditionalRL
 import MargEVTFormal.ExtremalDependence
 import MargEVTFormal.ExtremalIndex
+import MargEVTFormal.FTGAffine
+import MargEVTFormal.FTGFunctional
 import MargEVTFormal.FiniteHorizonVar
 import MargEVTFormal.GEVMaxStable
 import MargEVTFormal.GEVtoGPD
