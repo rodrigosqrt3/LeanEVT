@@ -8,6 +8,8 @@ import MargEVTFormal.ExtremalDependence
 import MargEVTFormal.ExtremalIndex
 import MargEVTFormal.FTGAffine
 import MargEVTFormal.FTGFunctional
+import MargEVTFormal.FTGQuantile
+import MargEVTFormal.FTGTypes
 import MargEVTFormal.FiniteHorizonVar
 import MargEVTFormal.GEVMaxStable
 import MargEVTFormal.GEVtoGPD
