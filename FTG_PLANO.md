@@ -34,3 +34,18 @@ convergência em pontos de continuidade); 3 e 4 são diretas a partir de 2.
 - `IsCDF G`: monótona, contínua à direita, limites 0 em −∞ e 1 em +∞.
 - `Nondegenerate G`: existe x com 0 < G(x) < 1.
 - Convergência de distribuições: convergência pontual nos pontos de continuidade do limite.
+
+## Pickands–Balkema–de Haan (15/12/2026)
+
+Direção domínio de atração ⇒ excessos GPD, provada em dois módulos:
+
+- `PBdHCore`: forma padronizada. Se F(a_n z + b_n)^n → exp(−(1+ξz)^{−1/ξ}), então
+  (1 − F(u + s(u)x))/(1 − F(u)) → (1+ξx)^{−1/ξ}, com s(u) = a_{⌊1/(1−F(u))⌋}, ao longo de
+  qualquer filtro com F(u) → 1, F(u) < 1.
+- `PBdH`: `pickands_balkema_de_haan`, combinando com `fisher_tippett_gnedenko`: o ξ dos excessos é
+  o ξ da GEV, e a escala é σ·a_{⌊1/(1−F(u))⌋}.
+
+`#print axioms` (no fim de `PBdH.lean`): os dois teoremas dependem só de `propext`,
+`Classical.choice` e `Quot.sound`.
+
+Falta: a recíproca (excessos GPD ⇒ domínio de atração).

@@ -25,6 +25,8 @@ import MargEVTFormal.MCRootSE
 import MargEVTFormal.MRL
 import MargEVTFormal.ModifiedScale
 import MargEVTFormal.NHPPLikelihood
+import MargEVTFormal.PBdH
+import MargEVTFormal.PBdHCore
 import MargEVTFormal.PBdHExamples
 import MargEVTFormal.PPEquivalence
 import MargEVTFormal.PenaltyTransfer
