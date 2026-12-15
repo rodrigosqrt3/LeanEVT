@@ -1,5 +1,8 @@
 # Plano: prova independente de Fisher–Tippett–Gnedenko
 
+**Concluído em 15/12/2026**: `FTGClassification.fisher_tippett_gnedenko` — todo limite não degenerado de
+máximos normalizados é `gevCDF μ σ ξ` (a mesma definição de `GEVMaxStable`), sem `sorry`.
+
 Objetivo: provar em Lean, sem importar outras bibliotecas de EVT, que toda lei limite
 não degenerada de máximos normalizados é GEV (a menos de transformação afim).
 
@@ -21,7 +24,7 @@ Outras formalizações existentes (para comparação, não usadas como dependên
 | 3 | `FTGMaxStable` | Limite de máximos ⇒ max-estável: para todo k, G^k(A_k x + B_k) = G(x). Usa etapa 2 com F^{nk}. | **feito** como caso t = 1/k da etapa 4 |
 | 4 | `FTGRealT` | De k inteiro para t > 0 real: G^t(A(t)x + B(t)) = G(x), com A, B mensuráveis/monótonas. Usa etapa 2 com n_t = ⌊nt⌋. | **feito** (α(eᵘ), β(eᵘ) mensuráveis como limites) |
 | 5 | `FTGFunctional` | Equações funcionais: A(st) = A(s)A(t) ⇒ A(t) = t^ξ; B satisfaz Cauchy generalizada ⇒ forma de B. Soluções mensuráveis via `AddMonoidHom.continuous_of_measurable` do Mathlib. | **feito** (α = t^c; β = k(t^c − 1) ou k·log t) |
-| 6 | `FTGClassification` | Juntando: G é do tipo GEV(ξ). Recíproca já existe em `GEVMaxStable` (GEV é max-estável). | a fazer |
+| 6 | `FTGClassification` | Juntando: G é do tipo GEV(ξ). Recíproca já existe em `GEVMaxStable` (GEV é max-estável). | **feito**: `fisher_tippett_gnedenko` |
 
 As etapas 1 e 5 são cálculo real puro; a 2 é o coração técnico (pseudo-inversas e
 convergência em pontos de continuidade); 3 e 4 são diretas a partir de 2.

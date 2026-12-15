@@ -68,9 +68,9 @@ lemma mIdx_ne_zero (t : ℝ) (n : ℕ) : mIdx t n ≠ 0 := Nat.succ_ne_zero _
 lemma mIdx_ge {t : ℝ} (ht : 0 < t) (n : ℕ) : (n : ℝ) * t < mIdx t n := by
   unfold mIdx; push_cast; exact Nat.lt_floor_add_one _
 
-lemma mIdx_le {t : ℝ} (ht : 0 < t) (n : ℕ) : (mIdx t n : ℝ) ≤ n * t + 1 := by
+lemma mIdx_le {t : ℝ} (ht : 0 ≤ t) (n : ℕ) : (mIdx t n : ℝ) ≤ n * t + 1 := by
   unfold mIdx; push_cast
-  have := Nat.floor_le (show (0 : ℝ) ≤ n * t by positivity)
+  have := Nat.floor_le (mul_nonneg (Nat.cast_nonneg n) ht)
   linarith
 
 lemma mIdx_tendsto {t : ℝ} (ht : 0 < t) : Tendsto (mIdx t) atTop atTop := by
@@ -90,7 +90,7 @@ lemma mIdx_ratio {t : ℝ} (ht : 0 < t) :
   · filter_upwards [eventually_gt_atTop 0] with n hn
     have hn' : (0 : ℝ) < n := by exact_mod_cast hn
     rw [div_le_iff₀ hn', add_mul, one_div, inv_mul_cancel₀ hn'.ne']
-    linarith [mIdx_le ht n]
+    linarith [mIdx_le ht.le n]
 
 /-- **Etapa 4 para um t fixo.** -/
 theorem realT_fixed (hG : IsCDF G) (hnd : Nondegenerate G) (hF : IsCDF F) {a b : ℕ → ℝ}

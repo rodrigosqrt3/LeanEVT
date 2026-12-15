@@ -7,6 +7,7 @@ import MargEVTFormal.ConditionalRL
 import MargEVTFormal.ExtremalDependence
 import MargEVTFormal.ExtremalIndex
 import MargEVTFormal.FTGAffine
+import MargEVTFormal.FTGClassification
 import MargEVTFormal.FTGFunctional
 import MargEVTFormal.FTGQuantile
 import MargEVTFormal.FTGRealT

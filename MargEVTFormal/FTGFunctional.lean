@@ -58,9 +58,9 @@ lemma mult_one {α : ℝ → ℝ} (hα : ∀ t, 0 < t → 0 < α t)
   nlinarith [h1]
 
 /-- **Equação de Cauchy multiplicativa.** Se α > 0 é multiplicativa em (0, ∞) e
-mensurável, então α(t) = t^c para algum c. -/
+mensurável (em escala log, u ↦ α(eᵘ)), então α(t) = t^c para algum c. -/
 theorem mult_measurable_eq_rpow {α : ℝ → ℝ} (hα : ∀ t, 0 < t → 0 < α t)
-    (hm : ∀ s t, 0 < s → 0 < t → α (s * t) = α s * α t) (hmeas : Measurable α) :
+    (hm : ∀ s t, 0 < s → 0 < t → α (s * t) = α s * α t) (hmeas : Measurable (fun u => α (exp u))) :
     ∃ c : ℝ, ∀ t, 0 < t → α t = t ^ c := by
   -- f(u) = log α(eᵘ) é aditiva
   let f : ℝ →+ ℝ :=
@@ -71,7 +71,7 @@ theorem mult_measurable_eq_rpow {α : ℝ → ℝ} (hα : ∀ t, 0 < t → 0 < �
         rw [exp_add, hm _ _ (exp_pos u) (exp_pos v),
           log_mul (hα _ (exp_pos u)).ne' (hα _ (exp_pos v)).ne'] }
   have hfm : Measurable f :=
-    measurable_log.comp (hmeas.comp measurable_exp)
+    measurable_log.comp hmeas
   have hfc : Continuous f := MeasureTheory.Measure.AddMonoidHom.continuous_of_measurable f hfm
   refine ⟨f 1, fun t ht => ?_⟩
   have hlin : f (log t) = log t * f 1 := by
@@ -101,7 +101,7 @@ theorem beta_of_ne {β : ℝ → ℝ} {c : ℝ} (hc : c ≠ 0)
 
 /-- **β no caso c = 0.** Então β(st) = β(t) + β(s); sendo mensurável, β(t) = k·log t. -/
 theorem beta_of_zero {β : ℝ → ℝ}
-    (hb : ∀ s t, 0 < s → 0 < t → β (s * t) = β t + β s) (hmeas : Measurable β) :
+    (hb : ∀ s t, 0 < s → 0 < t → β (s * t) = β t + β s) (hmeas : Measurable (fun u => β (exp u))) :
     ∃ k : ℝ, ∀ t, 0 < t → β t = k * log t := by
   have h0 : β 1 = 0 := by
     have := hb 1 1 one_pos one_pos; rw [one_mul] at this; linarith
@@ -112,7 +112,7 @@ theorem beta_of_zero {β : ℝ → ℝ}
         intro u v
         rw [exp_add, hb _ _ (exp_pos u) (exp_pos v), add_comm] }
   have hgc : Continuous g :=
-    MeasureTheory.Measure.AddMonoidHom.continuous_of_measurable g (hmeas.comp measurable_exp)
+    MeasureTheory.Measure.AddMonoidHom.continuous_of_measurable g hmeas
   refine ⟨g 1, fun t ht => ?_⟩
   have hlin := map_real_smul g hgc (log t) 1
   simp only [smul_eq_mul, mul_one] at hlin
