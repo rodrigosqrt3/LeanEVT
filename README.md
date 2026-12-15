@@ -1,13 +1,85 @@
 # margEVT_formal
 
-## GitHub configuration
+Lean 4 / Mathlib formalization of the theory behind a master's dissertation on
+**non-stationary extreme value models with adaptive-LASSO covariate selection** and
+**marginal (covariate-averaged) return levels**, implemented in the R package
+margEVT.
 
-To set up your new GitHub repository, follow these steps:
+45 modules, all compiling with **no errors and no `sorry`**.
 
-* Under your repository name, click **Settings**.
-* In the **Actions** section of the sidebar, click "General".
-* Check the box **Allow GitHub Actions to create and approve pull requests**.
-* Click the **Pages** section of the settings sidebar.
-* In the **Source** dropdown menu, select "GitHub Actions".
+## Headline results
 
-After following the steps above, you can remove this section from the README file.
+| Theorem | Module | Statement |
+|---|---|---|
+| Fisher–Tippett–Gnedenko | `FTGClassification` | `fisher_tippett_gnedenko : IsMaxLimit G → ∃ μ σ ξ, 0 < σ ∧ ∀ x, G x = gevCDF μ σ ξ x` |
+| Pickands–Balkema–de Haan (domain of attraction ⇒ GPD excesses) | `PBdH` | `pickands_balkema_de_haan`: with scale `s(u) = σ·a_⌊1/(1−F u)⌋`, `(1 − F(u + s(u)x)) / (1 − F u) → (1 + ξx)^(−1/ξ)` as `F u → 1`, with the same `ξ` as the GEV limit |
+| Convergence of types (Khintchine) | `FTGTypes` | `convergence_of_types` |
+
+`#print axioms` (end of `PBdH.lean`): both theorems depend only on `propext`,
+`Classical.choice` and `Quot.sound`.
+
+The FTG proof follows de Haan & Ferreira (2006), Thm 1.1.3, in six steps: affine type
+uniqueness (`FTGAffine`), quantile convergence (`FTGQuantile`), convergence of types
+(`FTGTypes`), max-stability for real `t > 0` with measurable norming (`FTGRealT`), the
+Cauchy-type functional equations (`FTGFunctional`) and the classification (`FTGClassification`).
+See `FTG_PLANO.md` (in Portuguese) for the roadmap.
+
+`IsMaxLimit G` is the textbook hypothesis: `G` is a non-degenerate distribution function and
+`F(aₙx + bₙ)ⁿ → G(x)` at every continuity point of `G`, for some distribution function `F`
+and constants `aₙ > 0`, `bₙ`. `gevCDF` is the GEV distribution function with the usual
+conventions outside the support (`GEVMaxStable`).
+
+## Dissertation-specific results
+
+Each module states the equation or proposition of the dissertation it verifies. Among them:
+
+- point-process likelihood and its equivalence with the GEV/GPD parameterisations
+  (`NHPPLikelihood`, `PPEquivalence`, `GEVtoGPD`, `ModifiedScale`);
+- KKT conditions of the adaptive LASSO with smoothed penalty and the BIC (`LassoKKT`,
+  `KKTFarkas`, `AdaptiveBIC`, `PenaltyTransfer`);
+- marginal return levels: existence, uniqueness, Jensen gap, Monte Carlo root and its CLT
+  (`ReturnLevel`, `JensenGap`, `UniformMC`, `MCRootCLT`, `MCRootSE`, `RootFinding`,
+  `ImplicitSensitivity`, `ConditionalRL`);
+- stability of the VAR covariate generator (`VARStable`, `VARCompanion`, `VARMAInfinity`,
+  `VARPolyIdentity`);
+- diagnostics and evaluation: residuals, PIT and binomial backtest, simulation metrics
+  (`Residuals`, `ResidualsIndep`, `Backtest`, `SimMetrics`, `BootstrapVariance`);
+- extremal index and extremal dependence (`ExtremalIndex`, `ExtremalDependence`), GPD quantiles
+  and mean residual life (`GPDQuantile`, `MRL`), shape bounds (`ShapeBound`, `ShapeBoundGEV`).
+
+## What is *not* formalized
+
+Gaps are declared in each module's header. The main ones:
+
+- the converse of Pickands–Balkema–de Haan (GPD excesses ⇒ domain of attraction);
+- differentiation under the integral sign for the sensitivity of the marginal return level
+  (`ImplicitSensitivity`, taken as an explicit hypothesis);
+- Poisson-process independence of residuals (Mathlib has no Poisson process yet);
+- L² convergence, ergodicity and uniqueness-as-a-process for the VAR(∞) representation;
+- consistency of the Monte Carlo standard-error estimator.
+
+Asymptotic theory of the MLE and oracle properties of the adaptive LASSO are not claimed by
+the dissertation for this model and are not formalized.
+
+## Related work
+
+Fisher–Tippett–Gnedenko has been formalized independently elsewhere:
+[lambdaclass/lean-extremevaluetheory](https://github.com/lambdaclass/lean-extremevaluetheory)
+(Lean) and M. Hirata's *Extreme Value Theory* entry in the Isabelle AFP. The proof here was
+written separately and shares no code with them.
+
+## Building
+
+Lean `v4.37.0-rc2`, Mathlib `v4.37.0-rc2` (see `lean-toolchain`, `lakefile.toml`).
+
+```sh
+lake exe cache get
+lake build
+```
+
+On slow disks, `bash verificar.sh` compiles the modules one at a time and writes
+`verificar.log` (`bash verificar.sh PBdH` for a single module).
+
+## License
+
+Apache 2.0, the same as Mathlib.
