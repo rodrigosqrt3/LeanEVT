@@ -1,6 +1,6 @@
-# margEVT_formal
+# LeanEVT
 
-Lean 4 / Mathlib formalization of the theory behind a master's dissertation on
+Extreme value theory in Lean 4 / Mathlib: the Fisher–Tippett–Gnedenko and Pickands–Balkema–de Haan theorems, and a formalization of the theory behind a master's dissertation on
 **non-stationary extreme value models with adaptive-LASSO covariate selection** and
 **marginal (covariate-averaged) return levels**, implemented in the R package
 margEVT.
