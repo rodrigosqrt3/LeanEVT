@@ -62,9 +62,8 @@ lemas citados no texto):
 5. `X_r` mensuráveis, i.i.d. e com segundo momento finito (automático, pois
    `0 ≤ G ≤ 1`), com média `E X_0 = p` (isto é, `G_Π(z_T) = p_T`).
 
-**Não formalizado:** a consistência do estimador do erro-padrão
-(eq. `mc_root_se`): `ŝ_T → s_T` e `ĝ_z → g_z` pelas mesmas leis dos grandes
-números (a de `ĝ_z` em `ẑ_n` usa de novo a ULLN da hipótese 3).
+A consistência do estimador do erro-padrão (eq. `mc_root_se`), `ŝ_T → s_T` e
+`ĝ_z → g_z`, está provada em `MCRootSE.lean`.
 
 Nada é falso no texto. Uma imprecisão menor: na eq. `mc_root_expansion`, o
 ponto intermediário `z̃` depende de `ω` e de `n` e a sua mensurabilidade não é

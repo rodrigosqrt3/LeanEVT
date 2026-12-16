@@ -17,6 +17,8 @@ import MargEVTFormal.GEVMaxStable
 import MargEVTFormal.GEVtoGPD
 import MargEVTFormal.GPDQuantile
 import MargEVTFormal.ImplicitSensitivity
+import MargEVTFormal.ImplicitSensitivityDominated
+import MargEVTFormal.IntegralC1
 import MargEVTFormal.JensenGap
 import MargEVTFormal.KKTFarkas
 import MargEVTFormal.LassoKKT

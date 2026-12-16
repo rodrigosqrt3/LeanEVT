@@ -5,7 +5,7 @@ Extreme value theory in Lean 4 / Mathlib: the Fisher–Tippett–Gnedenko and Pi
 **marginal (covariate-averaged) return levels**, implemented in the R package
 margEVT.
 
-45 modules, all compiling with **no errors and no `sorry`**.
+47 modules, all compiling with **no errors and no `sorry`**.
 
 ## Headline results
 
@@ -39,7 +39,8 @@ Each module states the equation or proposition of the dissertation it verifies. 
   `KKTFarkas`, `AdaptiveBIC`, `PenaltyTransfer`);
 - marginal return levels: existence, uniqueness, Jensen gap, Monte Carlo root and its CLT
   (`ReturnLevel`, `JensenGap`, `UniformMC`, `MCRootCLT`, `MCRootSE`, `RootFinding`,
-  `ImplicitSensitivity`, `ConditionalRL`);
+  `ImplicitSensitivity`, `ConditionalRL`), including differentiation under the integral sign
+  for the sensitivity of the marginal return level (`IntegralC1`, `ImplicitSensitivityDominated`);
 - stability of the VAR covariate generator (`VARStable`, `VARCompanion`, `VARMAInfinity`,
   `VARPolyIdentity`);
 - diagnostics and evaluation: residuals, PIT and binomial backtest, simulation metrics
@@ -52,11 +53,8 @@ Each module states the equation or proposition of the dissertation it verifies. 
 Gaps are declared in each module's header. The main ones:
 
 - the converse of Pickands–Balkema–de Haan (GPD excesses ⇒ domain of attraction);
-- differentiation under the integral sign for the sensitivity of the marginal return level
-  (`ImplicitSensitivity`, taken as an explicit hypothesis);
 - Poisson-process independence of residuals (Mathlib has no Poisson process yet);
-- L² convergence, ergodicity and uniqueness-as-a-process for the VAR(∞) representation;
-- consistency of the Monte Carlo standard-error estimator.
+- L² convergence, ergodicity and uniqueness-as-a-process for the VAR(∞) representation.
 
 Asymptotic theory of the MLE and oracle properties of the adaptive LASSO are not claimed by
 the dissertation for this model and are not formalized.
