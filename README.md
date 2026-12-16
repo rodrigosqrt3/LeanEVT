@@ -5,7 +5,7 @@ Extreme value theory in Lean 4 / Mathlib: the Fisher–Tippett–Gnedenko and Pi
 **marginal (covariate-averaged) return levels**, implemented in the R package
 margEVT.
 
-48 modules, all compiling with **no errors and no `sorry`**.
+50 modules, all compiling with **no errors and no `sorry`**.
 
 ## Headline results
 
@@ -13,6 +13,7 @@ margEVT.
 |---|---|---|
 | Fisher–Tippett–Gnedenko | `FTGClassification` | `fisher_tippett_gnedenko : IsMaxLimit G → ∃ μ σ ξ, 0 < σ ∧ ∀ x, G x = gevCDF μ σ ξ x` |
 | Pickands–Balkema–de Haan (domain of attraction ⇒ GPD excesses) | `PBdH` | `pickands_balkema_de_haan`: with scale `s(u) = σ·a_⌊1/(1−F u)⌋`, `(1 − F(u + s(u)x)) / (1 − F u) → (1 + ξx)^(−1/ξ)` as `F u → 1`, with the same `ξ` as the GEV limit |
+| Pickands–Balkema–de Haan, converse (GPD excesses ⇒ domain of attraction) | `PBdHConverse` | `domain_of_attraction_of_excess`: if `(1 − F(u + s(u)x)) / (1 − F u) → (1 + ξx)^(−1/ξ)` as `F u ↑ 1`, then `F(aₙx + bₙ)ⁿ → exp(−(1 + ξx)^(−1/ξ))` for some `aₙ > 0`, `bₙ` |
 | Convergence of types (Khintchine) | `FTGTypes` | `convergence_of_types` |
 
 `#print axioms` (end of `PBdH.lean`): both theorems depend only on `propext`,
@@ -43,7 +44,8 @@ Each module states the equation or proposition of the dissertation it verifies. 
   `ImplicitSensitivity`, `ConditionalRL`), including differentiation under the integral sign
   for the sensitivity of the marginal return level (`IntegralC1`, `ImplicitSensitivityDominated`);
 - stability of the VAR covariate generator (`VARStable`, `VARCompanion`, `VARMAInfinity`,
-  `VARPolyIdentity`);
+  `VARPolyIdentity`), with L² convergence of the MA(∞) series for i.i.d. square-integrable
+  innovations (`VARMAInfinityL2`);
 - diagnostics and evaluation: residuals, PIT and binomial backtest, simulation metrics
   (`Residuals`, `ResidualsIndep`, `Backtest`, `SimMetrics`, `BootstrapVariance`);
 - extremal index and extremal dependence (`ExtremalIndex`, `ExtremalDependence`), GPD quantiles
@@ -53,9 +55,8 @@ Each module states the equation or proposition of the dissertation it verifies. 
 
 Gaps are declared in each module's header. The main ones:
 
-- the converse of Pickands–Balkema–de Haan (GPD excesses ⇒ domain of attraction);
 - Poisson-process independence of residuals (Mathlib has no Poisson process yet);
-- L² convergence, ergodicity and uniqueness-as-a-process for the VAR(∞) representation.
+- ergodicity and uniqueness-as-a-process for the VAR(∞) representation.
 
 Asymptotic theory of the MLE and oracle properties of the adaptive LASSO are not claimed by
 the dissertation for this model and are not formalized.

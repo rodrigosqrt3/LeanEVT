@@ -29,6 +29,7 @@ import MargEVTFormal.MRL
 import MargEVTFormal.ModifiedScale
 import MargEVTFormal.NHPPLikelihood
 import MargEVTFormal.PBdH
+import MargEVTFormal.PBdHConverse
 import MargEVTFormal.PBdHCore
 import MargEVTFormal.PBdHExamples
 import MargEVTFormal.PPEquivalence
@@ -44,6 +45,7 @@ import MargEVTFormal.UniformLLNDeriv
 import MargEVTFormal.UniformMC
 import MargEVTFormal.VARCompanion
 import MargEVTFormal.VARMAInfinity
+import MargEVTFormal.VARMAInfinityL2
 import MargEVTFormal.VARPolyIdentity
 import MargEVTFormal.VARStable
 import MargEVTFormal.WaitingTime
