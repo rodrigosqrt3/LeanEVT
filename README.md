@@ -5,7 +5,7 @@ Extreme value theory in Lean 4 / Mathlib: the Fisher–Tippett–Gnedenko and Pi
 **marginal (covariate-averaged) return levels**, implemented in the R package
 margEVT.
 
-47 modules, all compiling with **no errors and no `sorry`**.
+48 modules, all compiling with **no errors and no `sorry`**.
 
 ## Headline results
 
@@ -37,7 +37,8 @@ Each module states the equation or proposition of the dissertation it verifies. 
   (`NHPPLikelihood`, `PPEquivalence`, `GEVtoGPD`, `ModifiedScale`);
 - KKT conditions of the adaptive LASSO with smoothed penalty and the BIC (`LassoKKT`,
   `KKTFarkas`, `AdaptiveBIC`, `PenaltyTransfer`);
-- marginal return levels: existence, uniqueness, Jensen gap, Monte Carlo root and its CLT
+- marginal return levels: existence, uniqueness, Jensen gap (including the joint convexity of
+  the intensity in `(μ, log σ)`, `JensenGapJoint`), Monte Carlo root and its CLT
   (`ReturnLevel`, `JensenGap`, `UniformMC`, `MCRootCLT`, `MCRootSE`, `RootFinding`,
   `ImplicitSensitivity`, `ConditionalRL`), including differentiation under the integral sign
   for the sensitivity of the marginal return level (`IntegralC1`, `ImplicitSensitivityDominated`);

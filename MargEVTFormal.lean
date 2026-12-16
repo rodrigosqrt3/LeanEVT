@@ -20,6 +20,7 @@ import MargEVTFormal.ImplicitSensitivity
 import MargEVTFormal.ImplicitSensitivityDominated
 import MargEVTFormal.IntegralC1
 import MargEVTFormal.JensenGap
+import MargEVTFormal.JensenGapJoint
 import MargEVTFormal.KKTFarkas
 import MargEVTFormal.LassoKKT
 import MargEVTFormal.MCRootCLT

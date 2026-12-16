@@ -21,9 +21,9 @@ A observação tem uma parte exata e uma parte aproximada. Formalizamos:
   locação quando `ξ > -1` (1ª afirmação do texto), inclusive com a extensão
   no ponto final (`ω = 0` acima de `y₊`) quando `-1 < ξ < 0`.
 
-Não formalizado: a convexidade conjunta em `(μ, log σ)` (condição `z > μ + σ`),
-que o texto obtém pela Hessiana; aqui ela entra como a hipótese de
-convexidade de `A` nas covariáveis. A passagem da média para a mediana
+A convexidade conjunta em `(μ, log σ)` (condição `z > μ + σ`), que o texto obtém
+pela Hessiana, está provada em `JensenGapJoint.lean` (`omega_jointly_convex`); aqui
+ela entra como a hipótese de convexidade de `A` nas covariáveis. A passagem da média para a mediana
 (covariáveis simétricas) também não é formalizada.
 -/
 import MargEVTFormal.ReturnLevel
