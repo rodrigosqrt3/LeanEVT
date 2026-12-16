@@ -28,7 +28,7 @@ OPTS=(-D relaxedAutoImplicit=false -D maxSynthPendingDepth=3 -D weak.linter.math
 ORDER="Backtest Basic BootstrapVariance GEVMaxStable ExtremalIndex FiniteHorizonVar GEVtoGPD
 GPDQuantile ConditionalRL ExtremalDependence ReturnLevel ImplicitSensitivity IntegralC1 ImplicitSensitivityDominated JensenGap JensenGapJoint KKTFarkas LassoKKT AdaptiveBIC MCRootCLT UniformLLNDeriv
 MCRootSE ModifiedScale PPEquivalence NHPPLikelihood PBdHExamples PenaltyTransfer Residuals
-FTGAffine FTGFunctional FTGQuantile FTGTypes FTGRealT FTGClassification PBdHCore PBdH PBdHConverse PoissonUnification ResidualsIndep ShapeBound ShapeBoundGEV UniformMC VARStable VARCompanion VARMAInfinity VARMAInfinityL2 ShiftErgodic VARErgodic
+FTGAffine FTGFunctional FTGQuantile FTGTypes FTGRealT FTGClassification PBdHCore PBdH PBdHConverse PoissonUnification ResidualsIndep ShapeBound ShapeBoundGEV UniformMC VARStable VARCompanion VARMAInfinity VARMAInfinityL2 ShiftErgodic VARErgodic VARUnique
 VARPolyIdentity WaitingTime RootFinding MRL SimMetrics"
 [ $# -gt 0 ] && ORDER="$*"
 

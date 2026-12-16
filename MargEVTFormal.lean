@@ -49,6 +49,7 @@ import MargEVTFormal.VARMAInfinity
 import MargEVTFormal.VARMAInfinityL2
 import MargEVTFormal.ShiftErgodic
 import MargEVTFormal.VARErgodic
+import MargEVTFormal.VARUnique
 import MargEVTFormal.VARPolyIdentity
 import MargEVTFormal.VARStable
 import MargEVTFormal.WaitingTime

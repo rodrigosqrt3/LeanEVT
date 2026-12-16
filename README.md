@@ -5,7 +5,7 @@ Extreme value theory in Lean 4 / Mathlib: the Fisher–Tippett–Gnedenko and Pi
 **marginal (covariate-averaged) return levels**, implemented in the R package
 margEVT.
 
-53 modules, all compiling with **no errors and no `sorry`**.
+54 modules, all compiling with **no errors and no `sorry`**.
 
 ## Headline results
 
@@ -48,7 +48,9 @@ Each module states the equation or proposition of the dissertation it verifies. 
   innovations (`VARMAInfinityL2`); the stationary MA(∞) solution is a measurable factor of the
   i.i.d. shift, so its trajectory law is stationary and **ergodic** (`ShiftErgodic`:
   the Bernoulli shift on `ℤ → E` is ergodic, via cylinder mixing; `VARErgodic`:
-  `var_ergodic`, 0–1 law for shift-invariant events);
+  `var_ergodic`, 0–1 law for shift-invariant events), and it is the **unique** stationary
+  solution: any a.s. solution of the recursion with identically distributed marginals equals it
+  a.s. (`VARUnique`, `var_stationary_unique`);
 - the **Poisson picture** that unifies the extreme-value results (`PoissonUnification`): the
   number of exceedances of `aₙz + bₙ` by `n` i.i.d. variables is exactly binomial and converges
   to Poisson with mean `(1 + ξz)^(−1/ξ)`; the GEV law (no exceedance), the r-largest law (fewer
@@ -65,7 +67,7 @@ Gaps are declared in each module's header. The main ones:
 - the point process of exceedances as a Poisson process (independence over disjoint regions)
   and the time-rescaling theorem for the residuals: only the one-dimensional Poisson counts are
   formalized (Mathlib has no Poisson process yet);
-- uniqueness of the stationary VAR solution among all stationary solutions, and Gaussianity.
+- Gaussianity of the stationary VAR solution.
 
 Asymptotic theory of the MLE and oracle properties of the adaptive LASSO are not claimed by
 the dissertation for this model and are not formalized.
