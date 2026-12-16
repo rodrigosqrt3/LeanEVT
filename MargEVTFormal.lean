@@ -30,6 +30,7 @@ import MargEVTFormal.ModifiedScale
 import MargEVTFormal.NHPPLikelihood
 import MargEVTFormal.PBdH
 import MargEVTFormal.PBdHConverse
+import MargEVTFormal.PoissonUnification
 import MargEVTFormal.PBdHCore
 import MargEVTFormal.PBdHExamples
 import MargEVTFormal.PPEquivalence
@@ -46,6 +47,8 @@ import MargEVTFormal.UniformMC
 import MargEVTFormal.VARCompanion
 import MargEVTFormal.VARMAInfinity
 import MargEVTFormal.VARMAInfinityL2
+import MargEVTFormal.ShiftErgodic
+import MargEVTFormal.VARErgodic
 import MargEVTFormal.VARPolyIdentity
 import MargEVTFormal.VARStable
 import MargEVTFormal.WaitingTime
