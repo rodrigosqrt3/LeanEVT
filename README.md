@@ -61,7 +61,9 @@ Each module states the equation or proposition of the dissertation it verifies. 
   variables (`PoissonBlocks`, `two_blocks_poisson`, and `blocks_poisson` for any finite number of
   blocks — the independent-increments property of the limiting Poisson process); counts in
   disjoint level bands have a trinomial law and converge to independent Poisson variables with
-  means `Λ(z₂)` and `Λ(z₁) − Λ(z₂)` (`PoissonLevels`, `joint_law`, `tri_tendsto`, `levels_poisson`);
+  means `Λ(z₂)` and `Λ(z₁) − Λ(z₂)` (`PoissonLevels`, `joint_law`, `tri_tendsto`, `levels_poisson`); on a grid of rectangles (K time blocks × two level bands) the counts converge
+  jointly to independent Poisson variables (`rectangles_poisson`), i.e. the finite-dimensional laws
+  of the limiting Poisson process on the grid;
 - diagnostics and evaluation: residuals, PIT and binomial backtest, simulation metrics
   (`Residuals`, `ResidualsIndep`, `Backtest`, `SimMetrics`, `BootstrapVariance`);
 - extremal index and extremal dependence (`ExtremalIndex`, `ExtremalDependence`), GPD quantiles
@@ -72,7 +74,7 @@ Each module states the equation or proposition of the dissertation it verifies. 
 Gaps are declared in each module's header. The main ones:
 
 - convergence of the point process of exceedances as a random measure (general regions of the
-  time × level plane; time blocks and level bands are done separately) and the time-rescaling theorem for the residuals: only Poisson counts and
+  time × level plane; only grids of rectangles are done) and the time-rescaling theorem for the residuals: only Poisson counts and
   independence over disjoint time blocks are formalized (Mathlib has no Poisson process yet).
 
 Asymptotic theory of the MLE and oracle properties of the adaptive LASSO are not claimed by

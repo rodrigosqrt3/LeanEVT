@@ -364,5 +364,97 @@ theorem levels_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)
     ring
   exact tri_tendsto h2 hq j k
 
+/-! ### Retângulos do plano tempo × nível -/
+
+omit [IsProbabilityMeasure P] in
+lemma measurable_countIn_shift_sig {X : ℕ → Ω → ℝ} {s : Set ℝ} (hs : MeasurableSet s)
+    (t n : ℕ) {S : Set ℕ} (hS : ∀ i < n, t + i ∈ S) :
+    Measurable[sig X S] (countIn (fun i => X (t + i)) s n) := by
+  unfold countIn
+  exact Finset.measurable_sum _ fun i hi =>
+    (measurable_const.indicator hs).comp (measurable_of_mem_sig (hS i (Finset.mem_range.mp hi)))
+
+/-- **Grade de retângulos**: para `K` blocos de tempo `{jn, …, jn + n − 1}` e duas faixas de
+valores disjuntas `Aₙ`, `Bₙ` com `n P(X ∈ Aₙ) → α` e `n P(X ∈ Bₙ) → β`, as `2K` contagens
+convergem conjuntamente para `2K` variáveis de Poisson independentes (médias `α` e `β`). São as
+leis finito-dimensionais do processo de Poisson limite sobre a grade. -/
+theorem rectangles_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i))
+    (hind : iIndepFun X P) {A B : ℕ → Set ℝ} (hA : ∀ n, MeasurableSet (A n))
+    (hB : ∀ n, MeasurableSet (B n)) (hAB : ∀ n, Disjoint (A n) (B n)) {p q : ℕ → ℝ}
+    (hpA : ∀ n i, P.real (X i ⁻¹' A n) = p n) (hqB : ∀ n i, P.real (X i ⁻¹' B n) = q n)
+    {α β : ℝ} (hp : Tendsto (fun n => n * p n) atTop (𝓝 α))
+    (hq : Tendsto (fun n => n * q n) atTop (𝓝 β)) (K : ℕ) (ks ls : ℕ → ℕ) :
+    Tendsto (fun n => P.real {ω | ∀ j < K,
+        countIn (fun i => X (j * n + i)) (A n) n ω = ks j ∧
+          countIn (fun i => X (j * n + i)) (B n) n ω = ls j}) atTop
+      (𝓝 (∏ j ∈ range K, (exp (-α) * α ^ ks j / (ks j).factorial) *
+        (exp (-β) * β ^ ls j / (ls j).factorial))) := by
+  have hlaw : ∀ s n k l : ℕ,
+      P.real (ev (fun i => X (s + i)) (A n) (B n) n k l) = tri (p n) (q n) n k l :=
+    fun s n k l => joint_law (fun i => hmeas (s + i)) (hind.precomp (add_right_injective s))
+      (hA n) (hB n) (hAB n) (fun i => hpA n (s + i)) (fun i => hqB n (s + i)) n k l
+  induction K with
+  | zero =>
+    have huniv : ∀ n : ℕ, {ω | ∀ j < 0,
+        countIn (fun i => X (j * n + i)) (A n) n ω = ks j ∧
+          countIn (fun i => X (j * n + i)) (B n) n ω = ls j} = Set.univ := fun n => by
+      ext ω; simp
+    simp_rw [huniv, probReal_univ', Finset.range_zero, Finset.prod_empty]
+    exact tendsto_const_nhds
+  | succ K ih =>
+    have hsplit : ∀ n : ℕ, P.real {ω | ∀ j < K + 1,
+        countIn (fun i => X (j * n + i)) (A n) n ω = ks j ∧
+          countIn (fun i => X (j * n + i)) (B n) n ω = ls j} =
+        P.real {ω | ∀ j < K, countIn (fun i => X (j * n + i)) (A n) n ω = ks j ∧
+          countIn (fun i => X (j * n + i)) (B n) n ω = ls j} *
+          tri (p n) (q n) n (ks K) (ls K) := by
+      intro n
+      have hset : {ω | ∀ j < K + 1,
+          countIn (fun i => X (j * n + i)) (A n) n ω = ks j ∧
+            countIn (fun i => X (j * n + i)) (B n) n ω = ls j} =
+          {ω | ∀ j < K, countIn (fun i => X (j * n + i)) (A n) n ω = ks j ∧
+            countIn (fun i => X (j * n + i)) (B n) n ω = ls j} ∩
+            ev (fun i => X (K * n + i)) (A n) (B n) n (ks K) (ls K) := by
+        ext ω
+        simp only [ev, Set.mem_ofPred_eq, Set.mem_inter_iff]
+        constructor
+        · intro h
+          exact ⟨fun j hj => h j (by omega), h K (by omega)⟩
+        · rintro ⟨h1, h2⟩ j hj
+          rcases Nat.lt_succ_iff_lt_or_eq.mp hj with h | rfl
+          · exact h1 j h
+          · exact h2
+      have hdisj : Disjoint {i : ℕ | i < K * n} {i : ℕ | K * n ≤ i} :=
+        Set.disjoint_left.mpr fun i (h1 : i < K * n) (h2 : K * n ≤ i) =>
+          absurd h1 (not_lt.mpr h2)
+      have hA' : MeasurableSet[sig X {i : ℕ | i < K * n}]
+          {ω | ∀ j < K, countIn (fun i => X (j * n + i)) (A n) n ω = ks j ∧
+            countIn (fun i => X (j * n + i)) (B n) n ω = ls j} := by
+        have e : {ω | ∀ j < K, countIn (fun i => X (j * n + i)) (A n) n ω = ks j ∧
+            countIn (fun i => X (j * n + i)) (B n) n ω = ls j} =
+            ⋂ j ∈ Finset.range K, ev (fun i => X (j * n + i)) (A n) (B n) n (ks j) (ls j) := by
+          ext ω; simp [ev]
+        rw [e]
+        refine Finset.measurableSet_biInter _ fun j hj => ?_
+        have hidx : ∀ i < n, j * n + i ∈ {i : ℕ | i < K * n} := by
+          intro i hi
+          have hj' : j + 1 ≤ K := Finset.mem_range.mp hj
+          have h1 : (j + 1) * n ≤ K * n := Nat.mul_le_mul hj' le_rfl
+          show j * n + i < K * n
+          nlinarith
+        exact (measurableSet_eq_fun (measurable_countIn_shift_sig (hA n) _ _ hidx)
+          measurable_const).inter
+          (measurableSet_eq_fun (measurable_countIn_shift_sig (hB n) _ _ hidx) measurable_const)
+      have hidxK : ∀ i < n, K * n + i ∈ {i : ℕ | K * n ≤ i} := fun i _ =>
+        show K * n ≤ K * n + i from Nat.le_add_right _ _
+      have hB' : MeasurableSet[sig X {i : ℕ | K * n ≤ i}]
+          (ev (fun i => X (K * n + i)) (A n) (B n) n (ks K) (ls K)) :=
+        (measurableSet_eq_fun (measurable_countIn_shift_sig (hA n) _ _ hidxK)
+          measurable_const).inter
+          (measurableSet_eq_fun (measurable_countIn_shift_sig (hB n) _ _ hidxK) measurable_const)
+      rw [hset, indep_sig hmeas hind hdisj hA' hB', hlaw]
+    simp_rw [hsplit, Finset.prod_range_succ]
+    exact ih.mul (tri_tendsto hp hq (ks K) (ls K))
+
 end PoissonUnification
 end MargEVT
