@@ -5,7 +5,7 @@ Extreme value theory in Lean 4 / Mathlib: the Fisher–Tippett–Gnedenko and Pi
 **marginal (covariate-averaged) return levels**, implemented in the R package
 margEVT.
 
-57 modules, all compiling with **no errors and no `sorry`**.
+58 modules, all compiling with **no errors and no `sorry`**.
 
 ## Headline results
 
@@ -64,6 +64,10 @@ Each module states the equation or proposition of the dissertation it verifies. 
   means `Λ(z₂)` and `Λ(z₁) − Λ(z₂)` (`PoissonLevels`, `joint_law`, `tri_tendsto`, `levels_poisson`); on a grid of rectangles (K time blocks × two level bands) the counts converge
   jointly to independent Poisson variables (`rectangles_poisson`), i.e. the finite-dimensional laws
   of the limiting Poisson process on the grid;
+- the time-change construction of the NHPP gives Poisson counts: with i.i.d. `Exp(1)` gaps the
+  arrival times have the Gamma (Erlang) distribution function, and
+  `P(t_k ≤ t < t_{k+1}) = e^{−Λ(t)} Λ(t)^k / k!` (`PoissonCount`, `arrival_cdf`,
+  `nhpp_count_poisson`);
 - diagnostics and evaluation: residuals, PIT and binomial backtest, simulation metrics
   (`Residuals`, `ResidualsIndep`, `Backtest`, `SimMetrics`, `BootstrapVariance`);
 - extremal index and extremal dependence (`ExtremalIndex`, `ExtremalDependence`), GPD quantiles
@@ -73,9 +77,12 @@ Each module states the equation or proposition of the dissertation it verifies. 
 
 Gaps are declared in each module's header. The main ones:
 
-- convergence of the point process of exceedances as a random measure (general regions of the
-  time × level plane; only grids of rectangles are done) and the time-rescaling theorem for the residuals: only Poisson counts and
-  independence over disjoint time blocks are formalized (Mathlib has no Poisson process yet).
+- convergence of the point process of exceedances as a random measure: only finite grids of
+  rectangles of the time × level plane are done (Mathlib has no Poisson process yet);
+- the residual time-rescaling result is proved for the time-change construction of the NHPP
+  (`ResidualsIndep`), whose counts are shown to be Poisson(`Λ(t)`) (`PoissonCount`); independence
+  of its counts over disjoint intervals, i.e. full equivalence with the textbook definition of
+  an NHPP, is argued but not formalized.
 
 Asymptotic theory of the MLE and oracle properties of the adaptive LASSO are not claimed by
 the dissertation for this model and are not formalized.
