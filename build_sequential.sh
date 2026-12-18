@@ -23,7 +23,7 @@ export LEAN_PATH="$LP"
 OPTS=(-D relaxedAutoImplicit=false -D maxSynthPendingDepth=3 -D weak.linter.mathlibStandardSet=true)
 
 # Topological order (dependencies first).
-ORDER="Backtest Basic BootstrapVariance GEVMaxStable ExtremalIndex FiniteHorizonVar GEVtoGPD
+ORDER="Backtest BootstrapVariance GEVMaxStable ExtremalIndex FiniteHorizonVar GEVtoGPD
 GPDQuantile ConditionalRL ExtremalDependence ReturnLevel ImplicitSensitivity IntegralC1 ImplicitSensitivityDominated JensenGap JensenGapJoint KKTFarkas LassoKKT AdaptiveBIC MCRootCLT UniformLLNDeriv
 MCRootSE ModifiedScale PPEquivalence NHPPLikelihood PBdHExamples PenaltyTransfer Residuals
 FTGAffine FTGFunctional FTGQuantile FTGTypes FTGRealT FTGClassification PBdHCore PBdH PBdHConverse PoissonUnification PoissonBlocks PoissonLevels ResidualsIndep PoissonCount ShapeBound ShapeBoundGEV UniformMC VARStable VARCompanion VARMAInfinity VARMAInfinityL2 ShiftErgodic VARErgodic VARUnique VARGaussian

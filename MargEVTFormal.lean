@@ -1,7 +1,6 @@
 -- Library root: imports all modules.
 import MargEVTFormal.AdaptiveBIC
 import MargEVTFormal.Backtest
-import MargEVTFormal.Basic
 import MargEVTFormal.BootstrapVariance
 import MargEVTFormal.ConditionalRL
 import MargEVTFormal.ExtremalDependence
