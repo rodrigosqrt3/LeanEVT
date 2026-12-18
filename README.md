@@ -58,7 +58,8 @@ Each module states the equation or proposition of the dissertation it verifies. 
   to Poisson with mean `(1 + ξz)^(−1/ξ)`; the GEV law (no exceedance), the r-largest law (fewer
   than `r` exceedances) and the GPD law of excesses (ratio of intensities) all follow from it;
   counts in disjoint time blocks are independent and converge jointly to independent Poisson
-  variables (`PoissonBlocks`, `two_blocks_poisson`);
+  variables (`PoissonBlocks`, `two_blocks_poisson`, and `blocks_poisson` for any finite number of
+  blocks — the independent-increments property of the limiting Poisson process);
 - diagnostics and evaluation: residuals, PIT and binomial backtest, simulation metrics
   (`Residuals`, `ResidualsIndep`, `Backtest`, `SimMetrics`, `BootstrapVariance`);
 - extremal index and extremal dependence (`ExtremalIndex`, `ExtremalDependence`), GPD quantiles

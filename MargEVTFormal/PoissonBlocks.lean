@@ -95,5 +95,112 @@ theorem two_blocks_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (
   simp_rw [heq]
   exact (exceedances_poisson hmeas hind hF hconv j).mul (exceedances_poisson hmeas hind hF hconv k)
 
+/-! ### Qualquer número finito de blocos -/
+
+/-- σ-álgebra gerada pelas observações `X_i`, `i ∈ S`. -/
+def sig (X : ℕ → Ω → ℝ) (S : Set ℕ) : MeasurableSpace Ω :=
+  ⨆ j ∈ S, MeasurableSpace.comap (X j) (inferInstance : MeasurableSpace ℝ)
+
+omit [IsProbabilityMeasure P] in
+lemma measurable_of_mem_sig {X : ℕ → Ω → ℝ} {S : Set ℕ} {i : ℕ} (hi : i ∈ S) :
+    Measurable[sig X S] (X i) := by
+  rw [measurable_iff_comap_le]
+  exact le_iSup₂ (f := fun j (_ : j ∈ S) =>
+    MeasurableSpace.comap (X j) (inferInstance : MeasurableSpace ℝ)) i hi
+
+/-- Eventos determinados por conjuntos disjuntos de observações são independentes. -/
+lemma indep_sig {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (hind : iIndepFun X P)
+    {S T : Set ℕ} (hST : Disjoint S T) {A B : Set Ω} (hA : MeasurableSet[sig X S] A)
+    (hB : MeasurableSet[sig X T] B) :
+    P.real (A ∩ B) = P.real A * P.real B := by
+  have h := indep_iSup_of_disjoint
+    (m := fun i => MeasurableSpace.comap (X i) (inferInstance : MeasurableSpace ℝ))
+    (fun i => (hmeas i).comap_le) hind.iIndep hST
+  rw [measureReal_def, measureReal_def, measureReal_def, (Indep_iff _ _ _).1 h A B hA hB,
+    ENNReal.toReal_mul]
+
+omit [IsProbabilityMeasure P] in
+lemma measurable_exceed_sig {X : ℕ → Ω → ℝ} (u : ℝ) (s n : ℕ) {S : Set ℕ}
+    (hS : ∀ i < n, s + i ∈ S) :
+    Measurable[sig X S] (exceed (fun i => X (s + i)) u n) := by
+  unfold exceed
+  exact Finset.measurable_sum _ fun i hi => Measurable.ite
+    (measurableSet_lt measurable_const (measurable_of_mem_sig (hS i (Finset.mem_range.mp hi))))
+    measurable_const measurable_const
+
+/-- **Incrementos independentes em `K` blocos**: as contagens de excedências nos blocos
+`{jn, …, jn + n − 1}`, `j < K`, convergem conjuntamente para `K` variáveis de Poisson
+independentes de média `Λ(z)`. -/
+theorem blocks_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i))
+    (hind : iIndepFun X P) {F : ℝ → ℝ} (hF : ∀ i x, P.real {ω | X i ω ≤ x} = F x)
+    {a b : ℕ → ℝ} {ξ z : ℝ}
+    (hconv : Tendsto (fun n => F (a n * z + b n) ^ n) atTop (𝓝 (exp (-tail ξ z))))
+    (K : ℕ) (ks : ℕ → ℕ) :
+    Tendsto (fun n => P.real {ω | ∀ j < K,
+        exceed (fun i => X (j * n + i)) (a n * z + b n) n ω = ks j}) atTop
+      (𝓝 (∏ j ∈ range K, exp (-tail ξ z) * tail ξ z ^ ks j / (ks j).factorial)) := by
+  have hexc : ∀ i u, P.real {ω | u < X i ω} = 1 - F u := by
+    intro i u
+    have e : {ω | u < X i ω} = {ω | X i ω ≤ u}ᶜ := by ext ω; simp
+    rw [e, measureReal_compl (measurableSet_le (hmeas i) measurable_const), hF i u,
+      probReal_univ']
+  have hshift : ∀ s n k : ℕ,
+      P.real {ω | exceed (fun i => X (s + i)) (a n * z + b n) n ω = k} =
+        P.real {ω | exceed X (a n * z + b n) n ω = k} := by
+    intro s n k
+    rw [exceed_law (fun i => hmeas (s + i)) (hind.precomp (add_right_injective s))
+        (fun i => hexc (s + i) _) n k,
+      exceed_law hmeas hind (fun i => hexc i _) n k]
+  induction K with
+  | zero =>
+    have huniv : ∀ n : ℕ, {ω | ∀ j < 0,
+        exceed (fun i => X (j * n + i)) (a n * z + b n) n ω = ks j} = Set.univ := fun n => by
+      ext ω; simp
+    simp_rw [huniv, probReal_univ', Finset.range_zero, Finset.prod_empty]
+    exact tendsto_const_nhds
+  | succ K ih =>
+    have hsplit : ∀ n : ℕ, P.real {ω | ∀ j < K + 1,
+        exceed (fun i => X (j * n + i)) (a n * z + b n) n ω = ks j} =
+        P.real {ω | ∀ j < K, exceed (fun i => X (j * n + i)) (a n * z + b n) n ω = ks j} *
+          P.real {ω | exceed X (a n * z + b n) n ω = ks K} := by
+      intro n
+      have hset : {ω | ∀ j < K + 1,
+          exceed (fun i => X (j * n + i)) (a n * z + b n) n ω = ks j} =
+          {ω | ∀ j < K, exceed (fun i => X (j * n + i)) (a n * z + b n) n ω = ks j} ∩
+            {ω | exceed (fun i => X (K * n + i)) (a n * z + b n) n ω = ks K} := by
+        ext ω
+        simp only [Set.mem_ofPred_eq, Set.mem_inter_iff]
+        constructor
+        · intro h
+          exact ⟨fun j hj => h j (by omega), h K (by omega)⟩
+        · rintro ⟨h1, h2⟩ j hj
+          rcases Nat.lt_succ_iff_lt_or_eq.mp hj with h | rfl
+          · exact h1 j h
+          · exact h2
+      have hdisj : Disjoint {i : ℕ | i < K * n} {i : ℕ | K * n ≤ i} :=
+        Set.disjoint_left.mpr fun i (h1 : i < K * n) (h2 : K * n ≤ i) =>
+          absurd h1 (not_lt.mpr h2)
+      have hA : MeasurableSet[sig X {i : ℕ | i < K * n}]
+          {ω | ∀ j < K, exceed (fun i => X (j * n + i)) (a n * z + b n) n ω = ks j} := by
+        have e : {ω | ∀ j < K, exceed (fun i => X (j * n + i)) (a n * z + b n) n ω = ks j} =
+            ⋂ j ∈ Finset.range K,
+              {ω | exceed (fun i => X (j * n + i)) (a n * z + b n) n ω = ks j} := by
+          ext ω; simp
+        rw [e]
+        refine Finset.measurableSet_biInter _ fun j hj => ?_
+        refine measurableSet_eq_fun (measurable_exceed_sig _ _ _ fun i hi => ?_)
+          measurable_const
+        have hj' : j + 1 ≤ K := Finset.mem_range.mp hj
+        have h1 : (j + 1) * n ≤ K * n := Nat.mul_le_mul hj' le_rfl
+        show j * n + i < K * n
+        nlinarith
+      have hB : MeasurableSet[sig X {i : ℕ | K * n ≤ i}]
+          {ω | exceed (fun i => X (K * n + i)) (a n * z + b n) n ω = ks K} :=
+        measurableSet_eq_fun (measurable_exceed_sig _ _ _ fun i _ =>
+          show K * n ≤ K * n + i from Nat.le_add_right _ _) measurable_const
+      rw [hset, indep_sig hmeas hind hdisj hA hB, hshift]
+    simp_rw [hsplit, Finset.prod_range_succ]
+    exact ih.mul (exceedances_poisson hmeas hind hF hconv (ks K))
+
 end PoissonUnification
 end MargEVT
