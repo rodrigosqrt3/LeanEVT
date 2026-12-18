@@ -59,9 +59,9 @@ lados são 0). Normal: nenhuma (`u → ∞`, `y` real qualquer).
 
 ## Lacunas declaradas
 
-O teorema geral de Pickands-Balkema-de Haan (as duas direções do "se e
-somente se") e a uniformidade no caso normal não estão formalizados. Nada é
-falso no texto.
+As duas direções do teorema geral de Pickands-Balkema-de Haan estão
+provadas em `PBdH` e `PBdHConverse`. Continua não formalizada a uniformidade
+no caso normal. Nada é falso no texto.
 -/
 import Mathlib
 import MargEVTFormal.ModifiedScale

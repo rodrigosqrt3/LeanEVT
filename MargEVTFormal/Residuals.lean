@@ -29,15 +29,13 @@ então formalizamos o que dá para formalizar sem eles:
    `∫_0^∞ (x - 1)² e^{-x} dx = 1` (via a função Gama: Γ(1) = 1, Γ(2) = 1,
    Γ(3) = 2). → `exp_mean_one`, `exp_var_one`.
 
-## Lacuna declarada
+## Lacuna declarada (fechada depois)
 
-A afirmação de que os `Z_k` são **independentes** e todos `Exp(1)` exige o
-processo de Poisson (incrementos independentes, ou a propriedade de Markov
-forte nos tempos de evento), que o Mathlib não tem. O item 2 dá `Exp(1)` para
-cada `Z_k` sob a lei condicional dado `t_{k-1} = s` (aplicando `timeChange_law`
-com `P` = essa lei condicional); a independência e a passagem da lei
-condicional para a conjunta (que é imediata porque a lei condicional não
-depende de `s`) não estão formalizadas. Também não está o comentário sobre o
+A afirmação de que os `Z_k` são **independentes** e todos `Exp(1)` não está
+neste módulo: o item 2 dá `Exp(1)` para cada `Z_k` sob a lei condicional dado
+`t_{k-1} = s`. A independência e a lei conjunta estão provadas em
+`ResidualsIndep` (construção por mudança de tempo), e as contagens de Poisson
+em `PoissonCount`. Não está formalizado o comentário sobre o
 efeito de borda (estatísticas de ordem uniformes numa janela finita), que o
 próprio texto declara ignorar.
 

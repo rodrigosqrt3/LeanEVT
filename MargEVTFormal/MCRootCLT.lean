@@ -54,9 +54,9 @@ lemas citados no texto):
    de `G(· | v)` ser C¹ em `I_T` e da derivação sob a soma finita).
 3. **Lei uniforme dos grandes números para as derivadas**: `ĝ_n → ∂G_Π/∂z`
    uniformemente em `(a, b)`, quase certamente (linhas 3576 a 3580, Newey e
-   McFadden 1994, Lemma 2.4). **Esta é a lacuna declarada**: a ULLN para
-   funções contínuas com envelope integrável não está no Mathlib e não foi
-   provada aqui. O texto a usa "em probabilidade"; aqui é pedida quase certa,
+   McFadden 1994, Lemma 2.4). **Esta era a lacuna declarada**: a ULLN para
+   funções contínuas com envelope integrável não está no Mathlib; foi provada
+   depois em `UniformLLNDeriv` (`mc_root_clt_ulln` dispensa esta hipótese). O texto a usa "em probabilidade"; aqui é pedida quase certa,
    que é o que o Lemma 2.4 entrega.
 4. `∂G_Π/∂z` contínua em `z_T` com valor `g_z > 0`.
 5. `X_r` mensuráveis, i.i.d. e com segundo momento finito (automático, pois

@@ -17,10 +17,13 @@ Formalizado:
   `∇_θ G_Π = -E[G ∇_θ A]` e `g_z = E[G a_z]`, o gradiente é
   `E[G ∇_θ A] / E[G a_z]` (Equação `implicit_rl_gradient_explicit`).
 
-Não formalizado (fica como hipótese explícita):
+Hipótese explícita neste módulo, depois descarregada:
 * a passagem "C¹ em quase todo `v` com derivadas dominadas ⟹ `G_Π` é C¹"
   (diferenciação sob o sinal de integral); a hipótese `hC1` abaixo é a
-  conclusão dessa etapa;
+  conclusão dessa etapa, provada em `IntegralC1` e usada em
+  `ImplicitSensitivityDominated`;
+
+Não formalizado:
 * as fórmulas das derivadas parciais de `ω_j` (Equação
   `tau_return_level_derivatives`) e as extensões nos pontos finais; elas
   entram apenas através de `∇_θ A` e `a_z`.

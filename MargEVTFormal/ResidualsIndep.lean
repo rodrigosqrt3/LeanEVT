@@ -73,8 +73,10 @@ i.i.d. `Exp(1)`, com média 1 e variância 1.
 ## Lacunas declaradas
 
 * A equivalência com a definição usual de NHPP (item (ii) e (iii) acima) é
-  argumentada, não provada (falta processo de Poisson no Mathlib); provados
-  só a identidade de contagem e a probabilidade de vazio.
+  argumentada, não provada por inteiro (falta processo de Poisson no
+  Mathlib). Provados aqui a identidade de contagem e a probabilidade de vazio;
+  as contagens marginais `Poisson(Λ(t))` estão em
+  `PoissonCount.nhpp_count_poisson`. Falta a independência dos incrementos.
 * O efeito de borda numa janela finita (estatísticas de ordem uniformes,
   linhas 1849 a 1853) continua fora, como o próprio texto declara.
 * A proposição não fala de resíduos de TAMANHO (excessos transformados pela

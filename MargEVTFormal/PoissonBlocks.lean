@@ -13,7 +13,8 @@ produto de duas leis de Poisson (`two_blocks_poisson`):
 `P(N⁽¹⁾ₙ = j, N⁽²⁾ₙ = k) → (e^{−Λ} Λ^j / j!) · (e^{−Λ} Λ^k / k!)`.
 
 **Não formalizado:** a convergência do processo pontual como medida aleatória (topologia
-vaga), regiões gerais do plano tempo × nível, e o teorema de *time-rescaling* dos resíduos.
+vaga) e regiões gerais do plano tempo × nível; os retângulos estão em `PoissonLevels`. O
+*time-rescaling* dos resíduos está em `ResidualsIndep` e `PoissonCount`.
 -/
 
 open Filter Topology MeasureTheory ProbabilityTheory Finset Real

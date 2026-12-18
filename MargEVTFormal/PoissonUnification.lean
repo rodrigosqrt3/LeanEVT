@@ -32,10 +32,12 @@ indução, usando que `(X_0, …, X_{n−1})` é independente de `X_n`); (ii) `n
 (`PBdHCore.n_tail`); (iii) a lei dos eventos raros do Mathlib
 (`tendsto_choose_mul_pow_of_tendsto_mul_atTop`).
 
-**Lacunas:** não se constrói o processo de Poisson como medida aleatória em `[0,1] × ℝ` nem se
-prova a convergência do processo pontual (independência das contagens em regiões disjuntas);
-o teorema de mudança de tempo usado nos resíduos (`prop` em 03_methodology.tex, linhas 1825
-a 1850) continua não formalizado.
+**Complementos e lacunas:** a independência assintótica das contagens em blocos de tempo
+disjuntos está em `PoissonBlocks`, e em retângulos (blocos de tempo × faixas de nível) em
+`PoissonLevels`. O teorema de mudança de tempo usado nos resíduos está em `ResidualsIndep`, com
+as contagens marginais de Poisson em `PoissonCount`. Não se constrói o processo de Poisson como
+medida aleatória em `[0,1] × ℝ`, nem se prova a convergência do processo pontual na topologia
+vaga (regiões gerais).
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Real Finset

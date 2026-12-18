@@ -85,9 +85,10 @@ total `‖F^k‖ ≤ C r^k` para todo `k`. Daí sai tudo:
    e `V_t = F V_{t-1} Fᵀ + Q` é linearidade da esperança e independência entre
    `S_{t-1}` e `E_t`; esse passo não foi formalizado aqui. Na parte de leis,
    a independência entra como hipótese explícita.
-5. Não formalizado (lacunas declaradas): a representação MA(∞) como série
-   aleatória quase certamente convergente (`eq:var_ma_infinity`), a
-   ergodicidade e a unicidade da solução estacionária como processo (a
+5. Fechado em módulos posteriores: a representação MA(∞) como série
+   aleatória quase certamente convergente (`VARMAInfinity`, `VARMAInfinityL2`),
+   a ergodicidade (`VARErgodic`), a unicidade da solução estacionária como
+   processo (`VARUnique`) e a gaussianidade (`VARGaussian`). Aqui (a
    unicidade é provada no nível das leis/momentos: média e covariância
    estacionárias são únicas, e qualquer estado inicial é esquecido
    geometricamente, trajetória a trajetória). Também não está aqui a

@@ -38,11 +38,10 @@ Não se usa independência: basta os choques terem a mesma lei e
 ## Hipóteses e lacunas
 
 1. `ε t` mensuráveis, identicamente distribuídos, `E‖ε_0‖ < ∞`.
-2. **Não formalizado (lacunas restantes):** a convergência em `L²` (com
-   `E‖ε_0‖² < ∞` ela vale pelo mesmo argumento com a desigualdade de
-   Minkowski, mas não foi escrita), a gaussianidade do limite, a
-   estacionariedade estrita como processo, a ergodicidade e a unicidade
-   entre soluções estacionárias não gaussianas.
+2. **Fechado em módulos posteriores:** a convergência em `L²`
+   (`VARMAInfinityL2`), a estacionariedade estrita e a ergodicidade
+   (`VARErgodic`), a unicidade entre soluções estacionárias quaisquer
+   (`VARUnique`) e a gaussianidade do limite (`VARGaussian`).
 -/
 import MargEVTFormal.VARStable
 

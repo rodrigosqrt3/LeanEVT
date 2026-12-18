@@ -53,9 +53,10 @@ potência), Weibull (ponto final finito). A ferramenta é o limite
 
 ## Lacunas declaradas
 
-A metade de necessidade do FTG (todo limite não degenerado é GEV) e a
-caracterização dos domínios de atração (condições de von Mises, variação
-regular) não estão formalizadas. Nada é falso no texto.
+A metade de necessidade do FTG (todo limite não degenerado é GEV) está
+provada em `FTGClassification`. Continua não formalizada a caracterização dos
+domínios de atração (condições de von Mises, variação regular). Nada é falso
+no texto.
 -/
 import Mathlib
 
