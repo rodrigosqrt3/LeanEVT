@@ -1,4 +1,4 @@
--- Raiz da biblioteca: importa todos os módulos (para `lake build`).
+-- Library root: imports all modules.
 import MargEVTFormal.AdaptiveBIC
 import MargEVTFormal.Backtest
 import MargEVTFormal.Basic

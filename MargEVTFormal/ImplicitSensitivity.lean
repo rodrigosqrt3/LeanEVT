@@ -1,47 +1,37 @@
 /-
-Formalização da Proposição "Implicit sensitivity of the marginalized return
-level" (dissertação, cap. 3, `prop:implicit_rl_derivative`,
-03_methodology.tex, linhas 2983 a 3108).
-
-O parâmetro `θ` vive num espaço de Banach real qualquer `Θ` (por exemplo
-`ℝ^d`), de modo que a versão formalizada é a multiparamétrica.
-
-Formalizado:
-* `implicit_rl_derivative`: se `(θ, z) ↦ G_Π(z; θ)` é de classe C¹ perto de
-  `(θ₀, z_T^Π)`, `∂G_Π/∂z = g_z > 0` em `(θ₀, z_T^Π)` e `G_Π(·; θ)` é monótona
-  em `[u, ∞)` para `θ` perto de `θ₀`, então `θ ↦ z_T^Π(θ)` (o quantil
-  generalizado `genQuantile` de `ReturnLevel.lean`) é C¹ perto de `θ₀` e
-  `∇_θ z_T^Π(θ₀) = -∇_θ G_Π(z_T^Π; θ₀) / g_z` (Equação
-  `implicit_rl_gradient_general`);
-* `implicit_rl_gradient_explicit`: com `G = exp(-A)`, se
-  `∇_θ G_Π = -E[G ∇_θ A]` e `g_z = E[G a_z]`, o gradiente é
-  `E[G ∇_θ A] / E[G a_z]` (Equação `implicit_rl_gradient_explicit`).
-
-Hipótese explícita neste módulo, depois descarregada:
-* a passagem "C¹ em quase todo `v` com derivadas dominadas ⟹ `G_Π` é C¹"
-  (diferenciação sob o sinal de integral); a hipótese `hC1` abaixo é a
-  conclusão dessa etapa, provada em `IntegralC1` e usada em
-  `ImplicitSensitivityDominated`;
-
-Não formalizado:
-* as fórmulas das derivadas parciais de `ω_j` (Equação
-  `tau_return_level_derivatives`) e as extensões nos pontos finais; elas
-  entram apenas através de `∇_θ A` e `a_z`.
-
-Hipótese acrescentada em relação ao texto: a monotonia de `z ↦ G_Π(z; θ)` em
-`[u, ∞)` para todo `θ` perto de `θ₀`. O texto a usa implicitamente (é ela
-que garante que a solução local dada pelo teorema da função implícita é o
-quantil generalizado `z_T^Π(θ)`, e não outra raiz); ela vale porque cada
-`G(· | v; θ)` é uma função de distribuição.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import MargEVTFormal.ReturnLevel
+
+/-!
+# Implicit sensitivity of the marginal return level
+
+Let `θ` range over a real Banach space `Θ`. If `(θ, z) ↦ G_Π(z; θ)` is C¹ near
+`(θ₀, z_T^Π)`, `∂G_Π/∂z = g_z > 0` there, and `G_Π(·; θ)` is monotone on `[u, ∞)` for `θ` near
+`θ₀`, then `θ ↦ z_T^Π(θ)` (the generalized quantile `genQuantile` from `ReturnLevel`) is C¹ near
+`θ₀` with `∇_θ z_T^Π(θ₀) = -∇_θ G_Π(z_T^Π; θ₀) / g_z` (`implicit_rl_derivative`). With
+`G = exp(-A)` the gradient is `E[G ∇_θ A] / E[G a_z]` (`implicit_rl_gradient_explicit`). See the
+dissertation, Chapter 3.
+
+The C¹ hypothesis `hC1` is the conclusion of differentiation under the integral sign, proved
+in `IntegralC1` and used in `ImplicitSensitivityDominated`. The monotonicity hypothesis is used
+implicitly in the dissertation; it holds because each `G(· | v; θ)` is a distribution function,
+and it makes the local implicit solution equal to the generalized quantile.
+
+## Not formalized
+
+The formulas for the partial derivatives of `ω_j` and their extensions at the endpoints; they
+enter only through `∇_θ A` and `a_z`.
+-/
 
 open Filter Topology Set
 
 namespace MargEVT
 
-/-- Se `r > u` é uma raiz de `G = p` com derivada positiva e `G` é monótona em
-`[u, ∞)`, então `r` é o quantil generalizado. -/
+/-- If `r > u` is a root of `G = p` with positive derivative and `G` is monotone on
+`[u, ∞)`, then `r` is the generalized quantile. -/
 lemma genQuantile_eq_of_root {G : ℝ → ℝ} {u p r d : ℝ} (hm : MonotoneOn G (Ici u))
     (hur : u < r) (hr : G r = p) (hd : HasDerivAt G d r) (hdpos : 0 < d) :
     genQuantile G u p = r := by
@@ -75,23 +65,11 @@ lemma genQuantile_eq_of_root {G : ℝ → ℝ} {u p r d : ℝ} (hm : MonotoneOn 
 
 variable {Θ : Type*} [NormedAddCommGroup Θ] [NormedSpace ℝ Θ] [CompleteSpace Θ]
 
-/-- **Proposição `prop:implicit_rl_derivative`, Equação
-`implicit_rl_gradient_general`.** Notação: `F θ z = G_Π(z; θ)`,
-`zT = z_T^Π(θ₀)`, `gz = ∂G_Π/∂z (zT; θ₀)`, `Dθ = ∇_θ G_Π(zT; θ₀)`.
-
-Hipóteses:
-* `hC1`: `(θ, z) ↦ G_Π(z; θ)` é C¹ numa vizinhança de `(θ₀, zT)` (no texto,
-  consequência da dominação das derivadas; ver o cabeçalho);
-* `hmono`: para `θ` perto de `θ₀`, `G_Π(·; θ)` é monótona em `[u, ∞)`
-  (hipótese acrescentada, ver o cabeçalho);
-* `hzu`, `hroot`: `zT > u` e `G_Π(zT; θ₀) = p` (conclusões de
-  `marginal_rl_exists`); com as demais hipóteses isso já implica que `zT` é o
-  quantil generalizado `z_T^Π(θ₀)` (lema `genQuantile_eq_of_root`);
-* `hgz`, `hgzpos`: `g_z > 0` (Equação `rl_positive_slope`);
-* `hDθ`: `Dθ` é a derivada parcial em `θ`.
-
-Conclusão: `θ ↦ z_T^Π(θ)` é C¹ numa vizinhança de `θ₀` e sua derivada em
-`θ₀` é `-(1/g_z) ∇_θ G_Π(zT; θ₀)`. -/
+/-- Implicit differentiation of the marginal return level. Notation: `F θ z = G_Π(z; θ)`,
+`zT = z_T^Π(θ₀)`, `gz = ∂G_Π/∂z (zT; θ₀)`, `Dθ = ∇_θ G_Π(zT; θ₀)`. The hypotheses `hzu`,
+`hroot` (from `marginal_rl_exists`) together with `hmono` make `zT` the generalized quantile
+(`genQuantile_eq_of_root`). Then `θ ↦ z_T^Π(θ)` is C¹ near `θ₀` with derivative
+`-(1/g_z) ∇_θ G_Π(zT; θ₀)` at `θ₀`. -/
 theorem implicit_rl_derivative (F : Θ → ℝ → ℝ) {θ₀ : Θ} {u p zT : ℝ}
     (hC1 : ContDiffAt ℝ 1 (Function.uncurry F) (θ₀, zT))
     (hmono : ∀ᶠ θ in 𝓝 θ₀, MonotoneOn (F θ) (Ici u))
@@ -104,7 +82,7 @@ theorem implicit_rl_derivative (F : Θ → ℝ → ℝ) {θ₀ : Θ} {u p zT : �
   set f' := fderiv ℝ f (θ₀, zT) with hf'
   have h10 : (1 : WithTop ℕ∞) ≠ 0 := one_ne_zero
   have hfd : HasFDerivAt f f' (θ₀, zT) := (hC1.differentiableAt h10).hasFDerivAt
-  -- derivadas parciais de f' identificadas com Dθ e gz
+  -- partial derivatives of f' are Dθ and gz
   have hinl : f'.comp (ContinuousLinearMap.inl ℝ Θ ℝ) = Dθ := by
     have h1 := HasFDerivAt.comp θ₀ (f := fun e : Θ => (e, zT)) hfd
       (hasFDerivAt_prodMk_left (𝕜 := ℝ) θ₀ zT)
@@ -117,19 +95,19 @@ theorem implicit_rl_derivative (F : Θ → ℝ → ℝ) {θ₀ : Θ} {u p zT : �
     intro t
     have : ((0 : Θ), t) = t • ((0 : Θ), (1 : ℝ)) := by simp
     rw [this, map_smul, hinr1, smul_eq_mul]
-  -- invertibilidade de t ↦ f'(0, t) = t * gz
+  -- t ↦ f'(0, t) = t * gz is invertible
   have hinv : (f'.comp (ContinuousLinearMap.inr ℝ Θ ℝ)).IsInvertible := by
     refine ⟨ContinuousLinearEquiv.unitsEquivAut ℝ (Units.mk0 gz hgzpos.ne'), ?_⟩
     apply ContinuousLinearMap.ext_ring
     simp [ContinuousLinearEquiv.unitsEquivAut_apply, hinr]
-  -- função implícita ψ
+  -- the implicit function ψ
   set ψ := hC1.implicitFunction h10 hinv with hψ
   have hψ0 : ψ θ₀ = zT := hC1.implicitFunction_apply_self h10 hinv
   have hψC1 : ContDiffAt ℝ 1 ψ θ₀ := hC1.contDiffAt_implicitFunction h10 hinv
   have hψeq : ∀ᶠ θ in 𝓝 θ₀, F θ (ψ θ) = p := by
     filter_upwards [hC1.eventually_apply_implicitFunction h10 hinv] with θ hθ
     simpa [hf, hroot] using hθ
-  -- derivada de ψ pela regra da cadeia
+  -- derivative of ψ by the chain rule
   set ψ' := fderiv ℝ ψ θ₀ with hψ'
   have hψd : HasFDerivAt ψ ψ' θ₀ := (hψC1.differentiableAt h10).hasFDerivAt
   have hcomp : HasFDerivAt (fun θ => f (θ, ψ θ))
@@ -157,7 +135,7 @@ theorem implicit_rl_derivative (F : Θ → ℝ → ℝ) {θ₀ : Θ} {u p zT : �
     simp only [ContinuousLinearMap.smul_apply, smul_eq_mul]
     rw [hD]
     field_simp
-  -- identificação de ψ com o quantil generalizado perto de θ₀
+  -- ψ agrees with the generalized quantile near θ₀
   have hfcont : ContinuousAt (fderiv ℝ f) (θ₀, zT) := hC1.continuousAt_fderiv h10
   have hpath : ContinuousAt (fun θ => (θ, ψ θ)) θ₀ :=
     continuousAt_id.prodMk hψC1.continuousAt
@@ -188,11 +166,9 @@ theorem implicit_rl_derivative (F : Θ → ℝ → ℝ) {θ₀ : Θ} {u p zT : �
   rw [← hψ'formula]
   exact hψd.congr_of_eventuallyEq hq
 
-/-- **Forma explícita (Equação `implicit_rl_gradient_explicit`).** Com
-`G(z | v; θ) = exp(-A(z | v; θ))`, a diferenciação sob o sinal de integral dá
-`∇_θ G_Π = -E[G ∇_θ A]` e `∂G_Π/∂z = E[G a_z]` (pois `∂A/∂z = -a_z`). Nesse
-caso o gradiente de `z_T^Π` é `E[G ∇_θ A] / E[G a_z]`. Aqui `EGgradA` e
-`EGa` denotam essas duas esperanças. -/
+/-- Explicit form. With `G(z | v; θ) = exp(-A(z | v; θ))`, if `∇_θ G_Π = -E[G ∇_θ A]` and
+`∂G_Π/∂z = E[G a_z]` (denoted `EGgradA` and `EGa`), the gradient of `z_T^Π` is
+`E[G ∇_θ A] / E[G a_z]`. -/
 theorem implicit_rl_gradient_explicit (F : Θ → ℝ → ℝ) {θ₀ : Θ} {u p zT : ℝ}
     (hC1 : ContDiffAt ℝ 1 (Function.uncurry F) (θ₀, zT))
     (hmono : ∀ᶠ θ in 𝓝 θ₀, MonotoneOn (F θ) (Ici u))

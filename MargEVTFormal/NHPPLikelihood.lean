@@ -1,100 +1,57 @@
 /-
-Formalização da álgebra da derivação da log-verossimilhança do NHPP
-(dissertação, cap. 3, 03_methodology.tex, subseção "Derivation of the NHPP
-Log-Likelihood", linhas 755 a 985: eqs. `lik_nhpp_geral`,
-`loglik_nhpp_geral`, `taxa_excedancia`, `taxa_resultado`,
-`taxa_resultado_xi0`, `log_intensidade`, `primeiro_termo`, `integral_t`,
-`segundo_termo`, `loglik_nhpp`, o caso limite `ξ → 0` e `loglik_phi`; guia de
-provas, parte 2, seção "Derivação da log-verossimilhança do NHPP").
-
-## Como ler este arquivo (para a defesa)
-
-* **Passo 2 (definição).** A verossimilhança de um processo de Poisson,
-  `L = exp(-Λ(janela)) Π λ(t_i, y_i)` (eq. `lik_nhpp_geral`), é tomada como
-  DEFINIÇÃO, como em `PPEquivalence.lean`: `ppLogLik` é
-  `Σ log λ(t_i, y_i) - ∫_0^T ∫_u^∞ λ(t, y) dy dt` (eq. `loglik_nhpp_geral`).
-  A integral dupla é escrita como integral iterada (Tonelli, pois `λ ≥ 0`);
-  `∫_u^{y_+(t)}` e `∫_u^∞` coincidem porque `λ = 0` acima de `y_+(t)`.
-* **Passo 3.** `ω_u(t) = ∫_u^∞ λ(t, y) dy = [1 + ξ a_u]₊^{-1/ξ}`
-  (`exp(-a_u)` se `ξ = 0`) é o `tail_integral` de `PPEquivalence.lean`,
-  aplicado em cada `t` (`omega_eq`).
-* **Passo 4.** `log λ = -log σ - (1/ξ + 1) log z` (`log_intensity`) e, na
-  forma de Gumbel, `-log σ - (y - μ)/σ` (`log_intensity_gumbel`).
-* **Passos 5 e 6.** O texto APROXIMA a integral em `t` pela soma de Riemann
-  à esquerda (eq. `segundo_termo`, "≈"). Aqui se prova que a soma é EXATA
-  quando os parâmetros são constantes em cada passo `[t_j, t_j + 1/n_y)`
-  (`compensator_step`), que é a frase do guia ("se os parâmetros fossem
-  constantes dentro de cada dia, a soma seria exata").
-* **Passo 7 + `loglik_phi`.** Juntando tudo, com `σ = e^φ`:
-  `loglik_closed_form` é a eq. `loglik_phi` (e a `loglik_nhpp`), igualdade
-  exata, termo a termo.
-* **Limite `ξ → 0`** (linhas 937 a 952). `[1 + ξ a]^{-1/ξ} → e^{-a}`
-  (`compensator_gumbel_limit`), `(1/ξ + 1) log(1 + ξ w) → w`
-  (`exceedance_gumbel_limit`), e a sobrevivência `gpdSurv` é contínua em
-  `ξ = 0` (`gpdSurv_continuous_xi`): é o "interpreted by continuity at
-  ξ(t) = 0" das linhas 843 a 844 e 924.
-
-## Mapa (texto → Lean)
-
-* `λ(t, y)` (eq. `intensidade_pp` com parâmetros variando no tempo) →
-  `nhppIntensity μ σ ξ t y = ppIntensity (μ t) (σ t) (ξ t) y`.
-* `ω_u(t)` (eq. `taxa_excedancia`) → `∫ y in Ioi u, nhppIntensity μ σ ξ t y`.
-* `ℓ(θ)` geral (eq. `loglik_nhpp_geral`) → `ppLogLik`.
-* `t_j = (j - 1)/n_y`, `j = 1..n` (linha 762) → `j/n_y`, `j = 0..n-1`
-  (índice deslocado de 1).
-* `(t_i, y_i)`, `i = 1..m` → `tp i`, `yp i`, `i : Fin m`.
-
-## Hipóteses (comparação com o texto)
-
-1. `σ = e^φ > 0` (linha 967).
-2. Suporte das excedências: `1 + ξ(t_i)(y_i - μ(t_i))/σ(t_i) > 0` (linhas
-   925 a 927, condição de admissibilidade do texto).
-3. Em cada passo `j`, `ξ_j < 0` ou `1 + ξ_j a_u(t_j) > 0`. Para `ξ_j < 0` não
-   há restrição (o `[·]₊` dá zero quando `y_+ < u`, linhas 928 a 935,
-   provado). Para `ξ_j ≥ 0` com o colchete `≤ 0` a integral em `y` DIVERGE
-   (o limiar está abaixo do ponto final inferior); o texto supõe
-   implicitamente que isso não ocorre (linha 804: "`v_u(t) > 0`").
-4. Em `loglik_closed_form`, `ξ ≠ 0` nos instantes usados (a forma de
-   Gumbel é obtida por continuidade, como no texto).
-5. Parâmetros constantes em cada passo `[t_j, t_j + 1/n_y)` (para a soma de
-   Riemann ser exata). No texto é uma aproximação; o erro vem só da variação
-   dentro do passo (harmônicos), e não é quantificado nem aqui nem lá.
-
-Nada é falso no texto.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import MargEVTFormal.PPEquivalence
+
+/-!
+# Log-likelihood of the nonhomogeneous Poisson process
+
+The algebra of the NHPP log-likelihood derivation in the dissertation, Chapter 3.
+The likelihood of a Poisson process on `[0, T] × (u, ∞)` is taken as a definition
+(`ppLogLik`), with the double integral written as an iterated integral. We compute the
+exceedance rate `ω_u(t) = [1 + ξ a_u]₊^{-1/ξ}` (`omega_eq`) and the log-intensity
+(`log_intensity`, `log_intensity_gumbel`), show that the Riemann sum for the compensator
+is exact when the parameters are constant on each step `[t_j, t_j + 1/n_y)`
+(`compensator_step`), and obtain the closed form of the log-likelihood with `σ = e^φ`
+(`loglik_closed_form`). The Gumbel case is the limit `ξ → 0`
+(`compensator_gumbel_limit`, `exceedance_gumbel_limit`, `gpdSurv_continuous_xi`).
+
+The time grid is `t_j = j/n_y`, `j = 0..n-1`. For `ξ_j ≥ 0` with
+`1 + ξ_j a_u(t_j) ≤ 0` the integral in `y` diverges; this case is excluded by the
+hypothesis `hcomp`. In the dissertation the Riemann sum is an approximation, and the
+error from variation of the parameters within a step is not quantified here.
+-/
 
 open Real MeasureTheory Set Filter Topology
 
 namespace MargEVT
 namespace NHPPLikelihood
 
-/-! ## Definições -/
+/-! ## Definitions -/
 
-/-- **Log-verossimilhança de um processo de Poisson** na janela
-`[0, T] × (u, ∞)` com pontos `(t_i, y_i)` (eq. `loglik_nhpp_geral`; tomada
-como definição, ver o cabeçalho). -/
+/-- Log-likelihood of a Poisson process with intensity `lam` on `[0, T] × (u, ∞)`
+with points `(t_i, y_i)`. -/
 noncomputable def ppLogLik (lam : ℝ → ℝ → ℝ) (T u : ℝ) {m : ℕ} (tp yp : Fin m → ℝ) : ℝ :=
   ∑ i, Real.log (lam (tp i) (yp i)) - ∫ t in (0 : ℝ)..T, ∫ y in Ioi u, lam t y
 
-/-- Intensidade do NHPP com parâmetros variando no tempo. -/
+/-- NHPP intensity with time-varying parameters. -/
 noncomputable def nhppIntensity (μ σ ξ : ℝ → ℝ) (t y : ℝ) : ℝ :=
   ppIntensity (μ t) (σ t) (ξ t) y
 
-/-! ## Passo 3: a integral em `y` -/
+/-! ## The integral in `y` -/
 
-/-- **Eqs. `taxa_resultado` e `taxa_resultado_xi0`**: para cada `t`,
-`ω_u(t) = ∫_u^∞ λ(t, y) dy = [1 + ξ(t) a_u(t)]₊^{-1/ξ(t)}` (Gumbel se
-`ξ(t) = 0`), escrito como `gpdSurv (ξ t) (σ t) (u - μ t)`. -/
+/-- For each `t`, `ω_u(t) = ∫_u^∞ λ(t, y) dy = [1 + ξ(t) a_u(t)]₊^{-1/ξ(t)}`
+(`exp(-a_u(t))` if `ξ(t) = 0`). -/
 theorem omega_eq {μ σ ξ : ℝ → ℝ} {t u : ℝ} (hσ : 0 < σ t)
     (hu : ξ t < 0 ∨ 0 < ppBracket (μ t) (σ t) (ξ t) u) :
     ∫ y in Ioi u, nhppIntensity μ σ ξ t y = gpdSurv (ξ t) (σ t) (u - μ t) :=
   tail_integral hσ hu
 
-/-! ## Passo 4: o termo das excedências -/
+/-! ## The exceedance term -/
 
-/-- **Eq. `log_intensidade`**: `log λ = -log σ - (1/ξ + 1) log z`, com
-`z = 1 + ξ(y - μ)/σ > 0`, `ξ ≠ 0`. -/
+/-- `log λ = -log σ - (1/ξ + 1) log z` with `z = 1 + ξ(y - μ)/σ > 0` and `ξ ≠ 0`. -/
 theorem log_intensity {μ σ ξ y : ℝ} (hσ : 0 < σ) (hξ : ξ ≠ 0)
     (hq : 0 < ppBracket μ σ ξ y) :
     Real.log (ppIntensity μ σ ξ y) =
@@ -104,7 +61,7 @@ theorem log_intensity {μ σ ξ y : ℝ} (hσ : 0 < σ) (hξ : ξ ≠ 0)
     Real.log_inv, Real.log_rpow hq]
   ring
 
-/-- Forma de Gumbel: `log λ = -log σ - (y - μ)/σ`. -/
+/-- Gumbel case: `log λ = -log σ - (y - μ)/σ`. -/
 theorem log_intensity_gumbel {μ σ y : ℝ} (hσ : 0 < σ) :
     Real.log (ppIntensity μ σ 0 y) = -Real.log σ - (y - μ) / σ := by
   unfold ppIntensity
@@ -112,9 +69,9 @@ theorem log_intensity_gumbel {μ σ y : ℝ} (hσ : 0 < σ) :
     Real.log_exp]
   ring
 
-/-! ## Passos 5 e 6: o compensador e a soma de Riemann -/
+/-! ## The compensator as a Riemann sum -/
 
-/-- Uma peça: função constante (`= c`) em `(a, b)` tem integral `(b - a) c`. -/
+/-- A function equal to `c` on `(a, b)` has integral `(b - a) c`. -/
 lemma piece {ω : ℝ → ℝ} {a b c : ℝ} (hab : a ≤ b) (h : ∀ t ∈ Ioo a b, ω t = c) :
     IntervalIntegrable ω volume a b ∧ ∫ t in a..b, ω t = (b - a) * c := by
   have hcongr : EqOn ω (fun _ => c) (Ioo a b) := h
@@ -126,9 +83,7 @@ lemma piece {ω : ℝ → ℝ} {a b c : ℝ} (hab : a ≤ b) (h : ∀ t ∈ Ioo 
       setIntegral_congr_fun measurableSet_Ioo hcongr, setIntegral_const, Real.volume_real_Ioo,
       max_eq_left (sub_nonneg.2 hab), smul_eq_mul]
 
-/-- **Soma de Riemann exata para parâmetros constantes por passo**
-(eq. `segundo_termo` com "=" no lugar de "≈"): se `ω` é constante, igual a
-`ω(t_j)`, em cada passo `[t_j, t_j + 1/n_y)`, `t_j = j/n_y`, então
+/-- If `ω` equals `ω(t_j)` on each step `[t_j, t_j + 1/n_y)`, `t_j = j/n_y`, then
 `∫_0^{n/n_y} ω(t) dt = (1/n_y) Σ_{j<n} ω(t_j)`. -/
 theorem compensator_step {ω : ℝ → ℝ} {n : ℕ} {ny : ℝ} (hny : 0 < ny)
     (hstep : ∀ j < n, ∀ t ∈ Ico ((j : ℝ) / ny) ((j + 1) / ny), ω t = ω (j / ny)) :
@@ -151,11 +106,10 @@ theorem compensator_step {ω : ℝ → ℝ} {n : ℕ} {ny : ℝ} (hny : 0 < ny)
   push_cast
   ring
 
-/-! ## Passo 7: a log-verossimilhança completa (eqs. `loglik_nhpp`, `loglik_phi`) -/
+/-! ## The log-likelihood in closed form -/
 
-/-- **Eq. `loglik_phi`** (e `loglik_nhpp` com `σ = e^φ`). Com parâmetros
-constantes em cada passo, suporte das excedências, `ξ ≠ 0` e a condição de
-compensador finito em cada passo,
+/-- Closed form of the NHPP log-likelihood with `σ = e^φ`, for parameters constant on
+each step, exceedances in the support, `ξ ≠ 0`, and a finite compensator on each step:
 
 `ℓ(θ) = -Σ_i φ(t_i) - Σ_i (1/ξ(t_i) + 1) log(1 + ξ(t_i)(y_i - μ(t_i))/e^{φ(t_i)})
         - (1/n_y) Σ_j [1 + ξ(t_j)(u - μ(t_j))/e^{φ(t_j)}]₊^{-1/ξ(t_j)}`. -/
@@ -176,7 +130,7 @@ theorem loglik_closed_form {μ φ ξ : ℝ → ℝ} {u ny : ℝ} {n m : ℕ} (hn
           (max (1 + ξ (j / ny) * (u - μ (j / ny)) / Real.exp (φ (j / ny))) 0) ^
             (-1 / ξ (j / ny)) := by
   unfold ppLogLik
-  -- termo das excedências
+  -- exceedance term
   have hexc : ∑ i, Real.log (nhppIntensity μ (fun t => Real.exp (φ t)) ξ (tp i) (yp i)) =
       -∑ i, φ (tp i) - ∑ i, (1 / ξ (tp i) + 1) *
           Real.log (1 + ξ (tp i) * (yp i - μ (tp i)) / Real.exp (φ (tp i))) := by
@@ -185,7 +139,7 @@ theorem loglik_closed_form {μ φ ξ : ℝ → ℝ} {u ny : ℝ} {n m : ℕ} (hn
     unfold nhppIntensity
     rw [log_intensity (Real.exp_pos _) (hξi i) (hsupp i), Real.log_exp]
     rfl
-  -- compensador
+  -- compensator
   set ω : ℝ → ℝ := fun t => ∫ y in Ioi u, nhppIntensity μ (fun t => Real.exp (φ t)) ξ t y
     with hω
   have hωstep : ∀ j < n, ∀ t ∈ Ico ((j : ℝ) / ny) ((j + 1) / ny), ω t = ω (j / ny) := by
@@ -207,9 +161,9 @@ theorem loglik_closed_form {μ φ ξ : ℝ → ℝ} {u ny : ℝ} {n m : ℕ} (hn
   refine Finset.sum_congr rfl fun j hj => ?_
   exact hωj j (Finset.mem_range.1 hj)
 
-/-! ## O caso limite `ξ → 0` -/
+/-! ## The limit `ξ → 0` -/
 
-/-- `log(1 + ξ a)/ξ → a` quando `ξ → 0`. -/
+/-- `log(1 + ξ a)/ξ → a` as `ξ → 0`. -/
 lemma log_div_tendsto (a : ℝ) :
     Tendsto (fun ξ : ℝ => ξ⁻¹ * Real.log (1 + ξ * a)) (𝓝[≠] 0) (𝓝 a) := by
   have h1 : HasDerivAt (fun x : ℝ => 1 + x * a) a 0 := by
@@ -220,8 +174,7 @@ lemma log_div_tendsto (a : ℝ) :
   have := hasDerivAt_iff_tendsto_slope_zero.1 hd
   simpa using this
 
-/-- **Compensador no limite de Gumbel** (linhas 938 a 945):
-`[1 + ξ a]₊^{-1/ξ} → e^{-a}` quando `ξ → 0`. -/
+/-- `[1 + ξ a]₊^{-1/ξ} → e^{-a}` as `ξ → 0`. -/
 theorem compensator_gumbel_limit (a : ℝ) :
     Tendsto (fun ξ : ℝ => (max (1 + ξ * a) 0) ^ (-1 / ξ)) (𝓝[≠] 0) (𝓝 (Real.exp (-a))) := by
   have h1 : Tendsto (fun ξ : ℝ => Real.exp (-(ξ⁻¹ * Real.log (1 + ξ * a)))) (𝓝[≠] 0)
@@ -238,8 +191,7 @@ theorem compensator_gumbel_limit (a : ℝ) :
   congr 1
   ring
 
-/-- **Termo das excedências no limite de Gumbel** (linhas 946 a 952):
-`(1/ξ + 1) log(1 + ξ w) → w` quando `ξ → 0`. -/
+/-- `(1/ξ + 1) log(1 + ξ w) → w` as `ξ → 0`. -/
 theorem exceedance_gumbel_limit (w : ℝ) :
     Tendsto (fun ξ : ℝ => (1 / ξ + 1) * Real.log (1 + ξ * w)) (𝓝[≠] 0) (𝓝 w) := by
   have h1 := log_div_tendsto w
@@ -255,8 +207,7 @@ theorem exceedance_gumbel_limit (w : ℝ) :
   simp only
   ring
 
-/-- **Continuidade em `ξ = 0`** ("interpreted by continuity", linhas 843 a 844):
-`gpdSurv ξ σ y → gpdSurv 0 σ y = exp(-y/σ)` quando `ξ → 0`. -/
+/-- `gpdSurv ξ σ y → gpdSurv 0 σ y = exp(-y/σ)` as `ξ → 0`. -/
 theorem gpdSurv_continuous_xi (σ y : ℝ) :
     Tendsto (fun ξ => gpdSurv ξ σ y) (𝓝 0) (𝓝 (gpdSurv 0 σ y)) := by
   have hw : ContinuousWithinAt (fun ξ => gpdSurv ξ σ y) {0}ᶜ 0 := by

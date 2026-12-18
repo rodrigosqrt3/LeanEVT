@@ -1,24 +1,22 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import MargEVTFormal.ResidualsIndep
 
 /-!
-# A contagem do processo de Poisson é Poisson
+# Poisson counts of the Poisson process
 
-Fecha a parte marginal da lacuna (ii) de `ResidualsIndep.lean`. Com intervalos entre chegadas
-`E_0, E_1, …` i.i.d. `Exp(1)` e chegadas `S_k = E_0 + ⋯ + E_{k−1}`:
+Let `E_0, E_1, …` be i.i.d. `Exp(1)` and `S_k = E_0 + ⋯ + E_{k−1}`. We show that `S_k` has the
+Gamma(k, 1) distribution function, that `P(S_k ≤ s < S_{k+1}) = e^{−s} s^k / k!`, and that for the
+time-changed process `t_k = Λ⁻¹(S_k)` the count `N(t)` is Poisson with mean `Λ(t)`. This covers
+the marginal part of gap (ii) in `ResidualsIndep`.
 
-* `S_k` tem a f.d.a. da Gama(k, 1) (`arrival_cdf`):
-  `P(S_k ≤ x) = 1 − Σ_{i<k} e^{−x} xⁱ / i!` para `x ≥ 0` (e `0` para `x < 0`).
-  Prova por indução: `S_{k+1} = S_k + E_k` com `S_k` independente de `E_k`, logo
-  `P(S_{k+1} ≤ x) = ∫ P(S_k ≤ x − y) dExp(1)(y)` (`prob_add_le`), e a integral se calcula
-  explicitamente (`erlangCDF_succ`).
-* Logo `P(S_k ≤ s < S_{k+1}) = e^{−s} s^k / k!` (`homogeneous_count_poisson`): a contagem
-  `N_hom(s)` do processo homogêneo tem lei Poisson(s).
-* Para o NHPP construído por mudança de tempo, `t_k = Λ⁻¹(S_k)`:
-  `P(t_k ≤ t < t_{k+1}) = e^{−Λ(t)} Λ(t)^k / k!` (`nhpp_count_poisson`), isto é,
-  `N(t) ~ Poisson(Λ(t))`, a definição usual de NHPP para as contagens marginais.
+## Not formalized
 
-**Não formalizado:** a independência das contagens em intervalos disjuntos para esta
-construção (no esquema de excedências ela está em `PoissonBlocks.lean`).
+Independence of counts over disjoint intervals for this construction (for the exceedance
+scheme it is in `PoissonBlocks`).
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Set Real
@@ -27,9 +25,9 @@ open scoped ENNReal
 namespace MargEVT
 namespace ResidualsIndep
 
-/-! ### A f.d.a. candidata e a identidade integral -/
+/-! ### The candidate distribution function -/
 
-/-- `erlangCDF k x = 1 − Σ_{i<k} e^{−x} xⁱ/i!` para `x ≥ 0`, e `0` para `x < 0`. -/
+/-- `erlangCDF k x = 1 − Σ_{i<k} e^{−x} xⁱ/i!` for `x ≥ 0`, and `0` for `x < 0`. -/
 noncomputable def erlangCDF (k : ℕ) (x : ℝ) : ℝ :=
   if x < 0 then 0 else 1 - ∑ i ∈ Finset.range k, exp (-x) * x ^ i / i.factorial
 
@@ -50,14 +48,14 @@ lemma continuousOn_erlangCDF_shift (k : ℕ) (s : ℝ) :
   refine ContinuousOn.congr ?_ this
   exact Continuous.continuousOn (by fun_prop)
 
-/-- **Passo da convolução**: `∫_{(0,∞)} e^{−y} erlangCDF_k(s − y) dy = erlangCDF_{k+1}(s)`. -/
+/-- Convolution step: `∫_{(0,∞)} e^{−y} erlangCDF_k(s − y) dy = erlangCDF_{k+1}(s)`. -/
 lemma erlangCDF_succ (k : ℕ) (s : ℝ) :
     ∫ y in Ioi (0 : ℝ), exp (-y) * erlangCDF k (s - y) = erlangCDF (k + 1) s := by
   rcases lt_or_ge s 0 with hs | hs
   · rw [erlangCDF_of_neg _ hs]
     refine setIntegral_eq_zero_of_forall_eq_zero fun y (hy : 0 < y) => ?_
     rw [erlangCDF_of_neg k (by linarith), mul_zero]
-  -- partição `(0, ∞) = (0, s] ∪ (s, ∞)`
+  -- split `(0, ∞) = (0, s] ∪ (s, ∞)`
   have hzero : ∀ y ∈ Ioi s, exp (-y) * erlangCDF k (s - y) = 0 := fun y (hy : s < y) => by
     rw [erlangCDF_of_neg k (by linarith), mul_zero]
   have hint1 : IntegrableOn (fun y => exp (-y) * erlangCDF k (s - y)) (Ioc 0 s) :=
@@ -69,7 +67,7 @@ lemma erlangCDF_succ (k : ℕ) (s : ℝ) :
   rw [← Ioc_union_Ioi_eq_Ioi hs, setIntegral_union hdisj measurableSet_Ioi
     hint1 hint2, setIntegral_eq_zero_of_forall_eq_zero hzero, add_zero,
     ← intervalIntegral.integral_of_le hs]
-  -- no intervalo `[0, s]`, o integrando é explícito
+  -- on `[0, s]` the integrand is explicit
   have hcongr : EqOn (fun y => exp (-y) * erlangCDF k (s - y))
       (fun y => exp (-y) - ∑ i ∈ Finset.range k,
         (exp (-s) / i.factorial) * (s - y) ^ i) (uIcc 0 s) := by
@@ -104,11 +102,11 @@ lemma erlangCDF_succ (k : ℕ) (s : ℝ) :
   all_goals (try intro i _)
   all_goals (refine Continuous.intervalIntegrable ?_ _ _; fun_prop)
 
-/-! ### Soma de variáveis independentes -/
+/-! ### Sums of independent variables -/
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
-/-- `P(X + Y ≤ s) = ∫ P(X ≤ s − y) d(lei de Y)(y)` para `X`, `Y` independentes. -/
+/-- `P(X + Y ≤ s) = ∫ P(X ≤ s − y) d(law of Y)(y)` for independent `X`, `Y`. -/
 lemma prob_add_le {X Y : Ω → ℝ} (hX : Measurable X) (hY : Measurable Y) (hXY : IndepFun X Y P)
     (s : ℝ) :
     P.real {ω | X ω + Y ω ≤ s} = ∫ y, P.real {ω | X ω ≤ s - y} ∂(P.map Y) := by
@@ -139,11 +137,11 @@ lemma prob_add_le {X Y : Ω → ℝ} (hX : Measurable X) (hY : Measurable Y) (hX
   refine lintegral_congr fun y => ?_
   rw [measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
-/-! ### A f.d.a. das chegadas e a lei de Poisson da contagem -/
+/-! ### Arrival times and counts -/
 
 variable {E : ℕ → Ω → ℝ}
 
-/-- **As chegadas têm f.d.a. Gama**: `P(S_k ≤ x) = erlangCDF_k(x)`. -/
+/-- The arrival times are Gamma distributed: `P(S_k ≤ x) = erlangCDF_k(x)`. -/
 theorem arrival_cdf (hmeas : ∀ i, Measurable (E i)) (hind : iIndepFun E P)
     (hlaw : ∀ i, P.map (E i) = expMeasure 1) (k : ℕ) (x : ℝ) :
     P.real {ω | arrival E k ω ≤ x} = erlangCDF k x := by
@@ -182,8 +180,8 @@ theorem arrival_cdf (hmeas : ∀ i, Measurable (E i)) (hind : iIndepFun E P)
     simp_rw [ih]
     rw [integral_expMeasure_one, erlangCDF_succ]
 
-/-- **A contagem do processo homogêneo é Poisson**:
-`P(S_k ≤ s < S_{k+1}) = e^{−s} s^k / k!` para `s ≥ 0`. -/
+/-- The count of the homogeneous process is Poisson:
+`P(S_k ≤ s < S_{k+1}) = e^{−s} s^k / k!` for `s ≥ 0`. -/
 theorem homogeneous_count_poisson (hmeas : ∀ i, Measurable (E i)) (hind : iIndepFun E P)
     (hlaw : ∀ i, P.map (E i) = expMeasure 1) (k : ℕ) {s : ℝ} (hs : 0 ≤ s) :
     P.real {ω | arrival E k ω ≤ s ∧ s < arrival E (k + 1) ω} =
@@ -191,7 +189,7 @@ theorem homogeneous_count_poisson (hmeas : ∀ i, Measurable (E i)) (hind : iInd
   have hmS : ∀ j, Measurable (arrival E j) := fun j => by
     unfold arrival
     exact Finset.measurable_sum _ fun i _ => hmeas i
-  -- `{S_k ≤ s} = {S_k ≤ s < S_{k+1}} ⊔ {S_{k+1} ≤ s}` quase certamente
+  -- `{S_k ≤ s} = {S_k ≤ s < S_{k+1}} ⊔ {S_{k+1} ≤ s}` almost surely
   have hsplit : P.real {ω | arrival E k ω ≤ s} =
       P.real {ω | arrival E k ω ≤ s ∧ s < arrival E (k + 1) ω} +
         P.real {ω | arrival E (k + 1) ω ≤ s} := by
@@ -219,8 +217,8 @@ theorem homogeneous_count_poisson (hmeas : ∀ i, Measurable (E i)) (hind : iInd
   rw [Finset.sum_range_succ] at hk1
   linarith
 
-/-- **A contagem do NHPP é Poisson de média `Λ(t)`**: com `t_k = Λ⁻¹(S_k)`,
-`P(t_k ≤ t < t_{k+1}) = e^{−Λ(t)} Λ(t)^k / k!` para `t ≥ 0`. -/
+/-- The count of the time-changed process is Poisson with mean `Λ(t)`: with `t_k = Λ⁻¹(S_k)`,
+`P(t_k ≤ t < t_{k+1}) = e^{−Λ(t)} Λ(t)^k / k!` for `t ≥ 0`. -/
 theorem nhpp_count_poisson {Λ : ℝ → ℝ} (hΛ : IsCompensator Λ) (hmeas : ∀ i, Measurable (E i))
     (hind : iIndepFun E P) (hlaw : ∀ i, P.map (E i) = expMeasure 1) (k : ℕ) {t : ℝ}
     (ht : 0 ≤ t) :

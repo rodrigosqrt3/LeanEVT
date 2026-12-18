@@ -1,26 +1,21 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import MargEVTFormal.VARMAInfinityL2
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 
 /-!
-# Gaussianidade da solução estacionária do VAR
+# Gaussianity of the stationary VAR solution
 
-Fecha a última lacuna declarada em `VARMAInfinity.lean`: com inovações i.i.d. gaussianas, a
-soma MA(∞) `V_t = Σ_{ℓ ≥ 0} F^ℓ ε_{t−ℓ}` é gaussiana (`ma_hasGaussianLaw`).
-
-O ingrediente geral é `hasGaussianLaw_of_tendsto`: **um limite de variáveis reais gaussianas,
-quase certo e em L¹, é gaussiano.** Prova pelas funções características:
-
-* `φ_N(t) = exp(i m_N t − v_N t²/2) → φ(t)` (convergência dominada, `tendsto_charFun_map`);
-* as médias convergem pela convergência em L¹;
-* as variâncias convergem porque `|φ_N(t₀)| = exp(−v_N t₀²/2)` e `φ(t₀) ≠ 0` para algum
-  `t₀ ≠ 0` (continuidade de `φ` em `0`, `φ(0) = 1`);
-* logo `φ(t) = exp(i m t − v t²/2)`, e a unicidade da função característica identifica a lei
-  como `N(m, v)`.
-
-Para o VAR: as somas parciais são gaussianas (soma finita de gaussianas independentes,
-`iIndepFun.hasGaussianLaw_fun_sum`), convergem q.c. (`ma_summable_ae`) e em L²
-(`ma_L2`), e uma lei sobre `ℝⁿ` é gaussiana quando todas as suas projeções lineares o são.
+With i.i.d. Gaussian innovations, the MA(∞) sum `V_t = Σ_{ℓ ≥ 0} F^ℓ ε_{t−ℓ}` from
+`VARMAInfinity` is Gaussian (`ma_hasGaussianLaw`). The general step is
+`hasGaussianLaw_of_tendsto`: an a.s. and L¹ limit of real Gaussian random variables is Gaussian,
+proved by showing that the means and variances converge and passing to the limit in the
+characteristic functions. The partial sums of the MA(∞) series are Gaussian as finite sums of
+independent Gaussians, and a law on `ℝⁿ` is Gaussian when all its linear projections are.
 -/
 
 open Filter Topology MeasureTheory ProbabilityTheory Finset
@@ -33,7 +28,7 @@ open VARMAInfinity
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
-/-- A função característica da lei converge sob convergência quase certa. -/
+/-- Almost sure convergence implies pointwise convergence of the characteristic functions. -/
 lemma tendsto_charFun_map {Y : ℕ → Ω → ℝ} {Z : Ω → ℝ} (hY : ∀ N, AEMeasurable (Y N) P)
     (hZ : AEMeasurable Z P) (hlim : ∀ᵐ ω ∂P, Tendsto (fun N => Y N ω) atTop (𝓝 (Z ω)))
     (t : ℝ) :
@@ -53,8 +48,8 @@ lemma tendsto_charFun_map {Y : ℕ → Ω → ℝ} {Z : Ω → ℝ} (hY : ∀ N,
   · filter_upwards [hlim] with ω hω
     exact (hg.tendsto _).comp hω
 
-/-- **Limites de gaussianas são gaussianos.** Se `Y_N` são variáveis reais gaussianas e
-`Y_N → Z` quase certamente e em L¹, então `Z` é gaussiana. -/
+/-- If `Y_N` are real Gaussian random variables and `Y_N → Z` almost surely and in L¹, then `Z`
+is Gaussian. -/
 theorem hasGaussianLaw_of_tendsto {Y : ℕ → Ω → ℝ} {Z : Ω → ℝ}
     (hG : ∀ N, HasGaussianLaw (Y N) P) (hZ : AEMeasurable Z P)
     (hlim : ∀ᵐ ω ∂P, Tendsto (fun N => Y N ω) atTop (𝓝 (Z ω)))
@@ -65,11 +60,11 @@ theorem hasGaussianLaw_of_tendsto {Y : ℕ → Ω → ℝ} {Z : Ω → ℝ}
     intro N t
     rw [(hG N).map_eq_gaussianReal, charFun_gaussianReal]
   have hφ := tendsto_charFun_map (fun N => (hG N).aemeasurable) hZ hlim
-  -- médias
+  -- the means converge
   have hm : Tendsto (fun N => P[Y N]) atTop (𝓝 (P[Z])) :=
     tendsto_integral_of_L1 Z hZ.aestronglyMeasurable
       (Eventually.of_forall fun N => (hG N).integrable) hL1
-  -- um ponto `t₀ ≠ 0` onde `φ` não se anula
+  -- a point `t₀ ≠ 0` where `φ` does not vanish
   have h1 : charFun (P.map Z) 0 = 1 := by simp [charFun_zero]
   have hev : ∀ᶠ s in 𝓝[≠] (0 : ℝ), charFun (P.map Z) s ≠ 0 :=
     nhdsWithin_le_nhds ((continuous_charFun (μ := P.map Z)).continuousAt.eventually_ne
@@ -77,7 +72,7 @@ theorem hasGaussianLaw_of_tendsto {Y : ℕ → Ω → ℝ} {Z : Ω → ℝ}
   obtain ⟨t₀, ht₀, ht₀0⟩ := (hev.and eventually_mem_nhdsWithin).exists
   have ht₀0' : t₀ ≠ 0 := Set.mem_compl_singleton_iff.mp ht₀0
   have ht2 : t₀ ^ 2 ≠ 0 := pow_ne_zero 2 ht₀0'
-  -- variâncias, pelo módulo de `φ_N(t₀)`
+  -- the variances converge, via the modulus of `φ_N(t₀)`
   have hnorm : ∀ N, ‖charFun (P.map (Y N)) t₀‖ =
       Real.exp (-((Var[Y N; P].toNNReal : ℝ) * t₀ ^ 2 / 2)) := by
     intro N
@@ -106,7 +101,7 @@ theorem hasGaussianLaw_of_tendsto {Y : ℕ → Ω → ℝ} {Z : Ω → ℝ}
     rw [hvlim]
     exact (hlog.const_mul (-2)).div_const (t₀ ^ 2)
   have hvlim0 : 0 ≤ vlim := ge_of_tendsto' hv fun N => NNReal.coe_nonneg _
-  -- a função característica do limite é gaussiana
+  -- the characteristic function of the limit is Gaussian
   have hφZ : ∀ t : ℝ, charFun (P.map Z) t =
       Complex.exp (t * (P[Z] : ℝ) * Complex.I - (vlim : ℂ) * t ^ 2 / 2) := by
     intro t
@@ -131,7 +126,7 @@ theorem hasGaussianLaw_of_tendsto {Y : ℕ → Ω → ℝ} {Z : Ω → ℝ}
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- **A solução MA(∞) do VAR com inovações i.i.d. gaussianas é gaussiana.** -/
+/-- The MA(∞) solution of the VAR with i.i.d. Gaussian innovations is Gaussian. -/
 theorem ma_hasGaussianLaw {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
     {ε : ℤ → Ω → (n → ℝ)} (hmeas : ∀ t, Measurable (ε t)) (hind : iIndepFun ε P)
     (hident : ∀ t, IdentDistrib (ε t) (ε 0) P P) (hG : HasGaussianLaw (ε 0) P) (t : ℤ) :
@@ -146,7 +141,7 @@ theorem ma_hasGaussianLaw {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
   set S : ℕ → Ω → (n → ℝ) := fun N ω => ∑ ℓ ∈ range N, F ^ ℓ *ᵥ ε (t - ℓ) ω with hS
   have hSm : ∀ N, Measurable (S N) := fun N =>
     Finset.measurable_sum _ fun ℓ _ => (hmv _).comp (hmeas _)
-  -- somas parciais gaussianas
+  -- the partial sums are Gaussian
   have hSG : ∀ N, HasGaussianLaw (S N) P := by
     intro N
     let X' : Fin N → Ω → (n → ℝ) := fun i ω => F ^ (i : ℕ) *ᵥ ε (t - (i : ℕ)) ω
@@ -164,7 +159,7 @@ theorem ma_hasGaussianLaw {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
       Finset.sum_range (fun ℓ => F ^ ℓ *ᵥ ε (t - ℓ) ω)
     rw [this]
     exact hsum
-  -- convergência q.c. e em L²
+  -- a.s. and L² convergence
   have hsumm := ma_summable_ae hF hmeas hident hG.integrable
   have hL2 := (ma_L2 hF hmeas hident hG.memLp_two t).2
   refine ⟨hXm.aemeasurable, isGaussian_of_map_eq_gaussianReal fun L => ?_⟩

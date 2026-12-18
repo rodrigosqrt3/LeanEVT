@@ -1,75 +1,32 @@
 /-
-Formalização da Proposição "Conditional Monte Carlo error of the return-level
-inversion" (dissertação, cap. 3, `prop:mc_root_clt`, 03_methodology.tex,
-linhas 3499 a 3591), parte principal: a eq. `mc_root_clt`,
-
-  √n (ẑ_n - z_T) →d N(0, s_T² / g_z²),   s_T² = Var_Π{G(z_T | v)}.
-
-## Como ler este arquivo (para a defesa)
-
-A prova do texto tem três ingredientes, e os três estão aqui.
-
-1. **Expansão pelo valor médio** (eq. `mc_root_expansion`, linha 3562).
-   Como `Ĝ_n(ẑ_n) = p` e `G_Π(z_T) = p`,
-   `0 = {Ĝ_n(z_T) - p} + ĝ_n(z̃) (ẑ_n - z_T)` com `z̃` entre `ẑ_n` e `z_T`.
-   Em vez de carregar o ponto intermediário `z̃` (que nem é uma variável
-   aleatória mensurável óbvia), usamos a **inclinação da secante**
-   `q_n = (p - Ĝ_n(z_T)) / (ẑ_n - z_T)` (`rootSlope`): ela é mensurável, a
-   identidade `(ẑ_n - z_T) q_n = p - Ĝ_n(z_T)` é exata, e o teorema do valor
-   médio mostra que `q_n = ĝ_n(z̃)` → `g_z` (`root_expansion`, determinístico,
-   trajetória a trajetória).
-2. **TCL** no ponto fixo `z_T` (linha 3582): `√n {Ĝ_n(z_T) - p} →d N(0, s_T²)`.
-   É o TCL do Mathlib (`tendstoInDistribution_inv_sqrt_mul_sum_sub`), aplicado
-   a `X_r = G(z_T | v^{(r)})`, i.i.d., com média `p` e variância `s_T²`.
-3. **Slutsky** (linha 3587): `√n (ẑ_n - z_T) = -√n {Ĝ_n(z_T) - p} / q_n`
-   a partir de algum `n`, e `1/q_n → 1/g_z` em probabilidade. O Slutsky do
-   Mathlib (`continuous_comp_prodMk_of_tendstoInMeasure_const`) dá o limite
-   `-Y/g_z` com `Y ~ N(0, s_T²)`, que tem lei `N(0, s_T²/g_z²)`
-   (`limit_law`).
-
-## Mapa (texto → Lean)
-
-* `v^{(1)}, v^{(2)}, ...` i.i.d. de `Π` e `G(z | v)` → `Gc z r ω` =
-  `G(z | v^{(r)}(ω))`; `X_r = Gc z_T r`.
-* `Ĝ_n(z) = n⁻¹ Σ_r G(z | v^{(r)})` → `mcMean (Gc z) n ω`.
-* `s_T²` (eq. `mc_path_variance`) → `Var[X 0; P]`, a variância de
-  `G(z_T | v)` sob `Π`.
-* `g_z = ∂G_Π(z_T)/∂z > 0` → `g`, `0 < g`.
-* `ĝ_n(z) = n⁻¹ Σ_r ∂G(z | v^{(r)})/∂z` (linha 3569) → `Dn n x ω`.
-* `I_T` compacto com `z_T` no interior → o intervalo aberto `(a, b)` ∋ `z_T`.
-* Eq. `mc_root_expansion` → `root_expansion`.
-* Eq. `mc_root_clt` → `mc_root_clt` (versão com as hipóteses do texto) e
-  `mc_root_clt_of_slope` (núcleo probabilístico).
-
-## Hipóteses: o que é suposto e o que é provado
-
-Provado aqui: o passo do valor médio, o TCL, o Slutsky e a lei do limite.
-**Supostos como hipóteses** (são as conclusões de outras proposições ou de
-lemas citados no texto):
-
-1. `ẑ_n → z_T` quase certamente e `Ĝ_n(ẑ_n) = p` a partir de algum `n`
-   (linhas 3515 a 3517 e 3557; é a `prop:uniform_mc_inversion`, verificada
-   em `UniformMC.lean`).
-2. Para quase todo `ω`, `x ↦ Ĝ_n(x)` tem derivada `ĝ_n(x)` em `(a, b)` (vem
-   de `G(· | v)` ser C¹ em `I_T` e da derivação sob a soma finita).
-3. **Lei uniforme dos grandes números para as derivadas**: `ĝ_n → ∂G_Π/∂z`
-   uniformemente em `(a, b)`, quase certamente (linhas 3576 a 3580, Newey e
-   McFadden 1994, Lemma 2.4). **Esta era a lacuna declarada**: a ULLN para
-   funções contínuas com envelope integrável não está no Mathlib; foi provada
-   depois em `UniformLLNDeriv` (`mc_root_clt_ulln` dispensa esta hipótese). O texto a usa "em probabilidade"; aqui é pedida quase certa,
-   que é o que o Lemma 2.4 entrega.
-4. `∂G_Π/∂z` contínua em `z_T` com valor `g_z > 0`.
-5. `X_r` mensuráveis, i.i.d. e com segundo momento finito (automático, pois
-   `0 ≤ G ≤ 1`), com média `E X_0 = p` (isto é, `G_Π(z_T) = p_T`).
-
-A consistência do estimador do erro-padrão (eq. `mc_root_se`), `ŝ_T → s_T` e
-`ĝ_z → g_z`, está provada em `MCRootSE.lean`.
-
-Nada é falso no texto. Uma imprecisão menor: na eq. `mc_root_expansion`, o
-ponto intermediário `z̃` depende de `ω` e de `n` e a sua mensurabilidade não é
-discutida; a formulação com a secante `q_n` evita a questão.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import Mathlib
+
+/-!
+# Central limit theorem for a Monte Carlo root
+
+Let `Ĝ_n(z) = n⁻¹ Σ_{r<n} G(z | v^{(r)})` be a Monte Carlo average with `v^{(r)}` i.i.d., and
+let `ẑ_n` solve `Ĝ_n(ẑ_n) = p`, with `ẑ_n → z_T`. We prove
+`√n (ẑ_n − z_T) →d N(0, s_T² / g_z²)`, where `s_T² = Var G(z_T | v)` and `g_z > 0` is the
+derivative of the averaged distribution function at `z_T` (the dissertation, Chapter 3).
+
+The proof avoids the random intermediate point of the mean value expansion by using the secant
+slope `q_n = (p − Ĝ_n(z_T)) / (ẑ_n − z_T)`, which is measurable and converges to `g_z`
+(`root_expansion`). The limit then follows from the CLT and Slutsky's lemma in Mathlib.
+
+The convergence `ẑ_n → z_T`, the differentiability of `Ĝ_n`, and the uniform convergence of
+its derivatives are hypotheses here. The first is proved in `UniformMC`; the uniform law of
+large numbers for the derivatives is proved in `UniformLLNDeriv` (`mc_root_clt_ulln`). The
+standard error estimator is treated in `MCRootSE`.
+
+## References
+
+* W. K. Newey and D. McFadden, Large sample estimation and hypothesis testing (1994),
+  Lemma 2.4.
+-/
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
 open scoped Real
@@ -77,18 +34,15 @@ open scoped Real
 namespace MargEVT
 namespace MCRootCLT
 
-/-! ## Parte 1: o passo do valor médio (determinístico) -/
+/-! ### The mean value step -/
 
-/-- Inclinação da secante entre `z_T` e a raiz de Monte Carlo `ẑ`:
-`(p - Ĝ(z_T)) / (ẑ - z_T)`, e `g` quando `ẑ = z_T` (convenção). -/
+/-- The secant slope `(p - Ĝ(z_T)) / (ẑ - z_T)`, defined as `g` when `ẑ = z_T`. -/
 noncomputable def rootSlope (Gz zh z p g : ℝ) : ℝ :=
   if zh = z then g else (p - Gz) / (zh - z)
 
-/-- **Expansão pelo valor médio** (eq. `mc_root_expansion`). Se `ẑ_n → z`,
-`Ĝ_n(ẑ_n) = p` a partir de algum `n`, cada `Ĝ_n` tem derivada `ĝ_n` em
-`(a, b) ∋ z` e `ĝ_n → D` uniformemente em `(a, b)`, com `D` contínua em `z`
-e `D(z) = g`, então a secante `q_n` converge para `g` e
-`(ẑ_n - z) q_n = p - Ĝ_n(z)` a partir de algum `n`. -/
+/-- Mean value expansion. If `ẑ_n → z`, eventually `Ĝ_n(ẑ_n) = p`, each `Ĝ_n` has derivative
+`ĝ_n` on `(a, b) ∋ z`, and `ĝ_n → D` uniformly on `(a, b)` with `D` continuous at `z` and
+`D(z) = g`, then `q_n → g` and eventually `(ẑ_n - z) q_n = p - Ĝ_n(z)`. -/
 theorem root_expansion {Gn Dn : ℕ → ℝ → ℝ} {D : ℝ → ℝ} {a b z p g : ℝ} {zn : ℕ → ℝ}
     (hz : z ∈ Ioo a b)
     (hder : ∀ n, ∀ x ∈ Ioo a b, HasDerivAt (Gn n) (Dn n x) x)
@@ -110,11 +64,11 @@ theorem root_expansion {Gn Dn : ℕ → ℝ → ℝ} {D : ℝ → ℝ} {a b z p 
     unfold rootSlope
     split_ifs with heq
     · simpa using hε
-    · -- pontos a distância < η de z estão em (a, b)
+    · -- points within η of z lie in (a, b)
       have hmem : ∀ x, dist x z < η → x ∈ Ioo a b := fun x hx =>
         hηsub (Metric.mem_ball.2 hx)
       have hcn' : dist (zn n) z < η := lt_of_lt_of_le hcn (min_le_right _ _)
-      -- valor médio no segmento entre zn n e z
+      -- mean value theorem between zn n and z
       have key : ∃ c, dist c z < min δ η ∧ Dn n c = (p - Gn n z) / (zn n - z) := by
         rcases lt_or_gt_of_ne heq with hlt | hgt
         · have hsub : ∀ x ∈ Icc (zn n) z, x ∈ Ioo a b := by
@@ -173,14 +127,14 @@ theorem root_expansion {Gn Dn : ℕ → ℝ → ℝ} {D : ℝ → ℝ} {a b z p 
     · have : zn n - z ≠ 0 := sub_ne_zero.2 heq
       field_simp
 
-/-! ## Parte 2: TCL + Slutsky -/
+/-! ### CLT and Slutsky -/
 
 section Prob
 
 variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
   {P : Measure Ω} {P' : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure P']
 
-/-- Média de Monte Carlo `n⁻¹ Σ_{r<n} X_r`. -/
+/-- The Monte Carlo average `n⁻¹ Σ_{r<n} X_r`. -/
 noncomputable def mcMean (X : ℕ → Ω → ℝ) (n : ℕ) (ω : Ω) : ℝ :=
   (1 / (n : ℝ)) * ∑ r ∈ Finset.range n, X r ω
 
@@ -188,11 +142,9 @@ lemma measurable_mcMean {X : ℕ → Ω → ℝ} (hX : ∀ r, Measurable (X r)) 
     Measurable (mcMean X n) :=
   measurable_const.mul (Finset.measurable_sum (Finset.range n) fun r _ => hX r)
 
-/-- **Núcleo probabilístico de `mc_root_clt`.** Sejam `X_r` i.i.d. com segundo
-momento finito e média `p`, `Y ~ N(0, Var X_0)`, e `ẑ_n` mensuráveis. Se, para
-quase todo `ω`, a secante `q_n` converge para `g > 0` e
-`(ẑ_n - z) q_n = p - Ĝ_n(z)` a partir de algum `n`, então
-`√n (ẑ_n - z) →d Y · (-1/g)`. -/
+/-- Let `X_r` be i.i.d. with finite second moment and mean `p`, `Y ~ N(0, Var X_0)`, and `ẑ_n`
+measurable. If for almost every `ω` the slope `q_n` tends to `g > 0` and eventually
+`(ẑ_n - z) q_n = p - Ĝ_n(z)`, then `√n (ẑ_n - z) →d Y · (-1/g)`. -/
 theorem mc_root_clt_of_slope {X : ℕ → Ω → ℝ} {zhat : ℕ → Ω → ℝ} {Y : Ω' → ℝ} {z p g : ℝ}
     (hg : 0 < g) (hXm : ∀ r, Measurable (X r)) (hX2 : MemLp (X 0) 2 P)
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
@@ -211,9 +163,9 @@ theorem mc_root_clt_of_slope {X : ℕ → Ω → ℝ} {zhat : ℕ → Ω → ℝ
     simp only [hqdef, rootSlope]
     refine Measurable.ite (measurableSet_eq_fun (hzm n) measurable_const) measurable_const ?_
     exact (measurable_const.sub (measurable_mcMean hXm n)).div ((hzm n).sub measurable_const)
-  -- TCL
+  -- CLT
   have hclt := tendstoInDistribution_inv_sqrt_mul_sum_sub hY hX2 hindep hident
-  -- -1/q_n → -1/g em probabilidade
+  -- -1/q_n → -1/g in probability
   have hinv : TendstoInMeasure P (fun n ω => -(q n ω)⁻¹) atTop (fun _ => -g⁻¹) :=
     tendstoInMeasure_of_tendsto_ae (fun n => (hq_meas n).inv.neg.aestronglyMeasurable)
       (hpath.mono fun ω h => (h.1.inv₀ hg.ne').neg)
@@ -223,7 +175,7 @@ theorem mc_root_clt_of_slope {X : ℕ → Ω → ℝ} {zhat : ℕ → Ω → ℝ
     (fun n => (hq_meas n).inv.neg.aemeasurable)
   refine tendstoInDistribution_of_tendstoInMeasure_sub _ _ hB ?_
     (fun n => (measurable_const.mul ((hzm n).sub measurable_const)).aemeasurable)
-  -- a diferença é zero a partir de algum n, quase certamente
+  -- almost surely the difference is eventually zero
   refine tendstoInMeasure_of_tendsto_ae (fun n => ?_) ?_
   · refine (Measurable.aestronglyMeasurable ?_)
     refine (measurable_const.mul ((hzm n).sub measurable_const)).sub ?_
@@ -251,8 +203,7 @@ theorem mc_root_clt_of_slope {X : ℕ → Ω → ℝ} {zhat : ℕ → Ω → ℝ
     field_simp
     ring
 
-/-- **A lei do limite é `N(0, s_T²/g_z²)`**: se `Y ~ N(0, s²)`, então
-`Y · (-1/g) ~ N(0, s²/g²)` (escrito `(g²)⁻¹ · s²`). -/
+/-- If `Y ~ N(0, s²)`, then `Y · (-1/g) ~ N(0, s²/g²)`. -/
 theorem limit_law {Y : Ω' → ℝ} {v : NNReal} (hY : HasLaw Y (gaussianReal 0 v) P') (g : ℝ) :
     HasLaw (fun ω' => Y ω' * (-g⁻¹))
       (gaussianReal 0 (⟨(g ^ 2)⁻¹, by positivity⟩ * v)) P' := by
@@ -265,14 +216,9 @@ theorem limit_law {Y : Ω' → ℝ} {v : NNReal} (hY : HasLaw Y (gaussianReal 0 
   rw [← e]
   exact gaussianReal_mul_const hY _
 
-/-- **Eq. `mc_root_clt`, com as hipóteses do texto.** `Gc x r ω` é
-`G(x | v^{(r)}(ω))`; `Ĝ_n(x) = mcMean (Gc x) n`. Supondo (ver o cabeçalho)
-convergência quase certa de `ẑ_n` para `z_T`, `Ĝ_n(ẑ_n) = p` a partir de
-algum `n`, derivadas `ĝ_n` de `Ĝ_n` em `(a, b) ∋ z_T` convergindo
-uniformemente para `D`, `D` contínua em `z_T`, `D(z_T) = g_z > 0`, e
-`G(z_T | v^{(r)})` i.i.d. com média `p`, vale
-`√n (ẑ_n - z_T) →d Y · (-1/g_z)`, com `Y ~ N(0, s_T²)`; pela `limit_law`,
-o limite tem lei `N(0, s_T²/g_z²)`. -/
+/-- Here `Gc x r ω = G(x | v^{(r)}(ω))` and `Ĝ_n(x) = mcMean (Gc x) n`. Under the hypotheses
+listed in the module docstring, `√n (ẑ_n - z_T) →d Y · (-1/g_z)` with `Y ~ N(0, s_T²)`; by
+`limit_law` the limit is `N(0, s_T²/g_z²)`. -/
 theorem mc_root_clt {Gc : ℝ → ℕ → Ω → ℝ} {Dn : ℕ → ℝ → Ω → ℝ} {D : ℝ → ℝ}
     {zhat : ℕ → Ω → ℝ} {Y : Ω' → ℝ} {a b z p g : ℝ}
     (hz : z ∈ Ioo a b) (hg : 0 < g) (hDc : ContinuousAt D z) (hDg : D z = g)

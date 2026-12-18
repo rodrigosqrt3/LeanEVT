@@ -1,86 +1,41 @@
 /-
-Exemplos do Teorema de Pickands-Balkema-de Haan (dissertação, cap. 2,
-02_theoretical_background.tex, `thm:pbd`, linhas 118 a 140, com a GPD da
-eq. `dgp`, linhas 128 a 137).
-
-## Como ler este arquivo (para a defesa)
-
-O teorema diz que, para `F` no domínio de atração da GEV com forma `ξ`,
-existe uma escala `β(u) > 0` com
-
-  `sup_{y ∈ [0, y_+ - u)} |F_u(y) - H_{ξ, β(u)}(y)| → 0`  quando `u → y_+`,
-
-onde `F_u(y) = P(Y - u ≤ y | Y > u)`. Em sobrevivências:
-`F̄_u(y) = F̄(u + y) / F̄(u)` (`excessSurv`). A prova geral (Pickands 1975;
-Balkema e de Haan 1974) fica fora do escopo. Aqui o teorema é ilustrado nos
-casos em que ele é EXATO (a diferença é zero para todo `u`, não só no
-limite) e num caso de limite genuíno:
-
-| `F`                 | `β(u)`    | `ξ`    | tipo            | teorema            |
-|---------------------|-----------|--------|-----------------|--------------------|
-| `Exp(r)`            | `1/r`     | `0`    | exato           | `exp_excess`       |
-| Pareto(`α`), `x ≥ 1`| `u/α`     | `1/α`  | exato           | `pareto_excess`    |
-| Uniforme(0,1)       | `1 - u`   | `-1`   | exato           | `uniform_excess`   |
-| GPD(`ξ`, `β`)       | `β + ξ d` | `ξ`    | exato           | `gpd_excess`       |
-| Normal padrão       | `1/u`     | `0`    | limite `u → ∞`  | `normal_excess_limit` |
-
-Os três primeiros são os mesmos exemplos de `GEVMaxStable.lean` (Gumbel,
-Fréchet, Weibull reversa), agora vistos pelos excessos: a forma `ξ` é a
-mesma nos dois arquivos, como o teorema prevê. O quarto é a estabilidade de
-limiar da GPD (`ModifiedScale.gpdSurv_threshold_stable`): a GPD é o seu
-próprio limite.
-
-**A normal** (linha 86: "the exponential, normal and lognormal" estão no
-domínio da Gumbel). Com `β(u) = 1/u`,
-`F̄(u + y/u)/F̄(u) → e^{-y}` quando `u → ∞`, para todo `y`. A prova usa só a
-substituição `t = u + s/u`:
-`∫_{u + c/u}^∞ e^{-t²/2} dt = (e^{-u²/2}/u) ∫_c^∞ e^{-s} e^{-s²/(2u²)} ds`,
-de modo que a razão é `J_u(y)/J_u(0)` com
-`J_u(c) = ∫_c^∞ e^{-s} e^{-s²/(2u²)} ds → ∫_c^∞ e^{-s} ds = e^{-c}` por
-convergência dominada (dominante `e^{-s}`). A constante `1/√(2π)` da
-densidade normal se cancela na razão, por isso trabalhamos com
-`F̄(u) ∝ ∫_u^∞ e^{-t²/2} dt` (`normalTail`). O limite provado é pontual em
-`y`; a convergência uniforme do enunciado do texto segue, para funções de
-sobrevivência monótonas com limite contínuo, pelo argumento de Pólya (não
-formalizado aqui; ver `UniformMC.uniform_of_monotone_pointwise` para o mesmo
-argumento em outro contexto).
-
-## Mapa (texto → Lean)
-
-* `F_u(y)` (linha 128) → `1 - excessSurv F̄ u y`.
-* `H_{ξ,β}` (eq. `dgp`) → `1 - gpdSurv ξ β y` (`ModifiedScale.lean`).
-* `β(u)` (linha 125) → a escala explícita de cada teorema.
-
-## Hipóteses
-
-Exponencial: `r > 0`, `u ≥ 0`, `y ≥ 0`. Pareto: `α > 0`, `u ≥ 1`, `y ≥ 0`.
-Uniforme: `0 ≤ u < 1`, `y ≥ 0` (vale também acima do ponto final: os dois
-lados são 0). Normal: nenhuma (`u → ∞`, `y` real qualquer).
-
-## Lacunas declaradas
-
-As duas direções do teorema geral de Pickands-Balkema-de Haan estão
-provadas em `PBdH` e `PBdHConverse`. Continua não formalizada a uniformidade
-no caso normal. Nada é falso no texto.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import Mathlib
 import MargEVTFormal.ModifiedScale
+
+/-!
+# Examples for the Pickands–Balkema–de Haan theorem
+
+Examples for the theorem in the dissertation, Chapter 2, stated through the excess
+survival function `F̄_u(y) = F̄(u + y)/F̄(u)` (`excessSurv`). For the exponential, Pareto,
+uniform and GPD distributions the excess distribution is exactly a GPD for every
+threshold (`exp_excess`, `pareto_excess`, `uniform_excess`, `gpd_excess`). For the
+standard normal, with `β(u) = 1/u`, `F̄(u + y/u)/F̄(u) → e^{-y}` as `u → ∞`
+(`normal_excess_limit`); the proof substitutes `t = u + s/u` and uses dominated
+convergence. The general theorem is proved in `PBdH` and `PBdHConverse`.
+
+## Not formalized
+
+Uniformity in `y` of the normal limit.
+-/
 
 open MeasureTheory Filter Topology Set Real
 
 namespace MargEVT
 namespace PBdHExamples
 
-/-- Sobrevivência do excesso: `F̄_u(y) = F̄(u + y) / F̄(u)`. -/
+/-- The excess survival function `F̄_u(y) = F̄(u + y) / F̄(u)`. -/
 noncomputable def excessSurv (Fbar : ℝ → ℝ) (u y : ℝ) : ℝ := Fbar (u + y) / Fbar u
 
-/-! ## 1. Casos exatos -/
+/-! ## Exact cases -/
 
-/-- Sobrevivência da `Exp(r)`. -/
+/-- Survival function of `Exp(r)`. -/
 noncomputable def expSurv (r x : ℝ) : ℝ := if 0 ≤ x then exp (-(r * x)) else 1
 
-/-- **Exponencial**: o excesso é exatamente `Exp(r)` = GPD(`ξ = 0`, `β = 1/r`)
-(falta de memória). -/
+/-- The excess of `Exp(r)` is GPD with `ξ = 0`, `β = 1/r`. -/
 theorem exp_excess {r u y : ℝ} (hr : 0 < r) (hu : 0 ≤ u) (hy : 0 ≤ y) :
     excessSurv (expSurv r) u y = gpdSurv 0 (1 / r) y := by
   unfold excessSurv expSurv gpdSurv
@@ -89,11 +44,10 @@ theorem exp_excess {r u y : ℝ} (hr : 0 < r) (hu : 0 ≤ u) (hy : 0 ≤ y) :
   rw [one_div, div_inv_eq_mul]
   ring
 
-/-- Sobrevivência de Pareto com índice `α`: `x^{-α}` para `x ≥ 1`. -/
+/-- Pareto survival function with index `α`: `x^{-α}` for `x ≥ 1`. -/
 noncomputable def paretoSurv (α x : ℝ) : ℝ := if 1 ≤ x then x ^ (-α) else 1
 
-/-- **Pareto**: o excesso sobre `u ≥ 1` é exatamente GPD(`ξ = 1/α`,
-`β(u) = u/α`). -/
+/-- The Pareto excess over `u ≥ 1` is GPD with `ξ = 1/α`, `β(u) = u/α`. -/
 theorem pareto_excess {α u y : ℝ} (hα : 0 < α) (hu : 1 ≤ u) (hy : 0 ≤ y) :
     excessSurv (paretoSurv α) u y = gpdSurv (1 / α) (u / α) y := by
   have hu0 : 0 < u := by linarith
@@ -109,11 +63,10 @@ theorem pareto_excess {α u y : ℝ} (hα : 0 < α) (hu : 1 ≤ u) (hy : 0 ≤ y
   have hpos : u ^ (-α) ≠ 0 := (rpow_pos_of_pos hu0 _).ne'
   exact mul_div_cancel_left₀ _ hpos
 
-/-- Sobrevivência da Uniforme(0,1): `[min(1 - x, 1)]₊`. -/
+/-- Survival function of `Uniform(0, 1)`: `[min(1 - x, 1)]₊`. -/
 noncomputable def unifSurv (x : ℝ) : ℝ := max (min (1 - x) 1) 0
 
-/-- **Uniforme**: o excesso sobre `u ∈ [0, 1)` é exatamente GPD(`ξ = -1`,
-`β(u) = 1 - u`), isto é, Uniforme(0, 1 - u). -/
+/-- The uniform excess over `u ∈ [0, 1)` is GPD with `ξ = -1`, `β(u) = 1 - u`. -/
 theorem uniform_excess {u y : ℝ} (hu0 : 0 ≤ u) (hu1 : u < 1) (hy : 0 ≤ y) :
     excessSurv unifSurv u y = gpdSurv (-1) (1 - u) y := by
   have hβ : 0 < 1 - u := by linarith
@@ -127,20 +80,20 @@ theorem uniform_excess {u y : ℝ} (hu0 : 0 ≤ u) (hu1 : u < 1) (hy : 0 ≤ y) 
   · rw [max_eq_right h, zero_div, max_eq_right (div_nonpos_of_nonpos_of_nonneg h hβ.le)]
   · rw [max_eq_left h, max_eq_left (div_nonneg h hβ.le)]
 
-/-- **GPD**: o excesso de uma GPD sobre `d ≥ 0` (no suporte) é GPD com a mesma
-forma e escala `β + ξ d` (estabilidade de limiar, `ModifiedScale.lean`). -/
+/-- The GPD excess over `d ≥ 0` in the support is GPD with the same shape and scale
+`β + ξ d`. -/
 theorem gpd_excess {ξ β d y : ℝ} (hβ : 0 < β) (hd : 0 ≤ d) (hsupp : 0 < 1 + ξ * d / β)
     (hy : 0 ≤ y) :
     excessSurv (gpdSurv ξ β) d y = gpdSurv ξ (β + ξ * d) y :=
   gpdSurv_threshold_stable hβ hd hsupp hy
 
-/-! ## 2. A normal: limite genuíno com `β(u) = 1/u` -/
+/-! ## The normal distribution -/
 
-/-- Cauda normal sem a constante: `∫_u^∞ e^{-t²/2} dt` (a sobrevivência da
-normal padrão é `normalTail u / √(2π)`). -/
+/-- `∫_u^∞ e^{-t²/2} dt`; the standard normal survival function is
+`normalTail u / √(2π)`. -/
 noncomputable def normalTail (u : ℝ) : ℝ := ∫ t in Ioi u, exp (-(t ^ 2) / 2)
 
-/-- Translação numa semirreta: `∫_{(a, ∞)} f(u + x) dx = ∫_{(u + a, ∞)} f`. -/
+/-- `∫_{(a, ∞)} f(u + x) dx = ∫_{(u + a, ∞)} f`. -/
 lemma integral_Ioi_shift (f : ℝ → ℝ) (u a : ℝ) :
     ∫ x in Ioi a, f (u + x) = ∫ t in Ioi (u + a), f t := by
   rw [← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioi]
@@ -157,12 +110,11 @@ lemma integral_Ioi_shift (f : ℝ → ℝ) (u a : ℝ) :
 /-- `J_u(c) = ∫_c^∞ e^{-s} e^{-s²/(2u²)} ds`. -/
 noncomputable def Jint (u c : ℝ) : ℝ := ∫ s in Ioi c, exp (-s) * exp (-(s ^ 2) / (2 * u ^ 2))
 
-/-- **Substituição** `t = u + s/u`:
-`∫_{u + c/u}^∞ e^{-t²/2} dt = (e^{-u²/2}/u) J_u(c)`. -/
+/-- Substitution `t = u + s/u`: `∫_{u + c/u}^∞ e^{-t²/2} dt = (e^{-u²/2}/u) J_u(c)`. -/
 lemma normalTail_subst {u : ℝ} (hu : 0 < u) (c : ℝ) :
     normalTail (u + c / u) = exp (-(u ^ 2) / 2) / u * Jint u c := by
   have hu0 : u ≠ 0 := hu.ne'
-  -- integrando fatorado
+  -- factor the integrand
   have hpt : ∀ s, exp (-((u + u⁻¹ * s) ^ 2) / 2) =
       exp (-(u ^ 2) / 2) * (exp (-s) * exp (-(s ^ 2) / (2 * u ^ 2))) := by
     intro s
@@ -175,14 +127,14 @@ lemma normalTail_subst {u : ℝ} (hu : 0 < u) (c : ℝ) :
     rw [Jint]
     simp_rw [hpt]
     rw [integral_const_mul, ← mul_assoc, inv_mul_cancel₀ (exp_pos _).ne', one_mul]
-  -- mudança de escala e translação
+  -- rescale and translate
   have hsc := integral_comp_mul_left_Ioi (fun x => exp (-((u + x) ^ 2) / 2)) c (inv_pos.2 hu)
   have hsh := integral_Ioi_shift (fun t => exp (-(t ^ 2) / 2)) u (u⁻¹ * c)
   rw [inv_inv, smul_eq_mul, hsh] at hsc
   rw [hJ, hsc, normalTail, show u + u⁻¹ * c = u + c / u by ring]
   field_simp
 
-/-- `J_u(c) → e^{-c}` quando `u → ∞` (convergência dominada). -/
+/-- `J_u(c) → e^{-c}` as `u → ∞`. -/
 lemma Jint_tendsto (c : ℝ) : Tendsto (fun u => Jint u c) atTop (𝓝 (exp (-c))) := by
   rw [← integral_exp_neg_Ioi c]
   unfold Jint
@@ -210,8 +162,7 @@ lemma Jint_tendsto (c : ℝ) : Tendsto (fun u => Jint u c) atTop (𝓝 (exp (-c)
     have := (tendsto_const_nhds (x := exp (-s))).mul ((continuous_exp.tendsto 0).comp h0)
     simpa using this
 
-/-- **Normal → Gumbel nos excessos** (`ξ = 0`, `β(u) = 1/u`):
-`F̄(u + y/u) / F̄(u) → e^{-y} = H̄_{0,1}(y)` quando `u → ∞`. -/
+/-- For the standard normal, `F̄(u + y/u) / F̄(u) → e^{-y}` as `u → ∞`. -/
 theorem normal_excess_limit (y : ℝ) :
     Tendsto (fun u => normalTail (u + y / u) / normalTail u) atTop (𝓝 (gpdSurv 0 1 y)) := by
   have hG : gpdSurv 0 1 y = exp (-y) / exp (-0) := by

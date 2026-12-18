@@ -1,20 +1,21 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Calculus.ContDiff.Defs
 
 /-!
-# Integrais com parâmetro de classe C¹ (derivação sob o sinal de integral)
+# C¹ parametric integrals
 
-**Teorema** (`contDiffAt_integral_of_dominated`). Seja `F : E → α → ℝ`, com `E` um espaço
-normado real. Se, numa bola em torno de `x₀`,
-* cada `F x` é mensurável e integrável,
-* para quase todo `a`, `x ↦ F x a` tem derivada `F' x a`, contínua em `x`,
-* `‖F' x a‖ ≤ bound a` com `bound` integrável,
+Let `F : E → α → ℝ` with `E` a real normed space. If on a ball around `x₀` each `F x` is
+measurable and integrable, for almost every `a` the map `x ↦ F x a` has derivative `F' x a`
+continuous in `x`, and `‖F' x a‖ ≤ bound a` with `bound` integrable, then
+`x ↦ ∫ F x a dμ(a)` is C¹ at `x₀` (`contDiffAt_integral_of_dominated`).
 
-então `x ↦ ∫ F x a dμ(a)` é C¹ em `x₀`, com derivada `∫ F' x a dμ(a)`.
-
-É a etapa "C¹ em quase todo `v` com derivadas dominadas ⟹ `G_Π` é C¹" que a proposição
-`prop:implicit_rl_derivative` usa e que `ImplicitSensitivity.lean` tomava como hipótese
-(`hC1`). A combinação está em `ImplicitSensitivityDominated.lean`.
+This supplies the C¹ hypothesis `hC1` of `ImplicitSensitivity`; the two are combined in
+`ImplicitSensitivityDominated`.
 -/
 
 open Filter Topology Set Metric MeasureTheory
@@ -24,7 +25,7 @@ namespace MargEVT
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- Derivada da integral em todo ponto da bola, e sua continuidade. -/
+/-- Differentiation under the integral sign with dominated derivatives gives a C¹ integral. -/
 theorem contDiffAt_integral_of_dominated {F : E → α → ℝ} {F' : E → α → (E →L[ℝ] ℝ)}
     {x₀ : E} {ε : ℝ} (hε : 0 < ε) {bound : α → ℝ}
     (hF_meas : ∀ x ∈ ball x₀ ε, AEStronglyMeasurable (F x) μ)

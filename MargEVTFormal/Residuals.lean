@@ -1,55 +1,28 @@
 /-
-Formalização (parcial) da Proposição "Properties of the residuals Z_k"
-(dissertação, cap. 3, 03_methodology.tex, linhas 1826 a 1853), com a
-definição eq. `zk` (linhas 1774 a 1780).
-
-## Como ler este arquivo (para a defesa)
-
-A proposição diz: com a intensidade verdadeira, os resíduos
-`Z_k = Λ_g(t_k) - Λ_g(t_{k-1})` são i.i.d. `Exp(1)`, logo `E Z_k = 1` e
-`Var Z_k = 1`. A prova do texto usa o **teorema da mudança de tempo**
-(mapping theorem): `t ↦ Λ_g(t)` leva um processo de Poisson não homogêneo
-num processo de Poisson de taxa 1. O Mathlib não tem processos de Poisson,
-então formalizamos o que dá para formalizar sem eles:
-
-1. **O compensador** `Λ_g(t) = ∫_0^t r(s) ds`, com taxa `r ≥ 0`
-   (`r(s) = ∫_u^∞ λ(s, y) dy`): é contínuo e não decrescente, os resíduos são
-   `Z_k = ∫_{t_{k-1}}^{t_k} r ≥ 0` e somam `Λ_g(t_n) - Λ_g(t_0)`
-   (telescópica). → `compensator_continuous`, `compensator_monotone`,
-   `residual_eq_integral`, `residual_nonneg`, `sum_residuals`.
-2. **O coração da mudança de tempo, para um intervalo entre eventos.** Num
-   processo de Poisson com compensador `Λ`, dado um evento em `s`, o próximo
-   evento `τ` satisfaz `P(τ > t) = exp(-(Λ(t) - Λ(s)))` para `t ≥ s` (é a
-   probabilidade de nenhum evento em `(s, t]`). Daí, com `Λ` contínuo e não
-   decrescente (mesmo com trechos planos!), `Z = Λ(τ) - Λ(s)` tem
-   `P(Z > x) = e^{-x}`, isto é, `Z ~ Exp(1)`. → `timeChange_tail`,
-   `timeChange_law`. É a mesma conta da "transformação integral de
-   probabilidade": se `F = 1 - exp(-(Λ - Λ(s)))`, então `-log(1 - F(τ)) ~ Exp(1)`.
-3. **Média e variância de `Exp(1)`**: `∫_0^∞ x e^{-x} dx = 1` e
-   `∫_0^∞ (x - 1)² e^{-x} dx = 1` (via a função Gama: Γ(1) = 1, Γ(2) = 1,
-   Γ(3) = 2). → `exp_mean_one`, `exp_var_one`.
-
-## Lacuna declarada (fechada depois)
-
-A afirmação de que os `Z_k` são **independentes** e todos `Exp(1)` não está
-neste módulo: o item 2 dá `Exp(1)` para cada `Z_k` sob a lei condicional dado
-`t_{k-1} = s`. A independência e a lei conjunta estão provadas em
-`ResidualsIndep` (construção por mudança de tempo), e as contagens de Poisson
-em `PoissonCount`. Não está formalizado o comentário sobre o
-efeito de borda (estatísticas de ordem uniformes numa janela finita), que o
-próprio texto declara ignorar.
-
-## Hipóteses explícitas
-
-* `r ≥ 0` integrável em todo intervalo limitado (taxa de excedência; o texto pede
-  "continuous cumulative ground-process intensity", que é o item 1).
-* No item 2: `Λ` contínuo, não decrescente e `Λ(t) → ∞` (com `τ` real, isto
-  é forçado: `P(τ > t) → 0`); a fórmula de sobrevivência é a hipótese que
-  resume "o processo é Poisson com compensador `Λ`".
-
-Nada é falso no texto.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import Mathlib
+
+/-!
+# Residuals of a point process
+
+Part of the proposition on the residuals `Z_k = Λ_g(t_k) - Λ_g(t_{k-1})` in the
+dissertation, Chapter 3. We prove that the compensator `Λ_g(t) = ∫_0^t r` is continuous
+and monotone and that the residuals are nonnegative and telescope. For a single
+inter-event interval, if `P(τ > t) = exp(-(Λ(t) - Λ(s)))` for `t ≥ s` with `Λ`
+continuous, monotone and unbounded, then `Λ(τ) - Λ(s)` has law `Exp(1)`
+(`timeChange_law`). We also compute the mean and variance of `Exp(1)`.
+
+Mathlib has no Poisson processes, so the survival formula is a hypothesis. Independence
+of the `Z_k` and their joint law are proved in `ResidualsIndep`, and the Poisson counts
+in `PoissonCount`.
+
+## Not formalized
+
+The edge effect in a finite window, which the dissertation also leaves aside.
+-/
 
 open MeasureTheory ProbabilityTheory Filter Topology Set Real
 open scoped ENNReal
@@ -57,13 +30,13 @@ open scoped ENNReal
 namespace MargEVT
 namespace Residuals
 
-/-! ## 1. O compensador e os resíduos -/
+/-! ## The compensator and the residuals -/
 
-/-- Compensador `Λ_g(t) = ∫_0^t r(s) ds`. -/
+/-- The compensator `Λ_g(t) = ∫_0^t r(s) ds`. -/
 noncomputable def compensator (r : ℝ → ℝ) (t : ℝ) : ℝ := ∫ s in (0 : ℝ)..t, r s
 
-/-- Resíduo `Z_k = Λ_g(t_k) - Λ_g(t_{k-1})` (eq. `zk`); `tk` são os tempos dos
-eventos, `k ≥ 1`. -/
+/-- The residual `Z_k = Λ_g(t_k) - Λ_g(t_{k-1})`, where `tk` are the event times and
+`k ≥ 1`. -/
 noncomputable def residual (r : ℝ → ℝ) (tk : ℕ → ℝ) (k : ℕ) : ℝ :=
   compensator r (tk k) - compensator r (tk (k - 1))
 
@@ -72,7 +45,7 @@ variable {r : ℝ → ℝ}
 theorem compensator_continuous (hr : ∀ a b, IntervalIntegrable r volume a b) : Continuous (compensator r) :=
   intervalIntegral.continuous_primitive hr 0
 
-/-- `Z_k = ∫_{t_{k-1}}^{t_k} r(s) ds` (forma integral da eq. `zk`). -/
+/-- `Z_k = ∫_{t_{k-1}}^{t_k} r(s) ds`. -/
 theorem residual_eq_integral (hr : ∀ a b, IntervalIntegrable r volume a b) (tk : ℕ → ℝ) (k : ℕ) :
     residual r tk k = ∫ s in tk (k - 1)..tk k, r s := by
   unfold residual compensator
@@ -87,28 +60,28 @@ theorem compensator_monotone (hr : ∀ a b, IntervalIntegrable r volume a b) (hp
   have : 0 ≤ ∫ s in a..b, r s := intervalIntegral.integral_nonneg hab fun s _ => hpos s
   linarith
 
-/-- Com eventos ordenados, `Z_k ≥ 0`. -/
+/-- For ordered event times, `Z_k ≥ 0`. -/
 theorem residual_nonneg (hr : ∀ a b, IntervalIntegrable r volume a b) (hpos : ∀ s, 0 ≤ r s) {tk : ℕ → ℝ}
     (hmono : Monotone tk) (k : ℕ) : 0 ≤ residual r tk k := by
   unfold residual
   have := compensator_monotone hr hpos (hmono (Nat.sub_le k 1))
   linarith
 
-/-- Telescópica: `Σ_{k=1}^n Z_k = Λ_g(t_n) - Λ_g(t_0)`. -/
+/-- `Σ_{k=1}^n Z_k = Λ_g(t_n) - Λ_g(t_0)`. -/
 theorem sum_residuals (tk : ℕ → ℝ) (n : ℕ) :
     ∑ k ∈ Finset.range n, residual r tk (k + 1) = compensator r (tk n) - compensator r (tk 0) := by
   unfold residual
   simp only [Nat.add_sub_cancel]
   exact Finset.sum_range_sub (fun k => compensator r (tk k)) n
 
-/-! ## 2. Mudança de tempo para um intervalo entre eventos -/
+/-! ## Time change for one inter-event interval -/
 
 section TimeChange
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {Λ : ℝ → ℝ} {s : ℝ} {τ : Ω → ℝ}
 
-/-- Ponto de corte: o último `t ≥ s` com `Λ(t) - Λ(s) ≤ x`. -/
+/-- The last `t ≥ s` with `Λ(t) - Λ(s) ≤ x`. -/
 lemma exists_cut (hc : Continuous Λ) (hm : Monotone Λ) (hlim : Tendsto Λ atTop atTop)
     {x : ℝ} (hx : 0 ≤ x) :
     ∃ c, s ≤ c ∧ Λ c - Λ s = x ∧ ∀ t, c < t → x < Λ t - Λ s := by
@@ -126,7 +99,7 @@ lemma exists_cut (hc : Continuous Λ) (hm : Monotone Λ) (hlim : Tendsto Λ atTo
     isClosed_Ici.inter (isClosed_le (hc.sub continuous_const) continuous_const)
   set c := sSup S with hcdef
   have hcS : c ∈ S := hclosed.csSup_mem hne hbdd
-  -- valor intermediário: algum ponto atinge exatamente Λ s + x
+  -- intermediate value: some point attains exactly Λ s + x
   have hTx : x < Λ (max T s) - Λ s := by
     have := hT (max T s) (le_max_left _ _)
     linarith
@@ -143,9 +116,8 @@ lemma exists_cut (hc : Continuous Λ) (hm : Monotone Λ) (hlim : Tendsto Λ atTo
     have htS : t ∈ S := ⟨le_trans hcS.1 ht.le, hle⟩
     exact absurd (le_csSup hbdd htS) (not_le.2 ht)
 
-/-- **Mudança de tempo (cauda).** Se `P(τ > t) = exp(-(Λ(t) - Λ(s)))` para
-`t ≥ s`, com `Λ` contínuo, não decrescente e ilimitado, então
-`P(Λ(τ) - Λ(s) > x) = e^{-x}` para `x ≥ 0`. -/
+/-- If `P(τ > t) = exp(-(Λ(t) - Λ(s)))` for `t ≥ s`, with `Λ` continuous, monotone
+and unbounded, then `P(Λ(τ) - Λ(s) > x) = e^{-x}` for `x ≥ 0`. -/
 theorem timeChange_tail (hc : Continuous Λ) (hm : Monotone Λ) (hlim : Tendsto Λ atTop atTop)
     (hsurv : ∀ t, s ≤ t → P {ω | t < τ ω} = ENNReal.ofReal (exp (-(Λ t - Λ s))))
     {x : ℝ} (hx : 0 ≤ x) :
@@ -163,8 +135,8 @@ theorem timeChange_tail (hc : Continuous Λ) (hm : Monotone Λ) (hlim : Tendsto 
     · exact hafter _
   rw [hset, hsurv c hsc, hcx]
 
-/-- **Mudança de tempo (lei).** Nas mesmas hipóteses, com `τ` mensurável,
-`Z = Λ(τ) - Λ(s)` tem lei `Exp(1)` (`expMeasure 1` do Mathlib). -/
+/-- Under the same hypotheses, with `τ` measurable, `Λ(τ) - Λ(s)` has law
+`expMeasure 1`. -/
 theorem timeChange_law (hc : Continuous Λ) (hm : Monotone Λ) (hlim : Tendsto Λ atTop atTop)
     (hτ : Measurable τ)
     (hsurv : ∀ t, s ≤ t → P {ω | t < τ ω} = ENNReal.ofReal (exp (-(Λ t - Λ s)))) :
@@ -182,7 +154,7 @@ theorem timeChange_law (hc : Continuous Λ) (hm : Monotone Λ) (hlim : Tendsto �
     rw [hcompl, prob_compl_eq_one_sub (measurableSet_lt measurable_const hZ),
       timeChange_tail hc hm hlim hsurv hx, one_mul, ← ENNReal.ofReal_one,
       ENNReal.ofReal_sub _ (exp_nonneg _)]
-  · -- x < 0: Z ≤ x < 0 força τ < s, que tem probabilidade zero
+  · -- x < 0: Z ≤ x < 0 forces τ < s, which has probability zero
     push Not at hx
     rw [ENNReal.ofReal_zero]
     have hnull : P {ω | τ ω ≤ s} = 0 := by
@@ -202,9 +174,9 @@ theorem timeChange_law (hc : Continuous Λ) (hm : Monotone Λ) (hlim : Tendsto �
 
 end TimeChange
 
-/-! ## 3. Média e variância de `Exp(1)` -/
+/-! ## Mean and variance of `Exp(1)` -/
 
-/-- `∫_0^∞ x e^{-x} dx = Γ(2) = 1`: a média de `Exp(1)` é 1. -/
+/-- `∫_0^∞ x e^{-x} dx = Γ(2) = 1`. -/
 theorem exp_mean_one : ∫ x in Ioi (0 : ℝ), x * exp (-x) = 1 := by
   have h := Gamma_eq_integral (s := 2) (by norm_num)
   have h2 : Gamma 2 = 1 := by
@@ -216,8 +188,7 @@ theorem exp_mean_one : ∫ x in Ioi (0 : ℝ), x * exp (-x) = 1 := by
   refine setIntegral_congr_fun measurableSet_Ioi fun x _ => ?_
   norm_num [mul_comm]
 
-/-- `∫_0^∞ (x - 1)² e^{-x} dx = Γ(3) - 2Γ(2) + Γ(1) = 1`: a variância de
-`Exp(1)` é 1. -/
+/-- `∫_0^∞ (x - 1)² e^{-x} dx = Γ(3) - 2Γ(2) + Γ(1) = 1`. -/
 theorem exp_var_one : ∫ x in Ioi (0 : ℝ), (x - 1) ^ 2 * exp (-x) = 1 := by
   have i1 := GammaIntegral_convergent (s := 1) one_pos
   have i2 := GammaIntegral_convergent (s := 2) (by norm_num)
@@ -235,7 +206,7 @@ theorem exp_var_one : ∫ x in Ioi (0 : ℝ), (x - 1) ^ 2 * exp (-x) = 1 := by
     rw [show ((2 : ℕ) : ℝ) + 1 = 3 by norm_num] at h
     rw [h]
     norm_num [Nat.factorial]
-  -- reescreve as potências reais como potências inteiras em (0, ∞)
+  -- rewrite the real powers as natural powers on (0, ∞)
   have e1 : ∀ x ∈ Ioi (0 : ℝ), exp (-x) * x ^ ((1 : ℝ) - 1) = exp (-x) := by
     intro x _; norm_num
   have e2 : ∀ x ∈ Ioi (0 : ℝ), exp (-x) * x ^ ((2 : ℝ) - 1) = x * exp (-x) := by

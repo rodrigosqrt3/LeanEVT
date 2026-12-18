@@ -1,49 +1,25 @@
 /-
-Fecha em parte a lacuna declarada em `VARStable.lean` (item 5): a
-representação MA(∞) do VAR estável como série aleatória (dissertação, cap. 3,
-03_methodology.tex, `prop:var_stationary_law`, eq. `var_ma_infinity`,
-linhas 3183 a 3214: "Iterating the companion recursion backward yields the
-convergent causal linear representation").
-
-## Como ler este arquivo (para a defesa)
-
-Na forma companheira `S_t = F S_{t-1} + E_t`, a solução causal é
-`S_t = Σ_{k ≥ 0} F^k E_{t-k}`. É uma série de VETORES ALEATÓRIOS; ela
-converge em que sentido? A resposta usa só o decaimento geométrico
-`‖F^k‖ ≤ C r^k` (de `ρ(F) < 1`, `VARStable.lean`) e um primeiro momento
-finito dos choques:
-
-  `E Σ_k ‖F^k‖ ‖E_{t-k}‖ = Σ_k ‖F^k‖ E‖E_0‖ ≤ C E‖E_0‖ / (1 - r) < ∞`
-
-(Tonelli: soma e esperança de termos não negativos comutam). Uma variável
-não negativa com esperança finita é finita quase certamente; logo, quase
-certamente, `Σ_k ‖F^k E_{t-k}‖ < ∞` e a série converge ABSOLUTAMENTE
-(`ma_summable_ae`). Fazendo isso para todos os `t ∈ ℤ` de uma vez (conjunto
-enumerável), o limite `V_t = Σ_k F^k E_{t-k}` resolve a recursão
-`V_t = E_t + F V_{t-1}` para todo `t`, quase certamente (`ma_solves_var`),
-e tem primeiro momento finito (`ma_lintegral_lt_top`).
-
-Não se usa independência: basta os choques terem a mesma lei e
-`E‖E_0‖ < ∞` (no texto, gaussianos i.i.d., o que é mais que suficiente).
-
-## Mapa (texto → Lean)
-
-* `F` (forma companheira) → `F : Matrix n n ℝ` com `VAR.GeomDecay F` (norma
-  operador `ℓ∞`, a mesma de `VARStable.lean`).
-* `E_t` → `ε t : Ω → (n → ℝ)`, `t ∈ ℤ` (sequência bilateral de choques).
-* `Ψ_ℓ ε_{k-ℓ}` (eq. `var_ma_infinity`) → `F^ℓ *ᵥ ε (t - ℓ)` (na forma
-  companheira, `Ψ_ℓ` é o bloco `(0,0)` de `F^ℓ`).
-* `V_t` → `maSum F ε t ω = Σ' ℓ, F^ℓ *ᵥ ε (t - ℓ) ω`.
-
-## Hipóteses e lacunas
-
-1. `ε t` mensuráveis, identicamente distribuídos, `E‖ε_0‖ < ∞`.
-2. **Fechado em módulos posteriores:** a convergência em `L²`
-   (`VARMAInfinityL2`), a estacionariedade estrita e a ergodicidade
-   (`VARErgodic`), a unicidade entre soluções estacionárias quaisquer
-   (`VARUnique`) e a gaussianidade do limite (`VARGaussian`).
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import MargEVTFormal.VARStable
+
+/-!
+# MA(∞) representation of a stable VAR
+
+For a VAR in companion form `S_t = F S_{t-1} + E_t` with `‖F^k‖ ≤ C r^k`, `r < 1`
+(`VAR.GeomDecay`, see `VARStable`), and identically distributed shocks with `E‖E_0‖ < ∞`, the
+series `V_t = Σ_{k ≥ 0} F^k E_{t-k}` converges absolutely almost surely, simultaneously for all
+`t ∈ ℤ` (`ma_summable_ae`), solves `V_t = E_t + F V_{t-1}` (`ma_solves_var`) and has finite first
+moment (`ma_lintegral_lt_top`). The proof bounds `E Σ_k ‖F^k‖ ‖E_{t-k}‖` by Tonelli.
+Independence of the shocks is not used. This is the representation stated in the dissertation,
+Chapter 3, for the stationary law of the VAR.
+
+L² convergence is proved in `VARMAInfinityL2`, strict stationarity and ergodicity in
+`VARErgodic`, uniqueness among stationary solutions in `VARUnique`, and Gaussianity of the
+limit in `VARGaussian`.
+-/
 
 open Filter Topology MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal Matrix Matrix.Norms.Operator
@@ -54,22 +30,21 @@ namespace VARMAInfinity
 variable {n : Type*} [Fintype n] [DecidableEq n]
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- Soma MA(∞) `V_t = Σ_{ℓ ≥ 0} F^ℓ ε_{t-ℓ}`. -/
+/-- The MA(∞) sum `V_t = Σ_{ℓ ≥ 0} F^ℓ ε_{t-ℓ}`. -/
 noncomputable def maSum (F : Matrix n n ℝ) (ε : ℤ → Ω → (n → ℝ)) (t : ℤ) (ω : Ω) : n → ℝ :=
   ∑' ℓ : ℕ, F ^ ℓ *ᵥ ε (t - ℓ) ω
 
-/-- Majorante não negativa `Σ_ℓ ‖F^ℓ‖ ‖ε_{t-ℓ}‖` (em `ℝ≥0∞`). -/
+/-- The nonnegative majorant `Σ_ℓ ‖F^ℓ‖ ‖ε_{t-ℓ}‖`, in `ℝ≥0∞`. -/
 noncomputable def majorant (F : Matrix n n ℝ) (ε : ℤ → Ω → (n → ℝ)) (t : ℤ) (ω : Ω) : ℝ≥0∞ :=
   ∑' ℓ : ℕ, ((‖F ^ ℓ‖₊ * ‖ε (t - ℓ) ω‖₊ : ℝ≥0) : ℝ≥0∞)
 
-/-- `Σ_ℓ ‖F^ℓ‖ < ∞` como série em `ℝ≥0∞`. -/
+/-- `Σ_ℓ ‖F^ℓ‖ < ∞` as a series in `ℝ≥0∞`. -/
 lemma tsum_nnnorm_pow_ne_top {F : Matrix n n ℝ} (hF : VAR.GeomDecay F) :
     ∑' ℓ : ℕ, ((‖F ^ ℓ‖₊ : ℝ≥0) : ℝ≥0∞) ≠ ⊤ := by
   rw [ENNReal.tsum_coe_ne_top_iff_summable, ← NNReal.summable_coe]
   simpa using hF.summable_norm
 
-/-- **Primeiro momento da majorante** (Tonelli):
-`E Σ_ℓ ‖F^ℓ‖ ‖ε_{t-ℓ}‖ = (Σ_ℓ ‖F^ℓ‖) E‖ε_0‖ < ∞`. -/
+/-- `E Σ_ℓ ‖F^ℓ‖ ‖ε_{t-ℓ}‖ = (Σ_ℓ ‖F^ℓ‖) E‖ε_0‖ < ∞`. -/
 theorem lintegral_majorant_lt_top {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
     {ε : ℤ → Ω → (n → ℝ)} (hmeas : ∀ t, Measurable (ε t))
     (hident : ∀ t, IdentDistrib (ε t) (ε 0) P P) (hint : Integrable (ε 0) P) (t : ℤ) :
@@ -94,7 +69,7 @@ theorem lintegral_majorant_lt_top {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
   exact ENNReal.mul_lt_top (lt_top_iff_ne_top.2 (tsum_nnnorm_pow_ne_top hF))
     (lt_top_iff_ne_top.2 hB0)
 
-/-- Se a majorante é finita, a série MA(∞) converge absolutamente. -/
+/-- If the majorant is finite, the MA(∞) series converges absolutely. -/
 lemma summable_of_majorant {F : Matrix n n ℝ} {ε : ℤ → Ω → (n → ℝ)} {t : ℤ} {ω : Ω}
     (h : majorant F ε t ω ≠ ⊤) : Summable (fun ℓ : ℕ => F ^ ℓ *ᵥ ε (t - ℓ) ω) := by
   unfold majorant at h
@@ -102,8 +77,7 @@ lemma summable_of_majorant {F : Matrix n n ℝ} {ε : ℤ → Ω → (n → ℝ)
   refine Summable.of_norm_bounded h (fun ℓ => ?_)
   simpa using Matrix.linfty_opNorm_mulVec (F ^ ℓ) (ε (t - ℓ) ω)
 
-/-- **Convergência quase certa da série MA(∞)**, para todos os instantes
-`t ∈ ℤ` simultaneamente. -/
+/-- The MA(∞) series converges almost surely, for all `t ∈ ℤ` simultaneously. -/
 theorem ma_summable_ae {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
     {ε : ℤ → Ω → (n → ℝ)} (hmeas : ∀ t, Measurable (ε t))
     (hident : ∀ t, IdentDistrib (ε t) (ε 0) P P) (hint : Integrable (ε 0) P) :
@@ -122,8 +96,7 @@ theorem ma_summable_ae {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
     with ω hω
   exact summable_of_majorant hω.ne
 
-/-- Identidade determinística: se as duas séries convergem,
-`Σ_ℓ F^ℓ e_ℓ = e_0 + F Σ_ℓ F^ℓ e_{ℓ+1}`. -/
+/-- If both series converge, `Σ_ℓ F^ℓ e_ℓ = e_0 + F Σ_ℓ F^ℓ e_{ℓ+1}`. -/
 lemma tsum_shift {F : Matrix n n ℝ} {e : ℕ → n → ℝ}
     (h0 : Summable (fun ℓ : ℕ => F ^ ℓ *ᵥ e ℓ))
     (h1 : Summable (fun ℓ : ℕ => F ^ ℓ *ᵥ e (ℓ + 1))) :
@@ -137,9 +110,8 @@ lemma tsum_shift {F : Matrix n n ℝ} {e : ℕ → n → ℝ}
     refine tsum_congr fun ℓ => ?_
     rw [hL, Matrix.mulVec_mulVec, pow_succ']
 
-/-- **A soma MA(∞) resolve o VAR** (forma companheira, sem intercepto):
-quase certamente, para todo `t ∈ ℤ`, a série converge e
-`V_t = ε_t + F V_{t-1}`. -/
+/-- Almost surely, for every `t ∈ ℤ`, the MA(∞) series converges and
+`V_t = ε_t + F V_{t-1}` (companion form, no intercept). -/
 theorem ma_solves_var {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
     {ε : ℤ → Ω → (n → ℝ)} (hmeas : ∀ t, Measurable (ε t))
     (hident : ∀ t, IdentDistrib (ε t) (ε 0) P P) (hint : Integrable (ε 0) P) :
@@ -159,7 +131,7 @@ theorem ma_solves_var {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
   refine tsum_congr fun ℓ => ?_
   rw [show t - ((ℓ + 1 : ℕ) : ℤ) = t - 1 - ℓ by push_cast; ring]
 
-/-- **Primeiro momento finito** do limite: `E‖V_t‖ < ∞`. -/
+/-- `E‖V_t‖ < ∞`. -/
 theorem ma_lintegral_lt_top {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
     {ε : ℤ → Ω → (n → ℝ)} (hmeas : ∀ t, Measurable (ε t))
     (hident : ∀ t, IdentDistrib (ε t) (ε 0) P P) (hint : Integrable (ε 0) P) (t : ℤ) :

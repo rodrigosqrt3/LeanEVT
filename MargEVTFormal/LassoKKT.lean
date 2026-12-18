@@ -1,102 +1,28 @@
 /-
-Formalização das condições de Karush-Kuhn-Tucker (KKT) do LASSO
-(adaptativo) penalizado com cota de forma (dissertação, cap. 3,
-03_methodology.tex: objetivo `eq:penalized_nllh`, linhas 1080 a 1087;
-penalidade `eq:elnet_pen`, linhas 1094 a 1106, com `α = 1`; estimador
-`eq:elnet_estimator`, linhas 1121 a 1132; partição `𝒫`, linhas 1134 a 1146;
-verificação KKT `eq:kkt`, linhas 1685 a 1711) e do exemplo do limiar suave
-do guia de provas (parte 1, seção "Condições KKT e subgradiente de |x|").
-
-## Como ler este arquivo (para a defesa)
-
-O problema exato (sem a suavização `√(θ² + ε)`) é
-
-  minimizar  `Q(θ) = f(θ) + η Σ_{k ∈ 𝒫} w_k |θ_k|`  sujeito a  `θ ∈ Θ`,
-
-com `f = -ℓ` (log-verossimilhança negativa), `η ≥ 0`, `w_k ≥ 0`. Escrevendo
-`d_k = ∂f/∂θ_k = -∂ℓ/∂θ_k` (a mesma notação do texto, linha 1688), as
-condições de KKT da eq. `kkt` com o subgradiente exato de `|θ_k|` são:
-
-* `k ∈ 𝒫`, `θ_k > 0`:  `d_k + η w_k = 0`;  `θ_k < 0`:  `d_k - η w_k = 0`;
-* `k ∈ 𝒫`, `θ_k = 0`:  `|d_k| ≤ η w_k`;
-* `k ∉ 𝒫`, livre:  `d_k = 0`;
-* coordenada com cota inferior `θ_k ≥ b_k` (a caixa `ζ ≥ -1/2`):
-  `d_k ≥ 0` se `θ_k = b_k` (multiplicador não negativo) e `d_k = 0` se
-  `θ_k > b_k`.
-
-Provamos três coisas.
-
-1. **Necessidade, sem convexidade** (`kkt_necessary`). Se `θ̂` é mínimo
-   LOCAL de `Q` na caixa e `f` é diferenciável em `θ̂`, então `θ̂` satisfaz as
-   condições acima. A prova anda em cada eixo coordenado: na direção
-   `+e_k` e na `-e_k`, `Q` não pode descer; dividindo por `t` e fazendo
-   `t → 0` sai a desigualdade de cada lado (é o "bico" de `|x|`: as
-   derivadas laterais de `η w_k |θ_k|` em `0` são `+η w_k` e `-η w_k`). Esta é
-   a direção que vale para a log-verossimilhança do NHPP, que NÃO é convexa
-   (linha 1130): passar no KKT é condição necessária de mínimo local.
-2. **Suficiência, com convexidade** (`kkt_sufficient`). Se, além disso, `f`
-   é convexa na caixa, KKT ⇒ `θ̂` é mínimo GLOBAL de `Q` na caixa. A prova
-   soma a desigualdade da reta tangente, `f(θ) ≥ f(θ̂) + Σ d_k (θ_k - θ̂_k)`
-   (`first_order_of_convex`), com a desigualdade de subgradiente de cada
-   `|θ_k|`. A versão com restrições lineares gerais e multiplicadores,
-   `kkt_sufficient_linear`, cobre o bloco de forma "checado em conjunto"
-   (linhas 1702 a 1704): a cota `ξ(t) ≥ -1/2` nas duas pontas do registro é
-   um par de restrições lineares em `(ξ_0, ξ_1)`.
-3. **Sem convexidade, KKT não basta** (`kkt_not_sufficient_nonconvex`):
-   `f(x) = -x²` satisfaz KKT em `0` e `0` não é mínimo local. É a resposta
-   formal a "O KKT garante o mínimo global? Não" (guia, parte 2).
-
-Por fim, o **limiar suave** (`softThr`): para `η ≥ 0`, o único minimizador
-de `½(x - a)² + η|x|` é `sinal(a)[|a| - η]₊`, e vale até a desigualdade
-quadrática `F(x) ≥ F(x*) + ½(x - x*)²` (`softThr_strong`).
-
-## Mapa (texto → Lean)
-
-* `θ` (linha 996) → `θ : ι → ℝ`, coordenadas indexadas por um tipo finito `ι`.
-* `𝒫` (linha 1118) → `P : Finset ι`; `w_k` (eq. `adaptive_weights`) → `w`.
-* `P_{η,1}(θ)` sem suavização (eq. `elnet_pen` com `α = 1`, `ε = 0`) →
-  `η * l1pen P w θ`; `Q` (eq. `penalized_nllh`) → `Qobj f η P w`.
-* Caixa da forma (linhas 1046 a 1050, 1699 a 1702) → `box B b`
-  (`θ_k ≥ b_k` para `k ∈ B`).
-* `d_k` (linha 1688) → `f' (ek k)`, a derivada de `f` na direção `e_k`.
-* Eq. `kkt` + cota → `KKT`.
-* Limiar suave (guia, parte 1) → `softThr`, `lasso1`.
-
-## Hipóteses e escolhas (comparação com o texto)
-
-1. **Penalidade exata, não suavizada.** O otimizador usa
-   `√(θ_k² + ε)` (linhas 1101 e 1111 a 1117) e o texto confere a solução com
-   o subgradiente EXATO (linhas 1686 a 1687). Formalizamos o problema exato
-   (`ε = 0`, `α = 1`). A regra numérica `|θ_k| < δ_act` ⇒ "zero" e a
-   tolerância `5·10⁻⁴ m` (linhas 1704 a 1706) são critérios numéricos de
-   aceitação, não teoremas, e ficam fora.
-2. **Imprecisão menor na eq. `kkt`** (linha 1691): a primeira linha usa
-   `∂P_{η,α}/∂θ_k`, a derivada da penalidade SUAVIZADA,
-   `η w_k θ_k/√(θ_k² + ε)`, e não `η w_k sinal(θ_k)`. Para
-   `|θ_k| ≥ δ_act = 10⁻²` e `ε = 10⁻¹⁰` a diferença relativa é menor que
-   `10⁻⁶`, então não afeta o critério; mas, a rigor, a "condição de KKT com o
-   subgradiente exato" é a deste arquivo.
-3. **Separabilidade** em `kkt_necessary`/`kkt_sufficient`: as coordenadas com
-   cota não são penalizadas (`Disjoint P B`). É o caso sem tendência na forma
-   (`ζ = ξ_0`, intercepto não penalizado, linha 1050). Com tendência
-   penalizada na forma, a penalidade `w|ξ_1|` não é separável nas
-   coordenadas `ζ`, e o texto checa o bloco em conjunto: para isso há a
-   suficiência em forma de multiplicadores (`kkt_sufficient_linear`). A
-   NECESSIDADE no caso conjunto (existência dos multiplicadores, lema de
-   Farkas) não foi formalizada: lacuna declarada.
-4. **Θ.** O texto define `Θ` também pela condição de suporte das
-   excedências (linha 1128). Essa condição é aberta (desigualdades estritas),
-   logo perto de `θ̂` só a caixa importa: por isso o mínimo local é tomado
-   relativo à caixa.
-5. Para a necessidade basta `f` diferenciável (Fréchet) em `θ̂`; para a
-   suficiência, `f` convexa na caixa e diferenciável em `θ̂`. Pesos `w_k ≥ 0`
-   e `η ≥ 0` (o texto tem `w_k > 0`, `η ≥ 0`).
-
-Nada é falso no texto: a linha 1130 ("the objective is non-convex, ... not
-claimed to locate a unique global minimizer") é exatamente o que
-`kkt_necessary` + `kkt_not_sufficient_nonconvex` dizem.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import Mathlib
+
+/-!
+# KKT conditions for the adaptive LASSO with a box constraint
+
+The objective is `Q(θ) = f(θ) + η Σ_{k ∈ 𝒫} w_k |θ_k|` over a box `θ_k ≥ b_k` (`k ∈ B`),
+with `f` the negative log-likelihood, `η ≥ 0`, `w_k ≥ 0` and the exact (unsmoothed) penalty,
+as in the dissertation, Chapter 3. If `f` is differentiable at a local minimizer `θ̂` of `Q`
+on the box and the bounded coordinates are not penalized, then `θ̂` satisfies the KKT
+conditions (`kkt_necessary`). If `f` is also convex on the box, the KKT conditions imply a
+global minimum (`kkt_sufficient`, and `kkt_sufficient_linear` for general linear constraints
+with multipliers); without convexity they do not (`kkt_not_sufficient_nonconvex`). Finally,
+the soft threshold `sign(a)[|a| - η]₊` is the unique minimizer of `½(x - a)² + η|x|`
+(`softThr_strong`, `softThr_unique`).
+
+## Not formalized
+
+Necessity of the multiplier form when a penalized coordinate also enters the linear
+constraints (existence of multipliers, Farkas' lemma).
+-/
 
 open Filter Topology Set
 
@@ -105,26 +31,25 @@ namespace LassoKKT
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-! ## Definições -/
+/-! ## Definitions -/
 
-/-- Vetor canônico `e_k`. -/
+/-- The standard basis vector `e_k`. -/
 def ek (k : ι) : ι → ℝ := fun j => if k = j then 1 else 0
 
-/-- Penalidade ℓ₁ ponderada exata: `Σ_{k ∈ 𝒫} w_k |θ_k|`. -/
+/-- The weighted ℓ₁ penalty `Σ_{k ∈ 𝒫} w_k |θ_k|`. -/
 noncomputable def l1pen (P : Finset ι) (w : ι → ℝ) (θ : ι → ℝ) : ℝ :=
   ∑ k, if k ∈ P then w k * |θ k| else 0
 
-/-- Objetivo penalizado `Q(θ) = f(θ) + η Σ_{k ∈ 𝒫} w_k |θ_k|`
-(eq. `penalized_nllh` com `α = 1`, sem suavização). -/
+/-- The penalized objective `Q(θ) = f(θ) + η Σ_{k ∈ 𝒫} w_k |θ_k|`. -/
 noncomputable def Qobj (f : (ι → ℝ) → ℝ) (η : ℝ) (P : Finset ι) (w : ι → ℝ)
     (θ : ι → ℝ) : ℝ :=
   f θ + η * l1pen P w θ
 
-/-- Caixa: `θ_k ≥ b_k` para `k ∈ B` (a cota `ζ ≥ -1/2`). -/
+/-- The box `θ_k ≥ b_k` for `k ∈ B` (in the application, the bound `ζ ≥ -1/2`). -/
 def box (B : Finset ι) (b : ι → ℝ) : Set (ι → ℝ) := {θ | ∀ k ∈ B, b k ≤ θ k}
 
-/-- **Condições de KKT** (eq. `kkt` com o subgradiente exato, mais a cota),
-com `g k = d_k = ∂f/∂θ_k`. -/
+/-- The KKT conditions with the exact subgradient of `|θ_k|` and the box constraint,
+where `g k = d_k = ∂f/∂θ_k`. -/
 structure KKT (g : ι → ℝ) (η : ℝ) (P B : Finset ι) (w b θ : ι → ℝ) : Prop where
   pos : ∀ k ∈ P, 0 < θ k → g k + η * w k = 0
   neg : ∀ k ∈ P, θ k < 0 → g k - η * w k = 0
@@ -133,14 +58,14 @@ structure KKT (g : ι → ℝ) (η : ℝ) (P B : Finset ι) (w b θ : ι → ℝ
   freeBox : ∀ k ∈ B, b k < θ k → g k = 0
   unpen : ∀ k, k ∉ P → k ∉ B → g k = 0
 
-/-! ## Ferramentas -/
+/-! ## Auxiliary lemmas -/
 
-/-- Um funcional linear em `ℝ^ι` é `L v = Σ_k v_k L(e_k)`. -/
+/-- A linear functional on `ℝ^ι` satisfies `L v = Σ_k v_k L(e_k)`. -/
 lemma clm_apply_eq_sum (L : (ι → ℝ) →L[ℝ] ℝ) (v : ι → ℝ) :
     L v = ∑ k, v k * L (ek k) := by
   exact L.toLinearMap.pi_apply_eq_sum_univ v
 
-/-- Derivada de `f` ao longo da reta `t ↦ x + t v`. -/
+/-- The derivative of `f` along the line `t ↦ x + t v`. -/
 lemma hasDerivAt_line {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] ℝ} {x : ι → ℝ}
     (hf : HasFDerivAt f f' x) (v : ι → ℝ) :
     HasDerivAt (fun t : ℝ => f (x + t • v)) (f' v) 0 := by
@@ -149,8 +74,7 @@ lemma hasDerivAt_line {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
   have hf0 : HasFDerivAt f f' (x + (0 : ℝ) • v) := by simpa using hf
   exact hf0.comp_hasDerivAt 0 h1
 
-/-- **Desigualdade da reta tangente** para `f` convexa:
-`f(y) ≥ f(x) + f'(x)(y - x)`. -/
+/-- The tangent line inequality for convex `f`: `f(y) ≥ f(x) + f'(x)(y - x)`. -/
 theorem first_order_of_convex {S : Set (ι → ℝ)} {f : (ι → ℝ) → ℝ}
     {f' : (ι → ℝ) →L[ℝ] ℝ} {x y : ι → ℝ}
     (hconv : ConvexOn ℝ S f) (hx : x ∈ S) (hy : y ∈ S) (hf : HasFDerivAt f f' x) :
@@ -173,7 +97,7 @@ theorem first_order_of_convex {S : Set (ι → ℝ)} {f : (ι → ℝ) → ℝ}
   have := le_of_tendsto hlim hev
   linarith
 
-/-- Mínimo local na caixa ⇒ mínimo ao longo de cada reta, perto de `t = 0`. -/
+/-- A local minimum on the box is a local minimum along each line, near `t = 0`. -/
 lemma line_min {F : (ι → ℝ) → ℝ} {S : Set (ι → ℝ)} {x : ι → ℝ}
     (hmin : IsLocalMinOn F S x) (v : ι → ℝ) :
     ∀ᶠ t in 𝓝 (0 : ℝ), x + t • v ∈ S → F x ≤ F (x + t • v) := by
@@ -182,8 +106,7 @@ lemma line_min {F : (ι → ℝ) → ℝ} {S : Set (ι → ℝ)} {x : ι → ℝ
     simpa using this.tendsto 0
   exact hc.eventually (eventually_nhdsWithin_iff.1 hmin)
 
-/-- Derivada lateral direita: se `φ(0) ≤ φ(t)` para `t > 0` pequeno, então
-`φ'(0) ≥ 0`. -/
+/-- If `φ(0) ≤ φ(t)` for small `t > 0`, then `φ'(0) ≥ 0`. -/
 lemma deriv_nonneg_of_right {φ : ℝ → ℝ} {a : ℝ} (hφ : HasDerivAt φ a 0)
     (h : ∀ᶠ t in 𝓝[>] (0 : ℝ), φ 0 ≤ φ t) : 0 ≤ a := by
   have hs := (hasDerivAt_iff_tendsto_slope_zero.1 hφ).mono_left
@@ -193,8 +116,7 @@ lemma deriv_nonneg_of_right {φ : ℝ → ℝ} {a : ℝ} (hφ : HasDerivAt φ a 
   simp only [zero_add, smul_eq_mul]
   exact mul_nonneg (inv_nonneg.2 (le_of_lt htpos)) (by linarith)
 
-/-- Derivada lateral esquerda: se `φ(0) ≤ φ(t)` para `t < 0` pequeno, então
-`φ'(0) ≤ 0`. -/
+/-- If `φ(0) ≤ φ(t)` for small `t < 0`, then `φ'(0) ≤ 0`. -/
 lemma deriv_nonpos_of_left {φ : ℝ → ℝ} {a : ℝ} (hφ : HasDerivAt φ a 0)
     (h : ∀ᶠ t in 𝓝[<] (0 : ℝ), φ 0 ≤ φ t) : a ≤ 0 := by
   have hs := (hasDerivAt_iff_tendsto_slope_zero.1 hφ).mono_left
@@ -207,7 +129,7 @@ lemma deriv_nonpos_of_left {φ : ℝ → ℝ} {a : ℝ} (hφ : HasDerivAt φ a 0
 
 lemma ek_apply (k j : ι) : ek k j = if k = j then 1 else 0 := rfl
 
-/-- A penalidade ao longo do eixo `k`. -/
+/-- The penalty along the `k`-th axis. -/
 lemma l1pen_line (P : Finset ι) (w θ : ι → ℝ) (k : ι) (t : ℝ) :
     l1pen P w (θ + t • ek k) =
       l1pen P w θ + (if k ∈ P then w k * (|θ k + t| - |θ k|) else 0) := by
@@ -225,7 +147,7 @@ lemma l1pen_line (P : Finset ι) (w θ : ι → ℝ) (k : ι) (t : ℝ) :
   rw [Finset.sum_congr rfl (fun j _ => hpt j), Finset.sum_add_distrib, Finset.sum_ite_eq']
   simp
 
-/-- A reta `θ + t e_k` fica na caixa se a coordenada `k` respeita a cota. -/
+/-- The point `θ + t e_k` is in the box if coordinate `k` satisfies its bound. -/
 lemma mem_box_line {B : Finset ι} {b θ : ι → ℝ} (hθ : θ ∈ box B b) (k : ι) (t : ℝ)
     (h : k ∈ B → b k ≤ θ k + t) : θ + t • ek k ∈ box B b := by
   intro j hj
@@ -235,18 +157,17 @@ lemma mem_box_line {B : Finset ι} {b θ : ι → ℝ} (hθ : θ ∈ box B b) (k
   · have hkj : k ≠ j := fun h => hjk h.symm
     simpa [ek_apply, hkj] using hθ j hj
 
-/-! ## 1. Necessidade (sem convexidade) -/
+/-! ## Necessity -/
 
-/-- **KKT é necessário para mínimo local** (sem convexidade). Se `f` é
-diferenciável em `θ̂` e `θ̂` é mínimo local de `Q` na caixa, com as coordenadas
-de cota não penalizadas, então `θ̂` satisfaz a eq. `kkt` exata e as condições
-de multiplicador da cota, com `d_k = f'(θ̂) e_k`. -/
+/-- If `f` is differentiable at `θ̂`, `θ̂` is a local minimum of `Q` on the box, and the
+bounded coordinates are not penalized, then `θ̂` satisfies the KKT conditions with
+`d_k = f'(θ̂) e_k`. -/
 theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] ℝ} {η : ℝ}
     {P B : Finset ι} {w b θh : ι → ℝ}
     (hdisj : Disjoint P B) (hf : HasFDerivAt f f' θh) (hθ : θh ∈ box B b)
     (hmin : IsLocalMinOn (Qobj f η P w) (box B b) θh) :
     KKT (fun k => f' (ek k)) η P B w b θh := by
-  -- ao longo do eixo k: Q(θ̂ + t e_k) - Q(θ̂) = f(θ̂ + t e_k) - f(θ̂) + η·(variação da penalidade)
+  -- along axis k: Q(θ̂ + t e_k) - Q(θ̂) = f(θ̂ + t e_k) - f(θ̂) + η·(change in penalty)
   have hQ : ∀ k t, Qobj f η P w (θh + t • ek k) =
       f (θh + t • ek k) + η * l1pen P w θh +
         η * (if k ∈ P then w k * (|θh k + t| - |θh k|) else 0) := by
@@ -255,11 +176,11 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
   have hmink : ∀ k, ∀ᶠ t in 𝓝 (0 : ℝ),
       θh + t • ek k ∈ box B b → Qobj f η P w θh ≤ Qobj f η P w (θh + t • ek k) :=
     fun k => line_min hmin (ek k)
-  -- funções auxiliares ao longo do eixo
+  -- auxiliary functions along the axis
   have hd : ∀ k, HasDerivAt (fun t : ℝ => f (θh + t • ek k)) (f' (ek k)) 0 :=
     fun k => hasDerivAt_line hf (ek k)
   have hf0 : ∀ k, f (θh + (0 : ℝ) • ek k) = f θh := fun k => by simp
-  -- coordenada penalizada: nunca tem cota
+  -- penalized coordinates are never bounded
   have hPB : ∀ k ∈ P, k ∉ B := fun k hk hkB =>
     Finset.disjoint_left.1 hdisj hk hkB
   -- ψ_c(t) = f(θ̂ + t e_k) + c t
@@ -270,7 +191,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
       simpa using (hasDerivAt_id' (0 : ℝ)).const_mul c
     exact (hd k).add h2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · -- θ̂_k > 0: |θ̂_k + t| - |θ̂_k| = t perto de 0, mínimo local de ψ_{ηw}
+  · -- θ̂_k > 0: |θ̂_k + t| - |θ̂_k| = t near 0, local minimum of ψ_{ηw}
     intro k hk hpos
     have hloc : IsLocalMin (fun t : ℝ => f (θh + t • ek k) + η * w k * t) 0 := by
       have hnear : ∀ᶠ t in 𝓝 (0 : ℝ), -θh k < t :=
@@ -295,7 +216,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
     have := hloc.hasDerivAt_eq_zero (hψ k (-(η * w k)))
     show f' (ek k) - η * w k = 0
     linarith
-  · -- θ̂_k = 0: derivadas laterais
+  · -- θ̂_k = 0: one-sided derivatives
     intro k hk hz
     have hr : 0 ≤ f' (ek k) + η * w k := by
       refine deriv_nonneg_of_right (hψ k (η * w k)) ?_
@@ -318,7 +239,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
     show |f' (ek k)| ≤ η * w k
     rw [abs_le]
     constructor <;> linarith
-  · -- na cota: só t > 0 é viável
+  · -- at the bound: only t > 0 is feasible
     intro k hkB hbd
     have hkP : k ∉ P := fun hkP => hPB k hkP hkB
     refine deriv_nonneg_of_right (φ := fun t => f (θh + t • ek k)) (hd k) ?_
@@ -329,7 +250,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
     rw [hQ, hQ0, if_neg hkP] at h1
     simp only [hf0]
     linarith
-  · -- acima da cota: mínimo local dos dois lados
+  · -- above the bound: local minimum on both sides
     intro k hkB hlt
     have hkP : k ∉ P := fun hkP => hPB k hkP hkB
     have hloc : IsLocalMin (fun t : ℝ => f (θh + t • ek k)) 0 := by
@@ -341,7 +262,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
       simp only [zero_smul, add_zero]
       linarith
     exact hloc.hasDerivAt_eq_zero (hd k)
-  · -- não penalizada e livre
+  · -- unpenalized and unbounded
     intro k hkP hkB
     have hloc : IsLocalMin (fun t : ℝ => f (θh + t • ek k)) 0 := by
       filter_upwards [hmink k] with t ht
@@ -352,7 +273,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
       linarith
     exact hloc.hasDerivAt_eq_zero (hd k)
 
-/-! ## 2. Suficiência (com convexidade) -/
+/-! ## Sufficiency under convexity -/
 
 lemma box_convex (B : Finset ι) (b : ι → ℝ) : Convex ℝ (box B b) := by
   intro x hx y hy s t hs ht hst k hk
@@ -362,9 +283,8 @@ lemma box_convex (B : Finset ι) (b : ι → ℝ) : Convex ℝ (box B b) := by
   have e : b k = s * b k + t * b k := by rw [← add_mul, hst, one_mul]
   nlinarith [mul_nonneg hs (sub_nonneg.2 h1), mul_nonneg ht (sub_nonneg.2 h2)]
 
-/-- **KKT é suficiente no caso convexo.** Se `f` é convexa na caixa,
-diferenciável em `θ̂ ∈ caixa`, `η ≥ 0`, `w ≥ 0` e `θ̂` satisfaz KKT, então
-`θ̂` é mínimo global de `Q` na caixa. -/
+/-- If `f` is convex on the box and differentiable at `θ̂`, `η ≥ 0`, `w ≥ 0`, and `θ̂`
+satisfies the KKT conditions, then `θ̂` is a global minimum of `Q` on the box. -/
 theorem kkt_sufficient {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] ℝ} {η : ℝ}
     {P B : Finset ι} {w b θh : ι → ℝ}
     (hdisj : Disjoint P B) (hη : 0 ≤ η) (hw : ∀ k, 0 ≤ w k)
@@ -416,13 +336,11 @@ theorem kkt_sufficient {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
   unfold Qobj l1pen
   linarith
 
-/-- **Suficiência com restrições lineares gerais e multiplicadores** (o bloco
-de forma checado em conjunto). Restrições `b_j ≤ Σ_k c_{jk} θ_k`
-(por exemplo `ξ_0 + ξ_1 τ_min ≥ -1/2` e `ξ_0 + ξ_1 τ_max ≥ -1/2`);
-subgradientes `s_k ∈ ∂|θ̂_k|` (`|s_k| ≤ 1`, `s_k θ̂_k = |θ̂_k|`);
-multiplicadores `ν_j ≥ 0` com folga complementar; estacionariedade
-`d_k + η w_k s_k [k ∈ 𝒫] - Σ_j ν_j c_{jk} = 0`. Com `f` convexa, `θ̂` é
-mínimo global. -/
+/-- Sufficiency with general linear constraints `b_j ≤ Σ_k c_{jk} θ_k` (for example
+`ξ_0 + ξ_1 τ_min ≥ -1/2` and `ξ_0 + ξ_1 τ_max ≥ -1/2`). Given subgradients `s_k ∈ ∂|θ̂_k|`,
+multipliers `ν_j ≥ 0` with complementary slackness, and stationarity
+`d_k + η w_k s_k [k ∈ 𝒫] - Σ_j ν_j c_{jk} = 0`, convexity of `f` makes `θ̂` a global
+minimum. -/
 theorem kkt_sufficient_linear {J : Type*} [Fintype J]
     {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] ℝ} {η : ℝ} {P : Finset ι} {w θh : ι → ℝ}
     {c : J → ι → ℝ} {b : J → ℝ} (hη : 0 ≤ η) (hw : ∀ k, 0 ≤ w k)
@@ -441,7 +359,7 @@ theorem kkt_sufficient_linear {J : Type*} [Fintype J]
   -- d_k = Σ_j ν_j c_jk - [k ∈ P] η w_k s_k
   have hg : ∀ k, f' (ek k) = ∑ j, ν j * c j k - (if k ∈ P then η * w k * s k else 0) := by
     intro k; have := hstat k; linarith
-  -- parte das restrições: Σ_k Δ_k Σ_j ν_j c_jk = Σ_j ν_j (Σ_k c_jk θ_k - b_j) ≥ 0
+  -- constraint part: Σ_k Δ_k Σ_j ν_j c_jk = Σ_j ν_j (Σ_k c_jk θ_k - b_j) ≥ 0
   have hcon : 0 ≤ ∑ k, (θ k - θh k) * ∑ j, ν j * c j k := by
     have e : ∑ k, (θ k - θh k) * ∑ j, ν j * c j k =
         ∑ j, ν j * (∑ k, c j k * θ k - ∑ k, c j k * θh k) := by
@@ -458,7 +376,7 @@ theorem kkt_sufficient_linear {J : Type*} [Fintype J]
         ν j * (∑ k, c j k * θ k - b j) - ν j * (∑ k, c j k * θh k - b j) := by ring
     rw [this, hc, sub_zero]
     exact mul_nonneg (hν j) (by linarith [hθ' j])
-  -- parte da penalidade, coordenada a coordenada
+  -- penalty part, coordinatewise
   have hpen : ∀ k, 0 ≤ -((θ k - θh k) * (if k ∈ P then η * w k * s k else 0)) +
       η * ((if k ∈ P then w k * |θ k| else 0) - (if k ∈ P then w k * |θh k| else 0)) := by
     intro k
@@ -491,10 +409,10 @@ theorem kkt_sufficient_linear {J : Type*} [Fintype J]
   unfold Qobj l1pen
   linarith
 
-/-! ## 3. Sem convexidade, KKT não basta -/
+/-! ## Without convexity KKT is not sufficient -/
 
-/-- `f(x) = -x²`: em `x = 0` a derivada é `0` (KKT de uma coordenada não
-penalizada e livre), mas `0` não é mínimo local. -/
+/-- `f(x) = -x²` has derivative `0` at `0`, which is the KKT condition for an unpenalized
+free coordinate, but `0` is not a local minimum. -/
 theorem kkt_not_sufficient_nonconvex :
     HasDerivAt (fun x : ℝ => -x ^ 2) 0 0 ∧ ¬ IsLocalMin (fun x : ℝ => -x ^ 2) 0 := by
   constructor
@@ -509,17 +427,17 @@ theorem kkt_not_sufficient_nonconvex :
     simp only at this
     nlinarith
 
-/-! ## 4. O limiar suave (LASSO escalar) -/
+/-! ## Soft thresholding (scalar LASSO) -/
 
-/-- Objetivo escalar `½(x - a)² + η|x|`. -/
+/-- The scalar objective `½(x - a)² + η|x|`. -/
 noncomputable def lasso1 (a η x : ℝ) : ℝ := (x - a) ^ 2 / 2 + η * |x|
 
-/-- Limiar suave `sinal(a)[|a| - η]₊`, escrito por casos. -/
+/-- The soft threshold `sign(a)[|a| - η]₊`, by cases. -/
 noncomputable def softThr (a η : ℝ) : ℝ :=
   if η < a then a - η else if a < -η then a + η else 0
 
-/-- **O limiar suave é o minimizador, com folga quadrática**:
-`F(x) ≥ F(x*) + ½(x - x*)²` para todo `x`, onde `x* = softThr a η`. -/
+/-- The soft threshold `x* = softThr a η` minimizes `F = lasso1 a η`, with
+`F(x) ≥ F(x*) + ½(x - x*)²` for all `x`. -/
 theorem softThr_strong {a η : ℝ} (hη : 0 ≤ η) (x : ℝ) :
     lasso1 a η (softThr a η) + (x - softThr a η) ^ 2 / 2 ≤ lasso1 a η x := by
   unfold lasso1 softThr
@@ -533,7 +451,7 @@ theorem softThr_strong {a η : ℝ} (hη : 0 ≤ η) (x : ℝ) :
     rw [abs_zero]
     rcases abs_cases x with ⟨hx, hx0⟩ | ⟨hx, hx0⟩ <;> rw [hx] <;> nlinarith
 
-/-- O limiar suave é o ÚNICO minimizador. -/
+/-- The soft threshold is the unique minimizer. -/
 theorem softThr_unique {a η x : ℝ} (hη : 0 ≤ η)
     (hx : lasso1 a η x ≤ lasso1 a η (softThr a η)) : x = softThr a η := by
   have := softThr_strong (a := a) hη x
@@ -541,7 +459,7 @@ theorem softThr_unique {a η x : ℝ} (hη : 0 ≤ η)
   have : (x - softThr a η) ^ 2 = 0 := le_antisymm hsq (sq_nonneg _)
   exact sub_eq_zero.1 (pow_eq_zero_iff (n := 2) (by norm_num) |>.1 this)
 
-/-- Igual à fórmula do guia: `x* = sinal(a)·max(|a| - η, 0)`. -/
+/-- `softThr a η = sign(a)·max(|a| - η, 0)`. -/
 theorem softThr_eq_sign {a η : ℝ} (hη : 0 ≤ η) :
     softThr a η = Real.sign a * max (|a| - η) 0 := by
   unfold softThr
@@ -555,7 +473,7 @@ theorem softThr_eq_sign {a η : ℝ} (hη : 0 ≤ η) :
     rw [max_eq_right (by linarith)]
     ring
 
-/-- Os três exemplos do guia (`η = 1`): `2,5 ↦ 1,5`, `0,7 ↦ 0`, `-3 ↦ -2`. -/
+/-- Examples with `η = 1`: `2.5 ↦ 1.5`, `0.7 ↦ 0`, `-3 ↦ -2`. -/
 example : softThr 2.5 1 = 1.5 ∧ softThr 0.7 1 = 0 ∧ softThr (-3) 1 = -2 := by
   refine ⟨?_, ?_, ?_⟩ <;> norm_num [softThr]
 

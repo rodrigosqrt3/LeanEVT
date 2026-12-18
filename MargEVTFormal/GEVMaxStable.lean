@@ -1,86 +1,48 @@
 /-
-Max-estabilidade da GEV e exemplos de domínio de atração (dissertação,
-cap. 2, 02_theoretical_background.tex: Teorema de Fisher-Tippett-Gnedenko,
-`teo:fisher`, linhas 44 a 69; GEV, eq. `gev`, linhas 59 a 64; a frase sobre
-os tipos Fréchet, Gumbel e Weibull, linhas 82 a 91).
-
-## Como ler este arquivo (para a defesa)
-
-O teorema de Fisher-Tippett-Gnedenko (FTG) tem duas metades:
-
-* **necessidade** (a do enunciado do texto): se `F^n(a_n z + b_n) → G(z)`
-  com `G` não degenerada, então `G` é GEV. Esta é a parte difícil
-  (teorema dos tipos de Khintchine + equação funcional de max-estabilidade)
-  e **fica fora do escopo** deste arquivo: o Mathlib não tem o teorema dos
-  tipos de convergência;
-* **suficiência**: toda GEV de fato aparece como limite. Isso sai da
-  **max-estabilidade**: `G(a_n z + b_n)^n = G(z)` com constantes explícitas
-  (`maxStable_ne`, `maxStable_gumbel`), logo `G` está no próprio domínio de
-  atração (`gev_mem_own_MDA`).
-
-Além disso, três exemplos clássicos com o limite provado por inteiro,
-como convergência pontual das funções de distribuição
-`F(a_n z + b_n)^n → G(z)` em TODO `z` (as três `G` são contínuas):
-
-| `F`                | `a_n`       | `b_n`   | limite                        | `ξ`     |
-|--------------------|-------------|---------|-------------------------------|---------|
-| `Exp(1)`           | `1`         | `log n` | Gumbel `exp(-e^{-z})`         | `0`     |
-| Pareto(`α`), `x≥1` | `n^{1/α}`   | `0`     | Fréchet `exp(-z^{-α})`, `z>0` | `1/α`   |
-| Uniforme(0,1)      | `1/n`       | `1`     | Weibull reversa `e^{z}`, `z<0`| `-1`    |
-
-(`exp_attraction`, `pareto_attraction`, `uniform_attraction`). Os três
-limites são identificados com a GEV da eq. `gev` com parâmetros
-`(μ, σ, ξ) = (0, 1, 0)`, `(1, 1/α, 1/α)` e `(-1, 1, -1)`. São os exemplos
-das linhas 85 a 90 do texto: Gumbel (cauda exponencial), Fréchet (cauda
-potência), Weibull (ponto final finito). A ferramenta é o limite
-`(1 + t/n)^n → e^t` do Mathlib.
-
-## Mapa (texto → Lean)
-
-* `G(z)` da eq. `gev` (linhas 59 a 64), com `[·]_+` e a convenção
-  `0^{-1/ξ} = +∞` para `ξ > 0` → `gevCDF μ σ ξ z`: fora do suporte vale `0`
-  se `ξ > 0` e `1` se `ξ < 0`, exatamente o que a convenção do texto dá
-  (`exp(-∞) = 0`; para `ξ < 0`, `0^{-1/ξ} = 0` e `exp(0) = 1`). O caso
-  `ξ = 0` é a Gumbel (linhas 68 e 90 a 91).
-* `P(M_n ≤ z) = F^n(z)` (linha 34; usa a independência) → tomamos `F^n` como
-  ponto de partida; `F(a_n z + b_n)^n` é a eq. `ftg_convergencia`.
-* `F` da `Exp(1)` → `Fexp`, que é a `cdf (expMeasure 1)` do Mathlib
-  (`Fexp_eq_cdf`).
-
-## Hipóteses
-
-`σ > 0`, `n ≥ 1`; no exemplo de Pareto, `α > 0`. Nada acrescentado ao texto.
-
-## Lacunas declaradas
-
-A metade de necessidade do FTG (todo limite não degenerado é GEV) está
-provada em `FTGClassification`. Continua não formalizada a caracterização dos
-domínios de atração (condições de von Mises, variação regular). Nada é falso
-no texto.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import Mathlib
+
+/-!
+# Max-stability of the GEV and domain-of-attraction examples
+
+The GEV distribution function satisfies `G(a_n z + b_n)^n = G(z)` with explicit
+constants (`maxStable_ne`, `maxStable_gumbel`), so every GEV lies in its own domain of
+attraction (`gev_mem_own_MDA`). This is the sufficiency half of the
+Fisher–Tippett–Gnedenko theorem in the dissertation, Chapter 2; the necessity half is
+proved in `FTGClassification`. We also prove the classical examples
+`Exp(1) → Gumbel`, `Pareto(α) → Fréchet` and `Uniform(0, 1) → reversed Weibull`
+(`exp_attraction`, `pareto_attraction`, `uniform_attraction`), with limits the GEV with
+`(μ, σ, ξ) = (0, 1, 0)`, `(1, 1/α, 1/α)` and `(-1, 1, -1)`.
+
+## Not formalized
+
+The characterization of domains of attraction (von Mises conditions, regular variation).
+-/
 
 open Filter Topology Real
 
 namespace MargEVT
 namespace GEVMaxStable
 
-/-! ## 1. A GEV e a max-estabilidade -/
+/-! ## The GEV and max-stability -/
 
-/-- Função de distribuição GEV (eq. `gev`), com a convenção do texto fora do
-suporte. -/
+/-- The GEV distribution function. Outside the support it is `0` if `ξ > 0` and `1` if
+`ξ < 0`. -/
 noncomputable def gevCDF (μ σ ξ z : ℝ) : ℝ :=
   if ξ = 0 then exp (-exp (-((z - μ) / σ)))
   else if 0 < 1 + ξ * ((z - μ) / σ) then exp (-((1 + ξ * ((z - μ) / σ)) ^ (-1 / ξ)))
   else if 0 < ξ then 0 else 1
 
-/-- Constantes de normalização da max-estabilidade, `ξ ≠ 0`:
-`a_n = n^ξ`, `b_n = μ(1 - n^ξ) + σ(n^ξ - 1)/ξ`. -/
+/-- Max-stability constants for `ξ ≠ 0`: `a_n = n^ξ`,
+`b_n = μ(1 - n^ξ) + σ(n^ξ - 1)/ξ`. -/
 noncomputable def aN (ξ : ℝ) (n : ℕ) : ℝ := (n : ℝ) ^ ξ
 noncomputable def bN (μ σ ξ : ℝ) (n : ℕ) : ℝ :=
   μ * (1 - (n : ℝ) ^ ξ) + σ * ((n : ℝ) ^ ξ - 1) / ξ
 
-/-- **Max-estabilidade, `ξ ≠ 0`**: `G(a_n z + b_n)^n = G(z)`. -/
+/-- Max-stability for `ξ ≠ 0`: `G(a_n z + b_n)^n = G(z)`. -/
 theorem maxStable_ne {μ σ ξ : ℝ} (hσ : 0 < σ) (hξ : ξ ≠ 0) {n : ℕ} (hn : 1 ≤ n) (z : ℝ) :
     gevCDF μ σ ξ (aN ξ n * z + bN μ σ ξ n) ^ n = gevCDF μ σ ξ z := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
@@ -106,8 +68,7 @@ theorem maxStable_ne {μ σ ξ : ℝ} (hσ : 0 < σ) (hξ : ξ ≠ 0) {n : ℕ} 
     · exact zero_pow (by omega)
     · exact one_pow n
 
-/-- **Max-estabilidade, `ξ = 0` (Gumbel)**: `G(z + σ log n)^n = G(z)`
-(`a_n = 1`, `b_n = σ log n`). -/
+/-- Max-stability for `ξ = 0`: `G(z + σ log n)^n = G(z)`. -/
 theorem maxStable_gumbel {μ σ : ℝ} (hσ : 0 < σ) {n : ℕ} (hn : 1 ≤ n) (z : ℝ) :
     gevCDF μ σ 0 (z + σ * log n) ^ n = gevCDF μ σ 0 z := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
@@ -120,8 +81,7 @@ theorem maxStable_gumbel {μ σ : ℝ} (hσ : 0 < σ) {n : ℕ} (hn : 1 ≤ n) (
   rw [h, neg_add, exp_add, exp_neg (log n), exp_log hn0, mul_neg, mul_comm (exp _) _,
     ← mul_assoc, mul_inv_cancel₀ hn0.ne', one_mul]
 
-/-- **Suficiência no FTG**: toda GEV está no próprio domínio de atração, com
-as constantes da max-estabilidade (a sequência é até constante). -/
+/-- A GEV lies in its own domain of attraction, with the max-stability constants. -/
 theorem gev_mem_own_MDA {μ σ ξ : ℝ} (hσ : 0 < σ) (z : ℝ) :
     Tendsto (fun n : ℕ => gevCDF μ σ ξ
         ((if ξ = 0 then 1 else aN ξ n) * z + (if ξ = 0 then σ * log n else bN μ σ ξ n)) ^ n)
@@ -135,20 +95,19 @@ theorem gev_mem_own_MDA {μ σ ξ : ℝ} (hσ : 0 < σ) (z : ℝ) :
   · rw [if_neg hξ, if_neg hξ]
     exact (maxStable_ne hσ hξ hn z).symm
 
-/-! ## 2. Exemplos de domínio de atração -/
+/-! ## Examples of domains of attraction -/
 
-/-- `n ↦ log n` tende a `+∞`. -/
+/-- `n ↦ log n` tends to `+∞`. -/
 lemma tendsto_log_nat : Tendsto (fun n : ℕ => log (n : ℝ)) atTop atTop :=
   tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
 
-/-- Função de distribuição da `Exp(1)`. -/
+/-- The distribution function of `Exp(1)`. -/
 noncomputable def Fexp (x : ℝ) : ℝ := if 0 ≤ x then 1 - exp (-x) else 0
 
 lemma Fexp_eq_cdf (x : ℝ) : Fexp x = ProbabilityTheory.cdf (ProbabilityTheory.expMeasure 1) x := by
   rw [ProbabilityTheory.cdf_expMeasure_eq one_pos, Fexp, one_mul]
 
-/-- **Exponencial → Gumbel**: `F(z + log n)^n → exp(-e^{-z})`, isto é,
-`M_n - log n` converge para a Gumbel (`gevCDF 0 1 0`). -/
+/-- `Exp(1)` is in the Gumbel domain: `F(z + log n)^n → exp(-e^{-z})`. -/
 theorem exp_attraction (z : ℝ) :
     Tendsto (fun n : ℕ => Fexp (z + log n) ^ n) atTop (𝓝 (gevCDF 0 1 0 z)) := by
   have hG : gevCDF 0 1 0 z = exp (-exp (-z)) := by simp [gevCDF]
@@ -161,12 +120,11 @@ theorem exp_attraction (z : ℝ) :
   field_simp
   ring
 
-/-- Função de distribuição de Pareto com índice `α`: `1 - x^{-α}` para `x ≥ 1`. -/
+/-- The Pareto distribution function with index `α`: `1 - x^{-α}` for `x ≥ 1`. -/
 noncomputable def Fpareto (α x : ℝ) : ℝ := if 1 ≤ x then 1 - x ^ (-α) else 0
 
-/-- **Pareto → Fréchet**: `F(n^{1/α} z)^n → G(z)` com `G` a GEV de
-parâmetros `(1, 1/α, 1/α)`, isto é, `exp(-z^{-α})` para `z > 0` e `0` para
-`z ≤ 0`. -/
+/-- Pareto is in the Fréchet domain: `F(n^{1/α} z)^n → G(z)`, where `G` is the GEV with
+parameters `(1, 1/α, 1/α)`. -/
 theorem pareto_attraction {α : ℝ} (hα : 0 < α) (z : ℝ) :
     Tendsto (fun n : ℕ => Fpareto α ((n : ℝ) ^ (1 / α) * z) ^ n) atTop
       (𝓝 (gevCDF 1 (1 / α) (1 / α) z)) := by
@@ -202,12 +160,11 @@ theorem pareto_attraction {α : ℝ} (hα : 0 < α) (z : ℝ) :
       mul_nonpos_of_nonneg_of_nonpos (rpow_nonneg hn0.le _) (not_lt.1 hz)
     rw [Fpareto, if_neg (by linarith), zero_pow (by omega)]
 
-/-- Função de distribuição da Uniforme(0,1). -/
+/-- The distribution function of `Uniform(0, 1)`. -/
 noncomputable def Funif (x : ℝ) : ℝ := if x < 0 then 0 else if x ≤ 1 then x else 1
 
-/-- **Uniforme → Weibull reversa**: `F(1 + z/n)^n → G(z)`, isto é,
-`n(M_n - 1)` converge para a GEV de parâmetros `(-1, 1, -1)`: `e^{z}` para
-`z < 0` e `1` para `z ≥ 0`. -/
+/-- `Uniform(0, 1)` is in the reversed Weibull domain: `F(1 + z/n)^n → G(z)`, where `G`
+is the GEV with parameters `(-1, 1, -1)`. -/
 theorem uniform_attraction (z : ℝ) :
     Tendsto (fun n : ℕ => Funif (1 + z / n) ^ n) atTop (𝓝 (gevCDF (-1) 1 (-1) z)) := by
   have hξ : (-1 : ℝ) ≠ 0 := by norm_num

@@ -1,22 +1,23 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import MargEVTFormal.PBdHCore
 import MargEVTFormal.FTGClassification
 
 /-!
-# Teorema de Pickands–Balkema–de Haan (domínio de atração ⇒ excessos GPD)
+# Pickands–Balkema–de Haan theorem (domain of attraction ⇒ GPD excesses)
 
-Junta o Fisher–Tippett–Gnedenko (`FTGClassification`) com o núcleo `PBdHCore`.
-
-**Teorema** (`pickands_balkema_de_haan`). Se F(a_n x + b_n)^n → G(x) nos pontos de continuidade
-de G, com G não degenerada, então G = GEV(μ, σ, ξ) e, com a escala s(u) = σ·a_{⌊1/(1−F(u))⌋},
+Combines `FTGClassification` with `PBdHCore`. If F(a_n x + b_n)^n → G(x) at continuity points
+of G, with G nondegenerate, then G = GEV(μ, σ, ξ) and, with scale s(u) = σ·a_{⌊1/(1−F(u))⌋},
 
   P(X − u > s(u)·x | X > u) = (1 − F(u + s(u)·x)) / (1 − F(u)) → (1 + ξ x)^{−1/ξ}
 
-para todo x com 1 + ξ x > 0, quando u se aproxima do extremo superior de F (qualquer filtro ao
-longo do qual F(u) → 1 com F(u) < 1). O ξ dos excessos é o mesmo ξ da GEV: é a afirmação do
-capítulo 2 da dissertação que liga o modelo de máximos ao modelo de excessos.
+for every x with 1 + ξ x > 0, as u tends to the upper endpoint of F (along any filter on which
+F(u) → 1 with F(u) < 1). The ξ of the excesses is the ξ of the GEV.
 
-A recíproca (GPD ⇒ domínio de atração), também parte do teorema de Pickands–Balkema–de Haan,
-não está formalizada aqui.
+The converse direction is in `PBdHConverse`.
 -/
 
 open Filter Topology Set Real
@@ -26,7 +27,7 @@ namespace MargEVTFormal.PBdH
 
 open MargEVTFormal.FTG
 
-/-- A GEV(μ, σ, ξ) no ponto μ + σ z (com 1 + ξ z > 0) vale exp(−tail ξ z). -/
+/-- For 1 + ξ z > 0, the GEV(μ, σ, ξ) distribution function at μ + σ z is exp(−tail ξ z). -/
 lemma gevCDF_eq_tail {μ σ ξ y : ℝ} (hσ : 0 < σ) (hy : 0 < 1 + ξ * ((y - μ) / σ)) :
     gevCDF μ σ ξ y = exp (-tail ξ ((y - μ) / σ)) := by
   unfold gevCDF tail
@@ -34,7 +35,7 @@ lemma gevCDF_eq_tail {μ σ ξ y : ℝ} (hσ : 0 < σ) (hy : 0 < 1 + ξ * ((y - 
   · simp [hξ]
   · simp [hξ, hy]
 
-/-- Pontos interiores ao suporte são pontos de continuidade da GEV. -/
+/-- The GEV distribution function is continuous at interior points of its support. -/
 lemma gevCDF_continuousAt {μ σ ξ y : ℝ} (hσ : 0 < σ) (hy : 0 < 1 + ξ * ((y - μ) / σ)) :
     ContinuousAt (gevCDF μ σ ξ) y := by
   have hopen : ∀ᶠ w in 𝓝 y, 0 < 1 + ξ * ((w - μ) / σ) :=
@@ -50,7 +51,7 @@ lemma gevCDF_continuousAt {μ σ ξ y : ℝ} (hσ : 0 < σ) (hy : 0 < 1 + ξ * (
       continuous_exp.continuousAt h1.neg
   exact h.congr hloc
 
-/-- **Teorema de Pickands–Balkema–de Haan** (direção domínio de atração ⇒ excessos GPD). -/
+/-- Pickands–Balkema–de Haan, direction domain of attraction ⇒ GPD excesses. -/
 theorem pickands_balkema_de_haan {F G : ℝ → ℝ} {a b : ℕ → ℝ} (hF : IsCDF F)
     (ha : ∀ n, 0 < a n) (hG : IsCDF G) (hnd : Nondegenerate G)
     (hconv : ∀ x, ContinuousAt G x → Tendsto (fun n => F (a n * x + b n) ^ n) atTop (𝓝 (G x))) :
@@ -78,7 +79,6 @@ theorem pickands_balkema_de_haan {F G : ℝ → ℝ} {a b : ℕ → ℝ} (hF : I
 
 end MargEVTFormal.PBdH
 
-/-! Axiomas usados pelos dois teoremas centrais (devem ser só `propext`, `Classical.choice`
-e `Quot.sound`, os axiomas padrão do Lean/Mathlib). -/
+/-! Axioms used by the main theorems. -/
 #print axioms MargEVTFormal.FTG.fisher_tippett_gnedenko
 #print axioms MargEVTFormal.PBdH.pickands_balkema_de_haan

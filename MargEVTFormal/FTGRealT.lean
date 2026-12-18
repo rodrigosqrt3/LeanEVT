@@ -1,35 +1,38 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import MargEVTFormal.FTGTypes
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 
 /-!
-# Fisher–Tippett–Gnedenko, etapas 3 e 4: limites de máximos são max-estáveis
+# Limits of normalized maxima are max-stable
 
-`IsMaxLimit G`: G é não degenerada e F(a_n·x + b_n)^n → G(x) nos pontos de continuidade
-de G, para alguma função de distribuição F e constantes a_n > 0, b_n (eq. `ftg_convergencia`
-da dissertação).
+`IsMaxLimit G` says that G is nondegenerate and F(a_n·x + b_n)^n → G(x) at the continuity
+points of G, for some distribution function F and constants a_n > 0, b_n.
 
-**Teorema** (`maxLimit_realT`). Se `IsMaxLimit G`, existem α(t) > 0 e β(t) com
+If `IsMaxLimit G`, there are α(t) > 0 and β(t) with G(x)^t = G(α(t)·x + β(t)) for all
+t > 0 and all x, and t ↦ α(eᵗ), t ↦ β(eᵗ) are measurable (`maxLimit_realT`). This is the
+hypothesis used in `FTGFunctional`.
 
-  G(x)^t = G(α(t)·x + β(t))   para todo t > 0 e todo x,
+Proof: with m_n = ⌊n·t⌋ + 1, F(a_n·x + b_n)^{m_n} = (F(a_n·x + b_n)^n)^{m_n/n} → G(x)^t,
+while along the subsequence F(a_{m_n}·x + b_{m_n})^{m_n} → G(x). Convergence of types
+(`FTGTypes`) gives G^t(x) = G(A·x + B), with A and B limits of measurable functions of t.
 
-e t ↦ α(eᵗ), t ↦ β(eᵗ) são mensuráveis. É exatamente a hipótese da etapa 5
-(`FTGFunctional`). O caso t = 1/k é a max-estabilidade usual (etapa 3).
+## References
 
-Prova: com m_n = ⌊n·t⌋ + 1, F(a_n·x + b_n)^{m_n} = (F(a_n·x + b_n)^n)^{m_n/n} → G(x)^t,
-enquanto pela subsequência F(a_{m_n}·x + b_{m_n})^{m_n} → G(x). A convergência de tipos
-(etapa 2) aplicada às funções F^{m_n} dá G^t(x) = G(A·x + B), com A e B limites de
-expressões mensuráveis em t.
-
-Referência: de Haan & Ferreira (2006), Teorema 1.1.3; Resnick (1987), Prop. 0.3.
+* de Haan & Ferreira (2006), Theorem 1.1.3
+* Resnick (1987), Proposition 0.3
 -/
 
 open Filter Topology Set Real
 
 namespace MargEVTFormal.FTG
 
-/-- G é limite não degenerado de máximos normalizados. -/
+/-- `G` is a nondegenerate limit of normalized maxima. -/
 def IsMaxLimit (G : ℝ → ℝ) : Prop :=
   IsCDF G ∧ Nondegenerate G ∧ ∃ (F : ℝ → ℝ) (a b : ℕ → ℝ), IsCDF F ∧ (∀ n, 0 < a n) ∧
     ∀ x, ContinuousAt G x → Tendsto (fun n => F (a n * x + b n) ^ n) atTop (𝓝 (G x))
@@ -60,7 +63,7 @@ lemma continuousAt_of_rpow (hG : IsCDF G) {r : ℝ} (hr : 0 < r) {x : ℝ}
   simp only
   rw [← rpow_mul (hG.nonneg y), mul_inv_cancel₀ hr.ne', rpow_one]
 
-/-- Índices m_n = ⌊n·t⌋ + 1. -/
+/-- The indices m_n = ⌊n·t⌋ + 1. -/
 noncomputable def mIdx (t : ℝ) (n : ℕ) : ℕ := ⌊(n : ℝ) * t⌋₊ + 1
 
 lemma mIdx_ne_zero (t : ℝ) (n : ℕ) : mIdx t n ≠ 0 := Nat.succ_ne_zero _
@@ -92,7 +95,7 @@ lemma mIdx_ratio {t : ℝ} (ht : 0 < t) :
     rw [div_le_iff₀ hn', add_mul, one_div, inv_mul_cancel₀ hn'.ne']
     linarith [mIdx_le ht.le n]
 
-/-- **Etapa 4 para um t fixo.** -/
+/-- Max-stability for a fixed t > 0, with the normalizing constants as limits. -/
 theorem realT_fixed (hG : IsCDF G) (hnd : Nondegenerate G) (hF : IsCDF F) {a b : ℕ → ℝ}
     (ha : ∀ n, 0 < a n)
     (hlim : ∀ x, ContinuousAt G x → Tendsto (fun n => F (a n * x + b n) ^ n) atTop (𝓝 (G x)))
@@ -101,11 +104,11 @@ theorem realT_fixed (hG : IsCDF G) (hnd : Nondegenerate G) (hF : IsCDF F) {a b :
       Tendsto (fun n => (b n - b (mIdx t n)) / a (mIdx t n)) atTop (𝓝 B) ∧
       ∀ x, G x ^ t = G (A * x + B) := by
   have hFn : ∀ n, IsCDF (fun y => F y ^ mIdx t n) := fun n => hF.pow (mIdx_ne_zero t n)
-  -- G pela subsequência m_n
+  -- G along the subsequence m_n
   have h1 : ∀ x, ContinuousAt G x →
       Tendsto (fun n => F (a (mIdx t n) * x + b (mIdx t n)) ^ mIdx t n) atTop (𝓝 (G x)) :=
     fun x hx => (hlim x hx).comp (mIdx_tendsto ht)
-  -- G^t pelas normalizações originais
+  -- G^t with the original normalization
   have h2 : ∀ x, ContinuousAt (fun x => G x ^ t) x →
       Tendsto (fun n => F (a n * x + b n) ^ mIdx t n) atTop (𝓝 (G x ^ t)) := by
     intro x hx
@@ -121,8 +124,8 @@ theorem realT_fixed (hG : IsCDF G) (hnd : Nondegenerate G) (hF : IsCDF F) {a b :
       (fun n => ha (mIdx t n)) ha h1 h2
   exact ⟨A, B, hA0, hA, hB, heq⟩
 
-/-- **Etapas 3–4.** Um limite de máximos é max-estável para todo t > 0 real, com
-normalizações mensuráveis em escala logarítmica. -/
+/-- A limit of normalized maxima is max-stable for every real t > 0, with
+normalizations that are measurable in log scale. -/
 theorem maxLimit_realT {G : ℝ → ℝ} (h : IsMaxLimit G) :
     ∃ α β : ℝ → ℝ, (∀ t, 0 < t → 0 < α t) ∧
       (∀ t, 0 < t → ∀ x, G x ^ t = G (α t * x + β t)) ∧

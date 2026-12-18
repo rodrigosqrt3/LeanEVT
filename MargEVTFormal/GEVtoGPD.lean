@@ -1,44 +1,28 @@
 /-
-Formalização do passo algébrico da Observação "Asymptotic connection between
-the GEV and the GPD" (dissertação, cap. 2, 02_theoretical_background.tex,
-linhas 141 a 211).
-
-## Como ler este arquivo (para a defesa)
-
-A observação tem dois tipos de passo:
-
-* **aproximações** ("≈"): `F^n ≈ G` e `log F(x) ≈ -(1 - F(x))` na cauda,
-  que levam à forma de cauda (eq. `surv_gev_tail`)
-  `1 - F(x) ≈ (1/n) [1 + ξ (x - μ)/σ]^{-1/ξ}`;
-* **álgebra exata**: SE a cauda tem exatamente essa forma (com qualquer
-  constante `c` no lugar de `1/n`), ENTÃO o excesso acima de `u` é
-  exatamente GPD com escala `β(u) = σ + ξ (u - μ)` e o MESMO `ξ`
-  (eqs. `deriv_gpd` e a seguinte).
-
-O texto já diz que o cálculo "is not a proof of the full domain-of-attraction
-result"; aqui verificamos que a parte algébrica está certa, para `ξ ≠ 0` e
-para `ξ = 0` (cauda exponencial, `β(u) = σ`), e que `β(u) > 0` sempre que `u`
-está dentro do suporte. As aproximações não são formalizadas (são o conteúdo
-do teorema de Pickands–Balkema–de Haan, que o texto cita).
-
-## Mapa (texto → Lean)
-
-* Eq. `surv_gev_tail` (como igualdade, com constante `c`) → hipótese `hS`.
-* Eq. `deriv_gpd` + `β(u) = σ + ξ(u - μ)` (linhas 176 a 205) →
-  `excess_gpd` (`ξ ≠ 0`) e `excess_gpd_gumbel` (`ξ = 0`).
-* `β(u) > 0` → `beta_pos`.
-
-## Hipóteses explícitas
-
-* `σ > 0`, `c ≠ 0`.
-* `1 + ξ (u - μ)/σ > 0` (o limiar está dentro do suporte da forma de cauda)
-  e `1 + ξ (u + y - μ)/σ ≥ 0` (o ponto `u + y` também; com `ξ < 0` isto é
-  `y ≤ -β(u)/ξ`, o extremo do suporte da GPD citado na linha 138). Assim a
-  parte positiva `[·]_+` do texto é a própria base.
-
-Nada é falso no texto.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import Mathlib
+
+/-!
+# From the GEV tail to the GPD
+
+The algebraic step of the remark on the asymptotic connection between the GEV and the GPD
+(the dissertation, Chapter 2). If the tail has exactly the form
+`1 - F(x) = c [1 + ξ (x - μ)/σ]^{-1/ξ}` for some constant `c ≠ 0`, then the excess over `u`
+is GPD with scale `β(u) = σ + ξ (u - μ)` and the same `ξ` (`excess_gpd`); for `ξ = 0`, an
+exponential tail gives exponential excesses with scale `σ` (`excess_gpd_gumbel`). `β(u) > 0`
+whenever `u` is inside the support (`beta_pos`).
+
+The hypotheses `1 + ξ (u - μ)/σ > 0` and `1 + ξ (u + y - μ)/σ ≥ 0` keep `u` and `u + y` in
+the support, so the positive part `[·]_+` is not needed.
+
+## Not formalized
+
+The approximations `F^n ≈ G` and `log F(x) ≈ -(1 - F(x))` that lead to the tail form; these
+are the content of the Pickands–Balkema–de Haan theorem (see `PBdH`).
+-/
 
 open Real
 
@@ -47,18 +31,16 @@ namespace GEVtoGPD
 
 variable {μ σ ξ u y c : ℝ}
 
-/-- A escala da GPD, `β(u) = σ + ξ (u - μ)`, é positiva quando o limiar está
-dentro do suporte: `β(u) = σ [1 + ξ (u - μ)/σ]`. -/
+/-- The GPD scale `β(u) = σ + ξ (u - μ) = σ [1 + ξ (u - μ)/σ]` is positive when the
+threshold is inside the support. -/
 theorem beta_pos (hσ : 0 < σ) (hu : 0 < 1 + ξ * ((u - μ) / σ)) : 0 < σ + ξ * (u - μ) := by
   have : σ + ξ * (u - μ) = σ * (1 + ξ * ((u - μ) / σ)) := by
     field_simp
   rw [this]
   exact mul_pos hσ hu
 
-/-- **Eqs. `deriv_gpd` e seguinte (`ξ ≠ 0`).** Se `1 - F(x) = c [1 + ξ(x - μ)/σ]^{-1/ξ}`
-na cauda, então `P(Y > u + y | Y > u) = (1 - F(u + y))/(1 - F(u))
-= [1 + ξ y / β(u)]^{-1/ξ}` com `β(u) = σ + ξ(u - μ)`: a constante `c`
-(o `1/n` do texto) cancela. -/
+/-- If `1 - F(x) = c [1 + ξ(x - μ)/σ]^{-1/ξ}`, then
+`(1 - F(u + y))/(1 - F(u)) = [1 + ξ y / β(u)]^{-1/ξ}` with `β(u) = σ + ξ(u - μ)`. -/
 theorem excess_gpd (hσ : 0 < σ) (hc : c ≠ 0) (S : ℝ → ℝ)
     (hS : ∀ x, S x = c * (1 + ξ * ((x - μ) / σ)) ^ (-1 / ξ))
     (hu : 0 < 1 + ξ * ((u - μ) / σ)) (huy : 0 ≤ 1 + ξ * ((u + y - μ) / σ)) :
@@ -73,8 +55,8 @@ theorem excess_gpd (hσ : 0 < σ) (hc : c ≠ 0) (S : ℝ → ℝ)
   field_simp
   ring
 
-/-- **Caso `ξ = 0` (cauda exponencial).** Se `1 - F(x) = c exp(-(x - μ)/σ)`,
-o excesso é exponencial com escala `β(u) = σ` (= `σ + 0 · (u - μ)`). -/
+/-- The case `ξ = 0`: if `1 - F(x) = c exp(-(x - μ)/σ)`, the excess is exponential with
+scale `σ`. -/
 theorem excess_gpd_gumbel (hσ : 0 < σ) (hc : c ≠ 0) (S : ℝ → ℝ)
     (hS : ∀ x, S x = c * exp (-((x - μ) / σ))) :
     S (u + y) / S u = exp (-(y / σ)) := by

@@ -1,64 +1,27 @@
 /-
-Consistência do estimador do erro-padrão de Monte Carlo (dissertação,
-cap. 3, 03_methodology.tex, `prop:mc_root_clt`: estimadores
-eq. `mc_path_variance_estimator` e `mc_root_slope_estimator`, linhas 3533 a
-3543, e erro-padrão eq. `mc_root_se`, linhas 3547 a 3553; a frase final da
-prova, linhas 3588 a 3590). Fecha a parte "Não formalizado" de
-`MCRootCLT.lean`.
-
-## Como ler este arquivo (para a defesa)
-
-O texto diz que `ŝe = ŝ_T / (√n ĝ_z)` é "a consistent first-order estimate"
-do erro-padrão de Monte Carlo `s_T / (√n g_z)`. Como os dois tendem a zero,
-o enunciado preciso é sobre a RAZÃO, ou, equivalentemente, sobre
-`√n · ŝe → s_T / g_z` (`se_consistent`, item 3). Provamos, quase certamente:
-
-1. `ŝ_T² → s_T² = Var_Π{G(z_T | v)}`;
-2. `ĝ_z → g_z`;
-3. `√n · ŝe_n → s_T / g_z`.
-
-O ponto delicado é que `ŝ_T²` e `ĝ_z` são calculados no nível ESTIMADO
-`ẑ_n`, não no verdadeiro `z_T` (linhas 3540 a 3542: `G_r = G(ẑ | v^{(r)})`).
-Por isso não basta a lei forte pontual: usamos a lei UNIFORME
-(`UniformLLNDeriv.ulln_Icc`, Newey e McFadden, Lemma 2.4) para três
-sequências de funções i.i.d. em `C(I_T)`:
-`G(· | v^{(r)})`, o seu quadrado `G(· | v^{(r)})²` e a derivada
-`∂G(· | v^{(r)})/∂z`. Com convergência uniforme, limite contínuo e
-`ẑ_n → z_T`, as médias avaliadas em `ẑ_n` convergem para os valores em `z_T`
-(`TendstoUniformly.tendsto_comp`). Depois é álgebra:
-`ŝ² = n/(n-1) · (média dos quadrados - quadrado da média)` (`sum_sq_dev`)
-e `Var X = E X² - (E X)²`.
-
-## Mapa (texto → Lean)
-
-* `I_T = [a, b]`, lido em `ℝ` por `projIcc` (como em `UniformLLNDeriv`).
-* `G(· | v^{(r)})` em `I_T` → `W r ω : C(Icc a b, ℝ)`;
-  `∂G(· | v^{(r)})/∂z = G a_z` (eq. `rl_path_slope`) → `Wd r ω`.
-* `G_r = G(ẑ | v^{(r)})` → `W r ω (projIcc a b hab (zhat n ω))`.
-* `ŝ_T²` (eq. `mc_path_variance_estimator`) → `sHat2`; `ĝ_z`
-  (eq. `mc_root_slope_estimator`, `G_r a_{z,r}` = derivada no ponto) →
-  `gHat`; `ŝe` (eq. `mc_root_se`) → `seHat`.
-* `s_T²` (eq. `mc_path_variance`) → `Var[fun ω => W 0 ω (projIcc z); P]`.
-
-## Hipóteses
-
-* As de `UniformLLNDeriv` para `W` e `Wd`: i.i.d. (dois a dois) em `C(I_T)`
-  com σ-álgebra de Borel, integráveis (envelope).
-* `‖G(· | v)‖_∞ ≤ 1` quase certamente: `G` é uma probabilidade (linha 3506,
-  "path map"); garante a integrabilidade do quadrado. A independência e a
-  identidade de distribuição do quadrado são PROVADAS (função contínua de
-  `W_r`).
-* `ẑ_n → z_T` q.c. (`prop:uniform_mc_inversion`, `UniformMC.lean`) e
-  `E ∂G(z_T | v)/∂z = g_z > 0` (linha 3508).
-* `z_T ∈ I_T` não é necessário com a leitura por `projIcc`.
-
-## Lacunas
-
-Nenhuma no enunciado da eq. `mc_root_se`. O texto não diz em que sentido é
-"consistent"; aqui é quase certo (mais forte que em probabilidade). Nada é
-falso no texto.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import MargEVTFormal.UniformLLNDeriv
+
+/-!
+# Consistency of the Monte Carlo standard error
+
+The Monte Carlo standard error `ŝe = ŝ_T / (√n ĝ_z)` of the root `ẑ_n` (dissertation, Chapter 3)
+is consistent in the sense that, almost surely, `ŝ_T² → s_T² = Var_Π{G(z_T | v)}`, `ĝ_z → g_z`
+and `√n · ŝe_n → s_T / g_z` (`se_consistent`). Since `ŝ_T²` and `ĝ_z` are evaluated at the
+estimated level `ẑ_n`, the proof uses the uniform law of large numbers
+(`UniformLLNDeriv.ulln_Icc`) for `G(· | v^{(r)})`, its square and its derivative in `z`, viewed
+as i.i.d. sequences in `C(I_T)`, together with `ẑ_n → z_T`.
+
+The bound `‖G(· | v)‖_∞ ≤ 1` (`G` is a probability) is an explicit hypothesis; it makes the
+square integrable.
+
+## References
+
+* Newey, McFadden, Large sample estimation and hypothesis testing (1994), Lemma 2.4.
+-/
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
 
@@ -67,9 +30,9 @@ namespace MCRootSE
 
 open MCRootCLT UniformLLNDeriv
 
-/-! ## 1. Álgebra da variância amostral -/
+/-! ## Sample variance algebra -/
 
-/-- `Σ_{r<n} (x_r - x̄)² = n (média de x² - x̄²)`. -/
+/-- `Σ_{r<n} (x_r - x̄)² = n (mean of x² - x̄²)`. -/
 lemma sum_sq_dev (x : ℕ → ℝ) {n : ℕ} (hn : 0 < n) :
     ∑ r ∈ Finset.range n, (x r - (1 / (n : ℝ)) * ∑ j ∈ Finset.range n, x j) ^ 2 =
       n * ((1 / (n : ℝ)) * ∑ r ∈ Finset.range n, x r ^ 2 -
@@ -85,7 +48,7 @@ lemma sum_sq_dev (x : ℕ → ℝ) {n : ℕ} (hn : 0 < n) :
       field_simp]
   ring
 
-/-! ## 2. Os estimadores -/
+/-! ## The estimators -/
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 variable {a b : ℝ} (hab : a ≤ b)
@@ -94,23 +57,22 @@ variable {a b : ℝ} (hab : a ≤ b)
 noncomputable def Gr (W : ℕ → Ω → C(Icc a b, ℝ)) (zhat : ℕ → Ω → ℝ) (n : ℕ) (ω : Ω) (r : ℕ) : ℝ :=
   W r ω (projIcc a b hab (zhat n ω))
 
-/-- `ŝ_T² = (n-1)⁻¹ Σ_r (G_r - Ḡ)²` (eq. `mc_path_variance_estimator`). -/
+/-- The sample variance `ŝ_T² = (n-1)⁻¹ Σ_r (G_r - Ḡ)²`. -/
 noncomputable def sHat2 (W : ℕ → Ω → C(Icc a b, ℝ)) (zhat : ℕ → Ω → ℝ) (n : ℕ) (ω : Ω) : ℝ :=
   (1 / ((n : ℝ) - 1)) * ∑ r ∈ Finset.range n,
     (Gr hab W zhat n ω r - (1 / (n : ℝ)) * ∑ j ∈ Finset.range n, Gr hab W zhat n ω j) ^ 2
 
-/-- `ĝ_z = n⁻¹ Σ_r ∂G(ẑ_n | v^{(r)})/∂z` (eq. `mc_root_slope_estimator`). -/
+/-- The slope estimator `ĝ_z = n⁻¹ Σ_r ∂G(ẑ_n | v^{(r)})/∂z`. -/
 noncomputable def gHat (Wd : ℕ → Ω → C(Icc a b, ℝ)) (zhat : ℕ → Ω → ℝ) (n : ℕ) (ω : Ω) : ℝ :=
   (1 / (n : ℝ)) * ∑ r ∈ Finset.range n, Wd r ω (projIcc a b hab (zhat n ω))
 
-/-- `ŝe = ŝ_T / (√n ĝ_z)` (eq. `mc_root_se`). -/
+/-- The standard error `ŝe = ŝ_T / (√n ĝ_z)`. -/
 noncomputable def seHat (W Wd : ℕ → Ω → C(Icc a b, ℝ)) (zhat : ℕ → Ω → ℝ) (n : ℕ) (ω : Ω) : ℝ :=
   Real.sqrt (sHat2 hab W zhat n ω) / (Real.sqrt n * gHat hab Wd zhat n ω)
 
-/-! ## 3. Consistência -/
+/-! ## Consistency -/
 
-/-- **Consistência do erro-padrão de Monte Carlo** (eq. `mc_root_se`).
-Quase certamente: `ŝ_T² → s_T²`, `ĝ_z → g_z` e `√n · ŝe_n → s_T / g_z`. -/
+/-- Almost surely, `ŝ_T² → s_T²`, `ĝ_z → g_z` and `√n · ŝe_n → s_T / g_z`. -/
 theorem se_consistent [MeasurableSpace C(Icc a b, ℝ)] [BorelSpace C(Icc a b, ℝ)]
     {W Wd : ℕ → Ω → C(Icc a b, ℝ)} {zhat : ℕ → Ω → ℝ} {z g : ℝ} (hg : 0 < g)
     (hWint : Integrable (W 0) P) (hWbd : ∀ᵐ ω ∂P, ‖W 0 ω‖ ≤ 1)
@@ -127,7 +89,7 @@ theorem se_consistent [MeasurableSpace C(Icc a b, ℝ)] [BorelSpace C(Icc a b, �
       Tendsto (fun n => gHat hab Wd zhat n ω) atTop (𝓝 g) ∧
       Tendsto (fun n : ℕ => Real.sqrt (n : ℝ) * seHat hab W Wd zhat n ω) atTop
           (𝓝 (Real.sqrt (Var[fun ω => W 0 ω (projIcc a b hab z); P]) / g)) := by
-  -- o quadrado `V_r = W_r²`, função contínua de `W_r`
+  -- the square `V_r = W_r²`, a continuous function of `W_r`
   set u : C(Icc a b, ℝ) → C(Icc a b, ℝ) := fun f => f * f with hu_def
   have hu : Measurable u := (continuous_id.mul continuous_id).measurable
   set V : ℕ → Ω → C(Icc a b, ℝ) := fun r => u ∘ W r with hV_def
@@ -140,7 +102,7 @@ theorem se_consistent [MeasurableSpace C(Icc a b, ℝ)] [BorelSpace C(Icc a b, �
   have hVindep : Pairwise (fun i j => IndepFun (V i) (V j) P) :=
     fun i j hij => (hWindep hij).comp hu hu
   have hVident : ∀ i, IdentDistrib (V i) (V 0) P P := fun i => (hWident i).comp hu
-  -- a variável `X = G(z_T | v)` e a sua variância
+  -- the variable `X = G(z_T | v)` and its variance
   set X : Ω → ℝ := fun ω => W 0 ω (projIcc a b hab z) with hX_def
   have hXm : AEStronglyMeasurable X P :=
     (continuous_eval_const _).comp_aestronglyMeasurable hWint.aestronglyMeasurable
@@ -154,14 +116,14 @@ theorem se_consistent [MeasurableSpace C(Icc a b, ℝ)] [BorelSpace C(Icc a b, �
     congr 1
     refine integral_congr_ae (Eventually.of_forall fun ω => ?_)
     simp [hX_def, hV_def, hu_def, pow_two]
-  -- as três leis uniformes
+  -- the three uniform laws of large numbers
   filter_upwards [ulln_Icc hab W hWint hWindep hWident, ulln_Icc hab V hVint hVindep hVident,
     ulln_Icc hab Wd hDint hDindep hDident, hconv] with ω h1 h2 h3 hz
   have t1 := h1.tendsto_comp (mean_continuous hab W hWint).continuousAt hz
   have t2 := h2.tendsto_comp (mean_continuous hab V hVint).continuousAt hz
   have t3 := h3.tendsto_comp (mean_continuous hab Wd hDint).continuousAt hz
   rw [hDg] at t3
-  -- ŝ² = n/(n-1) · (m₂ - m₁²) a partir de n = 1
+  -- ŝ² = n/(n-1) · (m₂ - m₁²) for n ≥ 1
   have hs : Tendsto (fun n => sHat2 hab W zhat n ω) atTop (𝓝 (Var[X; P])) := by
     have hlim : Tendsto (fun n : ℕ => ((n : ℝ) / ((n : ℝ) + (-1))) *
         (mcMean (fun r ω => V r ω (projIcc a b hab (zhat n ω))) n ω -

@@ -1,45 +1,27 @@
 /-
-Fecha a lacuna declarada em `VARCompanion.lean` (item 4 das hipóteses): a
-identidade POLINOMIAL
-
-  `det(I - z F) = det(I - Σ_{i=1}^p Φ_i z^i)`   para todo `z`,
-
-onde `F` é a matriz companheira do VAR(p) (dissertação, cap. 3,
-03_methodology.tex, eq. `var_stability_det`, linhas 3166 a 3177; Lütkepohl
-2005, §2.1). `VARCompanion.lean` provou só que os dois lados se anulam nos
-mesmos `z`; aqui eles são iguais como funções de `z` (logo, como polinômios,
-com as mesmas multiplicidades).
-
-## Como ler este arquivo (para a defesa)
-
-Escreva `M = I - zF`. Por blocos, a linha 0 de `M` é
-`(I - zΦ_1, -zΦ_2, ..., -zΦ_p)` e a linha `r ≥ 1` tem `-zI` na coluna `r-1` e
-`I` na coluna `r`. Multiplicando à direita pela matriz triangular inferior
-por blocos
-
-  `U = (z^{r-j} I)_{r ≥ j}`   (blocos diagonais `I`, logo `det U = 1`),
-
-as linhas `r ≥ 1` viram linhas da identidade (`z^{r-j} - z·z^{r-1-j} = 0`) e
-o bloco `(0, 0)` vira `I - Σ_i z^i Φ_i`. O produto `L = M U` é triangular
-superior por blocos, e o determinante de uma matriz triangular por blocos é
-o produto dos determinantes dos blocos diagonais:
-`det L = det(I - Σ z^i Φ_i) · 1 ⋯ 1`. Como `det(M U) = det M · det U` e
-`det U = 1`, sai a identidade. É eliminação gaussiana por blocos (o
-complemento de Schur do canto, feito de uma vez).
-
-## Mapa (texto → Lean)
-
-* `F` → `VARCompanion.companion Φ` (com `Φ j` = `Φ_{j+1}` do texto).
-* `det(I - Σ_{i=1}^p Φ_i z^i)` → `VARCompanion.revDet Φ z`.
-* `U`, `L` → `elimU z`, `elimL Φ z`; `M U = L` → `mul_elimU`.
-* Identidade → `det_one_sub_smul_companion`.
-
-## Hipóteses
-
-Nenhuma além de `p ≥ 1` (`p = m + 1`), como em `VARCompanion.lean`; vale em
-qualquer corpo `K` (em particular `ℝ` e `ℂ`).
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import MargEVTFormal.VARCompanion
+
+/-!
+# The companion determinant identity for VAR(p)
+
+For the companion matrix `F` of a VAR(p) we prove the polynomial identity
+`det(I - z F) = det(I - Σ_{i=1}^p Φ_i z^i)` for all `z`, over any field
+(`det_one_sub_smul_companion`). `VARCompanion` only shows that both sides vanish at the same
+`z`; this identity closes item 4 of its hypotheses. See the dissertation, Chapter 3, and
+Lütkepohl (2005), §2.1.
+
+## Proof sketch
+
+Write `M = I - zF` and let `U = (z^{r-j} I)_{r ≥ j}` (`elimU`), block lower triangular with
+identity diagonal blocks, so `det U = 1`. Then `L = M U` (`elimL`, `mul_elimU`) is block upper
+triangular with `(0, 0)` block `I - Σ_i z^i Φ_i` and identity blocks elsewhere on the
+diagonal, so `det M = det L = det(I - Σ_i z^i Φ_i)`. Here `Φ j` stands for `Φ_{j+1}`, and
+`p = m + 1`.
+-/
 
 open Matrix
 
@@ -50,15 +32,14 @@ open VARCompanion
 
 variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι] {m : ℕ}
 
-/-- `U = (z^{r-j} I)_{r ≥ j}`: triangular inferior por blocos, blocos
-diagonais iguais à identidade. -/
+/-- `U = (z^{r-j} I)_{r ≥ j}`: block lower triangular with identity diagonal blocks. -/
 def elimU (z : K) : Matrix (Fin (m + 1) × ι) (Fin (m + 1) × ι) K :=
   Matrix.of fun r c =>
     if c.1 ≤ r.1 then z ^ (r.1.val - c.1.val) * (1 : Matrix ι ι K) r.2 c.2 else 0
 
-/-- `L = (I - zF) U`: linha 0 de blocos
-`(I - Σ_{k ≥ 0} z^{k+1} Φ_k, -Σ_{k ≥ 1} z^k Φ_k, ...)`; linhas `r ≥ 1` da
-identidade. -/
+/-- `L = (I - zF) U`: block row 0 is
+`(I - Σ_{k ≥ 0} z^{k+1} Φ_k, -Σ_{k ≥ 1} z^k Φ_k, ...)`; rows `r ≥ 1` are those of the
+identity. -/
 def elimL (Φ : Fin (m + 1) → Matrix ι ι K) (z : K) :
     Matrix (Fin (m + 1) × ι) (Fin (m + 1) × ι) K :=
   Matrix.of fun r c =>
@@ -69,14 +50,14 @@ def elimL (Φ : Fin (m + 1) → Matrix ι ι K) (z : K) :
 
 variable {Φ : Fin (m + 1) → Matrix ι ι K}
 
-/-- Coluna `c` de `U` vista como vetor. -/
+/-- Column `c` of `U` as a vector. -/
 lemma blk_col (z : K) (c : Fin (m + 1) × ι) (j : Fin (m + 1)) :
     blk (fun x => elimU (m := m) z x c) j =
       fun b => if c.1 ≤ j then z ^ (j.val - c.1.val) * (1 : Matrix ι ι K) b c.2 else 0 := by
   funext b
   simp [blk, elimU]
 
-/-- **`(I - zF) U = L`.** -/
+/-- `(I - zF) U = L`. -/
 theorem mul_elimU (z : K) :
     ((1 : Matrix _ _ K) - z • companion Φ) * elimU z = elimL Φ z := by
   ext ⟨i, a⟩ ⟨j, c⟩
@@ -132,7 +113,7 @@ theorem mul_elimU (z : K) :
         rw [if_neg h2, if_neg h3]
         ring
 
-/-- `L` é triangular superior por blocos (em relação ao índice de bloco). -/
+/-- `L` is block upper triangular. -/
 lemma elimL_blockTriangular (z : K) : BlockTriangular (elimL Φ z) Prod.fst := by
   intro r c hlt
   have hr : r.1 ≠ 0 := by
@@ -140,14 +121,14 @@ lemma elimL_blockTriangular (z : K) : BlockTriangular (elimL Φ z) Prod.fst := b
   simp only [elimL, of_apply, if_neg hr]
   rw [if_neg (ne_of_lt hlt)]
 
-/-- `U` é triangular inferior por blocos. -/
+/-- `U` is block lower triangular. -/
 lemma elimU_blockTriangular (z : K) :
     BlockTriangular (elimU (ι := ι) (m := m) z) (fun x => OrderDual.toDual x.1) := by
   intro r c hlt
   have h : r.1 < c.1 := OrderDual.toDual_lt_toDual.1 hlt
   simp only [elimU, of_apply, if_neg (not_le.2 h)]
 
-/-- Os blocos diagonais de `U` são identidades, logo `det U = 1`. -/
+/-- The diagonal blocks of `U` are identities, so `det U = 1`. -/
 lemma det_elimU (z : K) : det (elimU (ι := ι) (m := m) z) = 1 := by
   rw [(elimU_blockTriangular z).det_fintype]
   refine Finset.prod_eq_one fun k _ => ?_
@@ -168,8 +149,8 @@ lemma det_elimU (z : K) : det (elimU (ι := ι) (m := m) z) = 1 := by
       rw [if_neg h2, if_neg this]
   rw [this, det_one]
 
-/-- O bloco `(0,0)` de `L` é `I - Σ z^{k+1} Φ_k`; os demais blocos diagonais
-são identidades. Logo `det L = det(I - Σ z^i Φ_i)`. -/
+/-- The `(0,0)` block of `L` is `I - Σ z^{k+1} Φ_k` and the other diagonal blocks are
+identities, so `det L = det(I - Σ z^i Φ_i)`. -/
 lemma det_elimL (z : K) : det (elimL Φ z) = revDet Φ z := by
   rw [(elimL_blockTriangular z).det_fintype, Fin.prod_univ_succ]
   have hsucc : ∀ i : Fin m, det ((elimL Φ z).toSquareBlock Prod.fst i.succ) = 1 := by
@@ -189,7 +170,7 @@ lemma det_elimL (z : K) : det (elimL Φ z) = revDet Φ z := by
         rw [if_neg h2, if_neg this]
     rw [this, det_one]
   simp only [hsucc, Finset.prod_const_one, mul_one]
-  -- o bloco 0, reindexado por ι
+  -- block 0, reindexed by ι
   let e : ι ≃ {r : Fin (m + 1) × ι // r.1 = 0} :=
     { toFun := fun a => ⟨(0, a), rfl⟩
       invFun := fun r => r.1.2
@@ -203,8 +184,7 @@ lemma det_elimL (z : K) : det (elimL Φ z) = revDet Φ z := by
     Finset.sum_apply, smul_apply, smul_eq_mul]
   simp [Matrix.sub_apply, Matrix.sum_apply, Matrix.smul_apply]
 
-/-- **Identidade polinomial**: `det(I - z F) = det(I - Σ_{i=1}^p Φ_i z^i)`
-para todo `z`. -/
+/-- `det(I - z F) = det(I - Σ_{i=1}^p Φ_i z^i)` for all `z`. -/
 theorem det_one_sub_smul_companion (z : K) :
     det ((1 : Matrix _ _ K) - z • companion Φ) = revDet Φ z := by
   have h := det_mul ((1 : Matrix _ _ K) - z • companion Φ) (elimU z)

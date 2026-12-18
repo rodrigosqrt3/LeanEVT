@@ -1,13 +1,18 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import MargEVTFormal.ImplicitSensitivity
 import MargEVTFormal.IntegralC1
 
 /-!
-# Sensibilidade implícita do nível de retorno marginal, sem a hipótese `hC1`
+# Implicit sensitivity of the marginal return level with integral-form `G_Π`
 
-`implicit_rl_derivative` (`ImplicitSensitivity.lean`) supunha que `(θ, z) ↦ G_Π(z; θ)` é C¹.
-Aqui essa hipótese é deduzida da forma integral `G_Π(z; θ) = ∫ G(z | v; θ) dΠ(v)` e da
-dominação das derivadas de `G(· | v; ·)` (`contDiffAt_integral_of_dominated`), como no texto
-(`prop:implicit_rl_derivative`, 03_methodology.tex, linhas 2983 a 3108).
+`implicit_rl_derivative` in `ImplicitSensitivity` assumes that `(θ, z) ↦ G_Π(z; θ)` is C¹.
+Here that hypothesis is derived from the integral form `G_Π(z; θ) = ∫ G(z | v; θ) dΠ(v)`
+and domination of the derivatives of `G(· | v; ·)`, using `contDiffAt_integral_of_dominated`,
+as in the dissertation, Chapter 3.
 -/
 
 open Filter Topology Set Metric MeasureTheory
@@ -17,8 +22,8 @@ namespace MargEVT
 variable {Θ : Type*} [NormedAddCommGroup Θ] [NormedSpace ℝ Θ] [CompleteSpace Θ]
   {V : Type*} [MeasurableSpace V] {P : Measure V}
 
-/-- **`prop:implicit_rl_derivative`** com `G_Π` dada como integral em `v` e derivadas
-dominadas: `θ ↦ z_T^Π(θ)` é C¹ perto de `θ₀`, com gradiente `-∇_θ G_Π(zT; θ₀) / g_z`. -/
+/-- If `G_Π` is an integral over `v` with dominated derivatives, then `θ ↦ z_T^Π(θ)` is C¹
+near `θ₀`, with derivative `-∇_θ G_Π(zT; θ₀) / g_z`. -/
 theorem implicit_rl_derivative_of_dominated (G : Θ × ℝ → V → ℝ)
     {G' : Θ × ℝ → V → (Θ × ℝ →L[ℝ] ℝ)} {θ₀ : Θ} {u p zT ε : ℝ} (hε : 0 < ε)
     {bound : V → ℝ}

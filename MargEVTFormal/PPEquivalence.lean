@@ -1,56 +1,55 @@
 /-
-Formalização das proposições "PP–GEV Equivalence" e "PP–GPD Equivalence"
-(dissertação, cap. 2, 02_theoretical_background.tex, linhas 342 a 467).
-
-O que é provado aqui é a parte analítica das demonstrações:
-* `tail_integral`: a integral da densidade de intensidade (Equação
-  `intensidade_pp`) sobre `(z, ∞)` é `[1 + ξ(z - μ)/σ]₊^(-1/ξ)`
-  (Equação `proof_lambda`), nos três casos `ξ > 0`, `ξ = 0`, `ξ < 0`
-  (este último inclusive com `z` acima do ponto final superior);
-* `pp_gev`: `exp(-Λ(A_z))` é a função de distribuição GEV;
-* `pp_gpd`: `Λ(A_{u+y}) / Λ(A_u)` é a sobrevivência da GPD com escala
-  `β = σ + ξ(u - μ)`.
-
-O que NÃO é provado (é tomado como definição): a parte de processo de
-Poisson. Usamos que `P(M ≤ z) = P(N(A_z) = 0) = exp(-Λ(A_z))` (probabilidade
-de vazio de uma variável Poisson) e que a marca de um ponto acima de `u` tem
-`P(Y > z | Y > u) = Λ(A_z)/Λ(A_u)` (Kingman, §2.4). Estas duas fórmulas
-entram como as definições `ppVoidProb` e `ppMarkSurv`. Como o bloco é
-estacionário e tem comprimento 1, a integral em `t` contribui fator 1 e
-`Λ(A_z)` é a integral em `y` apenas.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import MargEVTFormal.ModifiedScale
+
+/-!
+# Point process, GEV and GPD
+
+The analytic part of the PP–GEV and PP–GPD equivalences in the dissertation, Chapter 2.
+For the stationary point-process intensity, the integral over `(z, ∞)` is
+`[1 + ξ(z - μ)/σ]₊^(-1/ξ)` in all three cases `ξ > 0`, `ξ = 0`, `ξ < 0`
+(`tail_integral`). Then `exp(-Λ(A_z))` is the GEV distribution function (`pp_gev`), and
+`Λ(A_{u+y})/Λ(A_u)` is the GPD survival function with scale `β = σ + ξ(u - μ)`
+(`pp_gpd`).
+
+The Poisson-process part is taken as definitions: `P(M ≤ z) = exp(-Λ(A_z))`
+(`ppVoidProb`) and `P(Y > z | Y > u) = Λ(A_z)/Λ(A_u)` (`ppMarkSurv`). The block has
+length 1, so `Λ(A_z)` is the integral in `y` only.
+
+## References
+
+* J. F. C. Kingman, *Poisson Processes*, 1993, §2.4.
+-/
 
 open Real MeasureTheory Set Filter Topology
 
 namespace MargEVT
 
-/-- O colchete `q(y) = 1 + ξ (y - μ)/σ`. -/
+/-- The bracket `q(y) = 1 + ξ (y - μ)/σ`. -/
 noncomputable def ppBracket (μ σ ξ y : ℝ) : ℝ := 1 + ξ * (y - μ) / σ
 
-/-- Densidade de intensidade do processo pontual estacionário (Equação
-`intensidade_pp`): `σ⁻¹ q(y)^(-1/ξ - 1)` onde `q(y) > 0` e `0` fora do
-suporte; no caso `ξ = 0`, `σ⁻¹ exp(-(y - μ)/σ)`. -/
+/-- Intensity density of the stationary point process: `σ⁻¹ q(y)^(-1/ξ - 1)` where
+`q(y) > 0` and `0` elsewhere; `σ⁻¹ exp(-(y - μ)/σ)` if `ξ = 0`. -/
 noncomputable def ppIntensity (μ σ ξ y : ℝ) : ℝ :=
   if ξ = 0 then σ⁻¹ * exp (-((y - μ) / σ))
   else if 0 < ppBracket μ σ ξ y then σ⁻¹ * ppBracket μ σ ξ y ^ (-1 / ξ - 1) else 0
 
-/-- `Λ(A_z)`: medida de intensidade do conjunto `A_z = [0,1] × (z, ∞)`
-(Equação `medida_intensidade_pp` com bloco estacionário). -/
+/-- `Λ(A_z)`, the intensity measure of `A_z = [0,1] × (z, ∞)`. -/
 noncomputable def ppTailMeasure (μ σ ξ z : ℝ) : ℝ :=
   ∫ y in Ioi z, ppIntensity μ σ ξ y
 
-/-- Função de distribuição GEV (Equação `gev`), com a forma de Gumbel em `ξ = 0`. -/
+/-- The GEV distribution function, with the Gumbel form at `ξ = 0`. -/
 noncomputable def gevCdf (μ σ ξ z : ℝ) : ℝ :=
   if ξ = 0 then exp (-exp (-((z - μ) / σ)))
   else exp (-(max (1 + ξ * (z - μ) / σ) 0) ^ (-1 / ξ))
 
-/-- `P(M ≤ z) := exp(-Λ(A_z))`: probabilidade de vazio de Poisson, tomada como
-definição (ver o cabeçalho). -/
+/-- `P(M ≤ z) := exp(-Λ(A_z))`, the Poisson void probability. -/
 noncomputable def ppVoidProb (μ σ ξ z : ℝ) : ℝ := exp (-ppTailMeasure μ σ ξ z)
 
-/-- `P(Y > z | Y > u) := Λ(A_z)/Λ(A_u)`: lei das marcas de um processo de
-Poisson, tomada como definição (ver o cabeçalho). -/
+/-- `P(Y > z | Y > u) := Λ(A_z)/Λ(A_u)`, the law of the marks. -/
 noncomputable def ppMarkSurv (μ σ ξ u z : ℝ) : ℝ :=
   ppTailMeasure μ σ ξ z / ppTailMeasure μ σ ξ u
 
@@ -67,7 +66,7 @@ lemma ppBracket_hasDerivAt (μ σ ξ y : ℝ) :
   rw [show ξ / σ = ξ * 1 / σ by ring]
   exact h
 
-/-- Derivada da primitiva `-q(y)^(-1/ξ)` onde `q(y) > 0`. -/
+/-- Derivative of the antiderivative `-q(y)^(-1/ξ)` where `q(y) > 0`. -/
 lemma neg_bracket_rpow_hasDerivAt {μ σ ξ y : ℝ} (hσ : 0 < σ) (hξ : ξ ≠ 0)
     (hq : 0 < ppBracket μ σ ξ y) :
     HasDerivAt (fun y => -(ppBracket μ σ ξ y ^ (-1 / ξ))) (ppIntensity μ σ ξ y) y := by
@@ -80,7 +79,7 @@ lemma neg_bracket_rpow_hasDerivAt {μ σ ξ y : ℝ} (hσ : 0 < σ) (hξ : ξ �
   rw [e] at h
   exact h
 
-/-- Caso `ξ = 0`: a primitiva é `-exp(-(y - μ)/σ)`. -/
+/-- Case `ξ = 0`, with antiderivative `-exp(-(y - μ)/σ)`. -/
 lemma tail_integral_gumbel {μ σ : ℝ} (hσ : 0 < σ) (z : ℝ) :
     ppTailMeasure μ σ 0 z = exp (-((z - μ) / σ)) := by
   have hderiv : ∀ y ∈ Ici z,
@@ -105,7 +104,7 @@ lemma tail_integral_gumbel {μ σ : ℝ} (hσ : 0 < σ) (z : ℝ) :
   rw [this]
   ring
 
-/-- Caso `ξ > 0` (com `q(z) > 0`). -/
+/-- Case `ξ > 0`, with `q(z) > 0`. -/
 lemma tail_integral_pos {μ σ ξ z : ℝ} (hσ : 0 < σ) (hξ : 0 < ξ)
     (hz : 0 < ppBracket μ σ ξ z) :
     ppTailMeasure μ σ ξ z = ppBracket μ σ ξ z ^ (-1 / ξ) := by
@@ -137,15 +136,15 @@ lemma tail_integral_pos {μ σ ξ z : ℝ} (hσ : 0 < σ) (hξ : 0 < ξ)
   rw [this]
   ring
 
-/-- Caso `ξ < 0`: ponto final superior `y₊ = μ - σ/ξ`. -/
+/-- Case `ξ < 0`, with upper endpoint `y₊ = μ - σ/ξ`. -/
 lemma tail_integral_neg {μ σ ξ z : ℝ} (hσ : 0 < σ) (hξ : ξ < 0) :
     ppTailMeasure μ σ ξ z = (max (ppBracket μ σ ξ z) 0) ^ (-1 / ξ) := by
   set yp := μ - σ / ξ with hyp
   have ha : 0 < -1 / ξ := div_pos_of_neg_of_neg (by norm_num) hξ
-  -- q(y) > 0 se e somente se y < y₊
+  -- q(y) > 0 iff y < y₊
   have hσ0 : σ ≠ 0 := hσ.ne'
   have hξ0 : ξ ≠ 0 := hξ.ne
-  -- q(y) = (ξ/σ) (y - y₊), com ξ/σ < 0
+  -- q(y) = (ξ/σ) (y - y₊), with ξ/σ < 0
   have hform : ∀ y, ppBracket μ σ ξ y = (ξ / σ) * (y - yp) := by
     intro y; unfold ppBracket; rw [hyp]; field_simp <;> ring
   have hc : ξ / σ < 0 := div_neg_of_neg_of_pos hξ hσ
@@ -164,7 +163,7 @@ lemma tail_integral_neg {μ σ ξ z : ℝ} (hσ : 0 < σ) (hξ : ξ < 0) :
     have : ¬ 0 < ppBracket μ σ ξ y := by rw [hq_iff]; exact not_lt.2 hy
     simp [ppIntensity, hξ.ne, this]
   rcases le_or_gt yp z with hzp | hzp
-  · -- z acima do ponto final: tudo é zero
+  · -- z above the endpoint: everything is zero
     have hint : ppTailMeasure μ σ ξ z = 0 := by
       unfold ppTailMeasure
       rw [setIntegral_congr_fun measurableSet_Ioi (g := fun _ => (0 : ℝ))
@@ -173,7 +172,7 @@ lemma tail_integral_neg {μ σ ξ z : ℝ} (hσ : 0 < σ) (hξ : ξ < 0) :
     have hq : ppBracket μ σ ξ z ≤ 0 := by
       by_contra hc; push Not at hc; exact absurd ((hq_iff z).1 hc) (not_lt.2 hzp)
     rw [hint, max_eq_right hq, Real.zero_rpow ha.ne']
-  · -- z abaixo do ponto final: integral de z a y₊
+  · -- z below the endpoint: integrate from z to y₊
     set g : ℝ → ℝ := fun y => -(ppBracket μ σ ξ y ^ (-1 / ξ)) with hg
     have hbc : Continuous (ppBracket μ σ ξ) :=
       continuous_iff_continuousAt.2 fun y => (ppBracket_hasDerivAt μ σ ξ y).continuousAt
@@ -199,12 +198,9 @@ lemma tail_integral_neg {μ σ ξ z : ℝ} (hσ : 0 < σ) (hξ : ξ < 0) :
     simp only [hg, hqyp, Real.zero_rpow ha.ne', neg_zero, zero_sub, neg_neg]
     rw [max_eq_left ((hq_iff z).2 hzp).le]
 
-/-- **Integral da intensidade (Equação `proof_lambda`).** Para `σ > 0` e `z`
-tal que `q(z) > 0` ou `ξ < 0`,
-`Λ(A_z) = ∫_z^∞ λ(y) dy = [1 + ξ(z - μ)/σ]₊^(-1/ξ)` se `ξ ≠ 0` e
-`exp(-(z - μ)/σ)` se `ξ = 0`; isto é, `Λ(A_z) = gpdSurv ξ σ (z - μ)`.
-A hipótese sobre `z` exclui só o caso `ξ > 0` abaixo do ponto final inferior,
-onde a integral diverge (convenção `0^(-1/ξ) = +∞` do texto). -/
+/-- For `σ > 0` and `z` with `q(z) > 0` or `ξ < 0`,
+`Λ(A_z) = [1 + ξ(z - μ)/σ]₊^(-1/ξ)` (`exp(-(z - μ)/σ)` if `ξ = 0`). The hypothesis on
+`z` excludes only `ξ > 0` below the lower endpoint, where the integral diverges. -/
 theorem tail_integral {μ σ ξ z : ℝ} (hσ : 0 < σ) (hz : ξ < 0 ∨ 0 < ppBracket μ σ ξ z) :
     ppTailMeasure μ σ ξ z = gpdSurv ξ σ (z - μ) := by
   unfold gpdSurv
@@ -216,7 +212,7 @@ theorem tail_integral {μ σ ξ z : ℝ} (hσ : 0 < σ) (hz : ξ < 0 ∨ 0 < ppB
     unfold ppBracket at hz' ⊢
     rw [max_eq_left hz'.le]
 
-/-- `q(z) ≥ q(u)` quando `ξ ≥ 0` e `z ≥ u`. -/
+/-- `q(u) ≤ q(z)` when `0 ≤ ξ` and `u ≤ z`. -/
 lemma ppBracket_mono {μ σ ξ u z : ℝ} (hσ : 0 < σ) (hξ : 0 ≤ ξ) (huz : u ≤ z) :
     ppBracket μ σ ξ u ≤ ppBracket μ σ ξ z := by
   unfold ppBracket
@@ -230,10 +226,8 @@ lemma tail_ok {μ σ ξ u z : ℝ} (hσ : 0 < σ) (hu : 0 < ppBracket μ σ ξ u
   · exact Or.inl h
   · exact Or.inr (lt_of_lt_of_le hu (ppBracket_mono hσ h huz))
 
-/-- **Proposição PP–GEV.** Bloco estacionário, `σ > 0`, `u` no interior do
-suporte (`1 + ξ(u - μ)/σ > 0`) e `z > u`. Então
-`P(M ≤ z) = exp(-Λ(A_z))` é a função de distribuição GEV(μ, σ, ξ) em `z`
-(Gumbel quando `ξ = 0`). -/
+/-- PP–GEV: for `σ > 0`, `1 + ξ(u - μ)/σ > 0` and `z > u`, `exp(-Λ(A_z))` is the
+GEV(μ, σ, ξ) distribution function at `z`. -/
 theorem pp_gev {μ σ ξ u z : ℝ} (hσ : 0 < σ) (hu : 0 < 1 + ξ * (u - μ) / σ) (huz : u < z) :
     ppVoidProb μ σ ξ z = gevCdf μ σ ξ z := by
   unfold ppVoidProb gevCdf
@@ -241,11 +235,8 @@ theorem pp_gev {μ σ ξ u z : ℝ} (hσ : 0 < σ) (hu : 0 < 1 + ξ * (u - μ) /
   unfold gpdSurv
   split_ifs <;> rfl
 
-/-- **Proposição PP–GPD.** Bloco estacionário, `σ > 0`,
-`β = σ + ξ(u - μ) > 0` (equivalente a `u` no interior do suporte). Então
-`0 < Λ(A_u)` e, para todo `y ≥ 0`,
-`P(Y - u > y | Y > u) = Λ(A_{u+y})/Λ(A_u) = [1 + ξ y/β]₊^(-1/ξ)`, a sobrevivência
-GPD(β, ξ); para `ξ = 0`, `exp(-y/β)` com `β = σ`. -/
+/-- PP–GPD: for `σ > 0` and `β = σ + ξ(u - μ) > 0`, `0 < Λ(A_u)` and for `y ≥ 0`,
+`Λ(A_{u+y})/Λ(A_u)` is the GPD(β, ξ) survival function at `y`. -/
 theorem pp_gpd {μ σ ξ u y : ℝ} (hσ : 0 < σ) (hβ : 0 < gpdScale μ σ ξ u) (hy : 0 ≤ y) :
     0 < ppTailMeasure μ σ ξ u ∧
     ppMarkSurv μ σ ξ u (u + y) = gpdSurv ξ (gpdScale μ σ ξ u) y := by

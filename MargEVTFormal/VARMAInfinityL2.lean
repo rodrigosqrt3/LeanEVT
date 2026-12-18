@@ -1,19 +1,21 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import MargEVTFormal.VARMAInfinity
 
 /-!
-# A série MA(∞) do VAR estável converge em L²
+# L² convergence of the MA(∞) series of a stable VAR
 
-Fecha a primeira lacuna declarada em `VARMAInfinity.lean`: com choques identicamente distribuídos
-e `E‖ε_0‖² < ∞`, a soma `V_t = Σ_ℓ F^ℓ ε_{t−ℓ}` (definida pontualmente em `maSum`) tem segundo
-momento finito e as somas parciais convergem para ela em L² (`ma_L2`).
+With identically distributed shocks and `E‖ε_0‖² < ∞`, the sum `V_t = Σ_ℓ F^ℓ ε_{t−ℓ}`
+(defined pointwise in `maSum`, see `VARMAInfinity`) is in L² and the partial sums converge
+to it in L² (`ma_L2`). This is the first gap listed in `VARMAInfinity`. Independence is not
+used.
 
-Prova: cada termo está em L² com `‖F^ℓ ε_{t−ℓ}‖_{L²} ≤ ‖F^ℓ‖ ‖ε_0‖_{L²}` (mesma lei para todo
-`t`); como `Σ_ℓ ‖F^ℓ‖ < ∞` (decaimento geométrico, `VARStable.lean`), as normas em L² são
-somáveis e a série converge no espaço completo L² (desigualdade de Minkowski embutida na
-completude). O limite em L² coincide quase certamente com a soma pontual
-(`Lp.coeFn_tsum`), de modo que é o mesmo `V_t` de `VARMAInfinity.lean`.
-
-Como em `VARMAInfinity.lean`, não se usa independência.
+The proof bounds `‖F^ℓ ε_{t−ℓ}‖_{L²} ≤ ‖F^ℓ‖ ‖ε_0‖_{L²}`; since `Σ_ℓ ‖F^ℓ‖ < ∞`
+(geometric decay, `VARStable`), the series converges in L². Its L² limit agrees a.e. with
+the pointwise sum (`Lp.coeFn_tsum`).
 -/
 
 open Filter Topology MeasureTheory ProbabilityTheory Finset
@@ -25,8 +27,7 @@ namespace VARMAInfinity
 variable {n : Type*} [Fintype n] [DecidableEq n]
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- **Convergência em L² da representação MA(∞)**: `V_t ∈ L²` e
-`E‖V_t − Σ_{ℓ<N} F^ℓ ε_{t−ℓ}‖² → 0`. -/
+/-- The MA(∞) sum `V_t` is in L² and `E‖V_t − Σ_{ℓ<N} F^ℓ ε_{t−ℓ}‖² → 0`. -/
 theorem ma_L2 {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
     {ε : ℤ → Ω → (n → ℝ)} (hmeas : ∀ t, Measurable (ε t))
     (hident : ∀ t, IdentDistrib (ε t) (ε 0) P P) (h2 : MemLp (ε 0) 2 P) (t : ℤ) :
@@ -47,7 +48,7 @@ theorem ma_L2 {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
   set g : ℕ → Lp (n → ℝ) 2 P := fun ℓ => (hT ℓ).toLp (term ℓ) with hg
   set K : ℝ≥0∞ := eLpNorm (ε 0) 2 P with hK
   have hKtop : K ≠ ⊤ := h2.eLpNorm_ne_top
-  -- normas em L² somáveis
+  -- the L² norms are summable
   have hgle : ∀ ℓ, ‖g ℓ‖ₑ ≤ ((‖F ^ ℓ‖₊ : ℝ≥0) : ℝ≥0∞) * K := fun ℓ => by
     rw [hg, Lp.eNorm_toLp]
     calc eLpNorm (term ℓ) 2 P ≤ eLpNorm ((‖F ^ ℓ‖ : ℝ) • ε (t - ℓ)) 2 P :=
@@ -61,7 +62,7 @@ theorem ma_L2 {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
     rw [ENNReal.tsum_mul_right]
     exact ENNReal.mul_ne_top (tsum_nnnorm_pow_ne_top hF) hKtop
   have hSum : Summable g := Summable.of_eNorm hsum
-  -- identificação quase certa com a soma pontual
+  -- a.e. identification with the pointwise sum
   have hall : ∀ᵐ ω ∂P, ∀ ℓ, g ℓ ω = term ℓ ω :=
     ae_all_iff.2 fun ℓ => (hT ℓ).coeFn_toLp
   have hSeq : (⇑(∑' ℓ, g ℓ) : Ω → n → ℝ) =ᵐ[P] maSum F ε t := by
@@ -71,7 +72,7 @@ theorem ma_L2 {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
     exact tsum_congr fun ℓ => h2' ℓ
   have hmem : MemLp (maSum F ε t) 2 P := (Lp.memLp (∑' ℓ, g ℓ)).ae_eq hSeq
   refine ⟨hmem, ?_⟩
-  -- somas parciais → S em L²
+  -- partial sums converge in L²
   have htend : Tendsto (fun N => ∑ ℓ ∈ range N, g ℓ) atTop (𝓝 (∑' ℓ, g ℓ)) :=
     hSum.hasSum.tendsto_sum_nat
   have h' := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ (∑' ℓ, g ℓ)).1 htend

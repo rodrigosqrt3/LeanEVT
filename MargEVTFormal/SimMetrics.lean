@@ -1,33 +1,27 @@
 /-
-Formalização das métricas dos estudos de simulação (dissertação, cap. 3,
-eq. (3.69) e Tabela 3.1; seção `sec:sim_rl`; guia de provas, parte 2,
-"Métricas do estudo de simulação I", e parte 3, "Estudo de simulação dos
-níveis de retorno").
-
-## Como ler este arquivo (para a defesa)
-
-* **Métricas de seleção** (eq. 3.69): `TPR = |Â ∩ A|/|A|`,
-  `FPR = |Â ∩ Aᶜ|/(|𝒫| - |A|)`, `PCS = 𝟙{Â = A}`. Provamos que o acerto
-  exato equivale a `TPR = 1` e `FPR = 0` (`pcs_iff`), e o exemplo do DGP 3
-  (`|𝒫| = 16`, `|A| = 3`, dois verdadeiros e um falso: `TPR = 2/3`,
-  `FPR = 1/13`, `PCS = 0`) é verificado por cálculo (`example_dgp3`).
-* **PCS sob independência** (guia): `TPR² (1 - FPR)⁶` com os números do
-  DGP 2 dá `≈ 0,81` e `≈ 0,21`, como observado. → `pcs_indep_approx`.
-* **Erro de Monte Carlo da cobertura**: `√(0,95 · 0,05/500) ≈ 0,0097`, e
-  coberturas de `0,88` ou menos ficam mais de 6 erros padrão abaixo de `0,95`.
-  → `coverage_se`, `coverage_below`.
-* **Decomposição do erro com alvo errado** (abordagem A):
-  `ẑ_A - z^Π = (ẑ_A - z_A) + (z_A - z^Π)`, e o mesmo para o viés médio.
-  → `error_decomp`, `bias_decomp`.
-* **REQM² = viés² + variância** (identidade amostral exata sobre as réplicas).
-  → `mse_decomp`.
-
-## Hipóteses explícitas
-
-`A ⊆ 𝒫`, `Â ⊆ 𝒫`, `A` não vazio e `A ≠ 𝒫` (no DGP 1, `A = ∅`, o TPR não
-é definido, como diz o texto).
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import Mathlib
+
+/-!
+# Metrics of the simulation studies
+
+Metrics used in the simulation studies of the dissertation, Chapter 3.
+
+Selection metrics: TPR = |Â ∩ A|/|A|, FPR = |Â ∩ Aᶜ|/(|𝒫| − |A|) and PCS = 𝟙{Â = A}.
+Exact selection is equivalent to TPR = 1 and FPR = 0 (`pcs_iff`), and `example_dgp3`
+checks the values for one selection in DGP 3. We also check numerical approximations
+for PCS under independent selection (`pcs_indep_approx`) and for the Monte Carlo
+standard error of a coverage of 0.95 with 500 replications (`coverage_se`,
+`coverage_below`), and prove the decomposition of the error with a misspecified target
+(`error_decomp`, `bias_decomp`) and RMSE² = bias² + variance over the replications
+(`mse_decomp`).
+
+The hypotheses A ⊆ 𝒫, Â ⊆ 𝒫, A nonempty and A ≠ 𝒫 are explicit (in DGP 1, A = ∅ and the
+TPR is undefined).
+-/
 
 open Finset
 
@@ -39,13 +33,13 @@ variable {ι : Type*} [DecidableEq ι]
 /-- `TPR = |Â ∩ A|/|A|`. -/
 def tpr (A Ahat : Finset ι) : ℚ := ((Ahat ∩ A).card : ℚ) / A.card
 
-/-- `FPR = |Â ∩ Aᶜ|/(|𝒫| - |A|)` (as nulas são `𝒫 \ A`). -/
+/-- `FPR = |Â ∩ Aᶜ|/(|𝒫| - |A|)` (the null coefficients are `𝒫 \ A`). -/
 def fpr (P A Ahat : Finset ι) : ℚ := ((Ahat ∩ (P \ A)).card : ℚ) / (P \ A).card
 
 /-- `PCS = 𝟙{Â = A}`. -/
 def pcs (A Ahat : Finset ι) : ℚ := if Ahat = A then 1 else 0
 
-/-- Acerto exato ⇔ `TPR = 1` e `FPR = 0`. -/
+/-- Exact selection iff `TPR = 1` and `FPR = 0`. -/
 theorem pcs_iff {P A Ahat : Finset ι} (hA : A ⊆ P) (hAh : Ahat ⊆ P) (hne : A.Nonempty)
     (hnull : (P \ A).Nonempty) :
     pcs A Ahat = 1 ↔ tpr A Ahat = 1 ∧ fpr P A Ahat = 0 := by
@@ -73,7 +67,7 @@ theorem pcs_iff {P A Ahat : Finset ι} (hA : A ⊆ P) (hAh : Ahat ⊆ P) (hne : 
       exact absurd this (Finset.notMem_empty x)
     simp only [Subset.antisymm hsub' hsub, ↓reduceIte]
 
-/-- Exemplo do DGP 3: `𝒫 = {0, …, 15}`, `A = {0, 1, 2}`, `Â = {0, 1, 5}`. -/
+/-- Example from DGP 3: `𝒫 = {0, …, 15}`, `A = {0, 1, 2}`, `Â = {0, 1, 5}`. -/
 theorem example_dgp3 :
     tpr ({0, 1, 2} : Finset ℕ) {0, 1, 5} = 2 / 3 ∧
     fpr (range 16) {0, 1, 2} {0, 1, 5} = 1 / 13 ∧
@@ -88,33 +82,33 @@ theorem example_dgp3 :
   · unfold fpr; rw [c3, c4]; norm_num
   · unfold pcs; simp only [c5, ↓reduceIte]
 
-/-- PCS sob seleção independente, DGP 2 (`2` ativas, `6` nulas):
-`0,993² · 0,967⁶ ≈ 0,81` e `0,502² · 0,967⁶ ≈ 0,21`. -/
+/-- PCS under independent selection in DGP 2 (2 active, 6 null coefficients):
+`0.993² · 0.967⁶ ≈ 0.81` and `0.502² · 0.967⁶ ≈ 0.21`. -/
 theorem pcs_indep_approx :
     (0.80 : ℚ) < 0.993 ^ 2 * (1 - 0.033) ^ 6 ∧ (0.993 : ℚ) ^ 2 * (1 - 0.033) ^ 6 < 0.82 ∧
     (0.20 : ℚ) < 0.502 ^ 2 * (1 - 0.033) ^ 6 ∧ (0.502 : ℚ) ^ 2 * (1 - 0.033) ^ 6 < 0.21 := by
   norm_num
 
-/-- Erro padrão de Monte Carlo de uma cobertura `0,95` com `500` réplicas:
-`√(0,95 · 0,05/500) ∈ (0,0097; 0,0098)`. -/
+/-- Monte Carlo standard error of a coverage of `0.95` with `500` replications:
+`√(0.95 · 0.05/500) ∈ (0.0097, 0.0098)`. -/
 theorem coverage_se :
     0.0097 < Real.sqrt (0.95 * 0.05 / 500) ∧ Real.sqrt (0.95 * 0.05 / 500) < 0.0098 := by
   constructor
   · rw [Real.lt_sqrt (by norm_num)]; norm_num
   · rw [Real.sqrt_lt' (by norm_num)]; norm_num
 
-/-- Coberturas de `0,88` ou menos ficam mais de 6 erros padrão abaixo de `0,95`. -/
+/-- A coverage of at most `0.88` is more than 6 standard errors below `0.95`. -/
 theorem coverage_below {c : ℝ} (hc : c ≤ 0.88) :
     c < 0.95 - 6 * Real.sqrt (0.95 * 0.05 / 500) := by
   have := coverage_se.2
   linarith
 
-/-! ## Viés com alvo errado e REQM -/
+/-! ## Bias with a misspecified target and RMSE -/
 
 /-- `ẑ_A - z^Π = (ẑ_A - z_A) + (z_A - z^Π)`. -/
 theorem error_decomp (zhat zA zPi : ℝ) : zhat - zPi = (zhat - zA) + (zA - zPi) := by ring
 
-/-- O mesmo para o viés médio sobre `R` réplicas. -/
+/-- The same decomposition for the mean bias over `R` replications. -/
 theorem bias_decomp {R : ℕ} (hR : 0 < R) (zhat : Fin R → ℝ) (zA zPi : ℝ) :
     (∑ b, (zhat b - zPi)) / R = (∑ b, (zhat b - zA)) / R + (zA - zPi) := by
   have hR' : (R : ℝ) ≠ 0 := by exact_mod_cast hR.ne'
@@ -122,7 +116,7 @@ theorem bias_decomp {R : ℕ} (hR : 0 < R) (zhat : Fin R → ℝ) (zA zPi : ℝ)
   field_simp
   ring
 
-/-- **REQM² = viés² + variância** (identidade exata nas réplicas):
+/-- RMSE² = bias² + variance over the replications:
 `(1/R) Σ (ẑ_b - z)² = (z̄ - z)² + (1/R) Σ (ẑ_b - z̄)²`. -/
 theorem mse_decomp {R : ℕ} (hR : 0 < R) (zhat : Fin R → ℝ) (z : ℝ) :
     (∑ b, (zhat b - z) ^ 2) / R

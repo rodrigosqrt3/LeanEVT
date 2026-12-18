@@ -1,76 +1,25 @@
 /-
-Fecha duas lacunas declaradas em `VARStable.lean` (item 1 das hipóteses):
-
-(a) a passagem do VAR(p) (eq. `var_generator`, 03_methodology.tex, linhas
-    3157 a 3160) para a forma companheira `S_k = F S_{k-1} + E_k` (linhas
-    3199 a 3200 da prova de `prop:var_stationary_law`);
-(b) a equivalência das linhas 3166 a 3177: todas as raízes de
-    `det(I - Σ_{i=1}^p Φ_i z^i) = 0` (eq. `var_stability_det`) ficam fora do
-    círculo unitário ⇔ todos os autovalores da companheira `F` ficam dentro
-    ⇔ `ρ(F) < 1`.
-
-## Como ler este arquivo (para a defesa)
-
-**A matriz companheira.** Empilhando `p` defasagens, o estado é
-`S_k = (V_k, V_{k-1}, ..., V_{k-p+1})`. O primeiro bloco da recursão é o
-próprio VAR; os outros só "empurram" cada defasagem uma posição para baixo:
-
-      ⎡ Φ_1  Φ_2  ...  Φ_{p-1}  Φ_p ⎤
-  F = ⎢  I    0   ...    0       0  ⎥ ,     E_k = (ε_k, 0, ..., 0).
-      ⎢  0    I   ...    0       0  ⎥
-      ⎣  0    0   ...    I       0  ⎦
-
-**Autovalores de F.** Se `F x = λ x` com `x = (x_0, ..., x_{p-1})`, as
-linhas de baixo dizem `x_{i-1} = λ x_i`, logo `x_i = λ^{p-1-i} w` com
-`w = x_{p-1}` (e `w ≠ 0`, senão `x = 0`). A primeira linha vira
-
-  `(λ^p I - Σ_i λ^{p-i} Φ_i) w = 0`,
-
-isto é, `λ` é autovalor de `F` ⇔ `det(λ^p I - Σ λ^{p-i} Φ_i) = 0` (o
-"polinômio característico padrão" da linha 3175). Para `z ≠ 0`, pondo
-`λ = 1/z`, `λ^p I - Σ λ^{p-i} Φ_i = λ^p (I - Σ z^i Φ_i)`; como `λ^p ≠ 0`, `z` é
-raiz de `var_stability_det` ⇔ `1/z` é autovalor de `F`. E `z = 0` nunca é
-raiz (`det I = 1`). Portanto as raízes são exatamente os inversos dos
-autovalores não nulos, e "|z| > 1 para toda raiz" ⇔ "|λ| < 1 para todo
-autovalor" ⇔ `ρ(F) < 1` (o espectro de uma matriz é finito, então o supremo
-é um máximo).
-
-## Mapa (texto → Lean)
-
-* `Φ_1, ..., Φ_p` (linha 3158) → `Φ : Fin (m+1) → Matrix ι ι K`, com
-  `p = m + 1` e **`Φ j` = `Φ_{j+1}` do texto** (índices do Lean começam em 0).
-* Companheira `F` (linhas 3174 e 3200) → `companion Φ`; estado `S_k` →
-  `state V k` (bloco `i` = `V_{k-i}`); choque `E_k` → `shock ε k`.
-* (a) `S_k = F S_{k-1} + E_k` → `companion_form`.
-* "polinômio característico padrão" (linha 3175) → `stdPoly Φ λ` =
-  `λ^p I - Σ λ^{p-i} Φ_i`; autovalor ⇔ `det(stdPoly) = 0` → `eigen_iff`,
-  `mem_spectrum_companion_iff`.
-* Eq. `var_stability_det` → `revDet Φ z = det(I - Σ z^i Φ_i)`;
-  `root_iff_inv_mem_spectrum`, `revDet_zero_ne`.
-* Equivalência das linhas 3173 a 3177 → `roots_outside_iff_eigs_inside`
-  (matrizes complexas) e `roots_outside_iff_rho_lt_one` (coeficientes reais,
-  `ρ` complexo, a mesma definição `rho` de `VARStable.lean`).
-* Consequência usada na prova da proposição (linhas 3200 a 3202) →
-  `geomDecay_of_roots_outside`: condição de raízes ⇒ `‖F^k‖ ≤ C r^k`.
-
-## Hipóteses e escolhas
-
-1. `p ≥ 1` (escrito `p = m + 1`): sem defasagem nenhuma não há VAR.
-2. Corpo `K` qualquer para a álgebra; `ℂ` para a afirmação sobre módulos.
-   Os autovalores são COMPLEXOS mesmo com `Φ_i` reais (ver `VARStable.lean`,
-   item 2).
-3. Em (a), a recursão é suposta no instante `k` e indexamos o tempo por `ℤ`
-   (assim `V_{k-i}` sempre existe); a igualdade é exata, instante a instante.
-4. Não está aqui (não é preciso para a afirmação do texto): a identidade
-   polinomial `det(I - zF) = det(I - Σ z^i Φ_i)` como igualdade de
-   determinantes para todo `z`. O que se prova é que os dois lados se anulam
-   nos mesmos `z ≠ 0` (via autovalores), que é exatamente a equivalência
-   enunciada no texto.
-
-Nada é falso no texto.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import Mathlib
 import MargEVTFormal.VARStable
+
+/-!
+# Companion form of a VAR(p)
+
+The VAR(p) recursion `V_k = Σ_{i=1}^p Φ_i V_{k-i} + ε_k` is written in companion form
+`S_k = F S_{k-1} + E_k` (`companion_form`). The roots of `det(I - Σ_i Φ_i z^i) = 0` are the
+inverses of the nonzero eigenvalues of `F` (`root_iff_inv_mem_spectrum`), so all roots lie
+outside the unit circle iff `ρ(F) < 1` (`roots_outside_iff_rho_lt_one`). This gives the
+geometric decay of `‖F^k‖` used in `VARStable` (`geomDecay_of_roots_outside`).
+
+## Not formalized
+
+The identity `det(I - zF) = det(I - Σ z^i Φ_i)` for all `z`; only the equality of the zero sets
+for `z ≠ 0` is proved.
+-/
 
 open Matrix
 open scoped Matrix ENNReal NNReal
@@ -80,27 +29,27 @@ namespace VARCompanion
 
 variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι] {m : ℕ}
 
-/-! ## A matriz companheira e as duas regras de multiplicação -/
+/-! ### The companion matrix -/
 
-/-- **Matriz companheira** de um VAR(m+1). Linha de blocos `0`: `Φ_1 ... Φ_p`;
-linha de blocos `i ≥ 1`: identidade na coluna de blocos `i - 1`. -/
+/-- The companion matrix of a VAR(m+1), where `Φ j` is the coefficient of lag `j + 1`.
+Block row `0` is `Φ_1 ... Φ_p`; block row `i ≥ 1` has the identity in block column `i - 1`. -/
 def companion (Φ : Fin (m + 1) → Matrix ι ι K) :
     Matrix (Fin (m + 1) × ι) (Fin (m + 1) × ι) K :=
   Matrix.of fun r c =>
     if r.1 = 0 then Φ c.1 r.2 c.2
     else if c.1.val + 1 = r.1.val then (1 : Matrix ι ι K) r.2 c.2 else 0
 
-/-- Bloco `i` de um vetor de estado. -/
+/-- Block `i` of a state vector. -/
 def blk (x : Fin (m + 1) × ι → K) (i : Fin (m + 1)) : ι → K := fun a => x (i, a)
 
 variable {Φ : Fin (m + 1) → Matrix ι ι K}
 
-/-- Primeira linha de blocos: `(F x)_0 = Σ_j Φ_{j+1} x_j`. -/
+/-- First block row: `(F x)_0 = Σ_j Φ_{j+1} x_j`. -/
 lemma companion_mulVec_zero (x : Fin (m + 1) × ι → K) (a : ι) :
     (companion Φ *ᵥ x) (0, a) = ∑ j, (Φ j *ᵥ blk x j) a := by
   simp [companion, mulVec, dotProduct, Fintype.sum_prod_type, blk]
 
-/-- Linhas de baixo: `(F x)_{i+1} = x_i` (a defasagem desce uma posição). -/
+/-- Lower block rows: `(F x)_{i+1} = x_i`. -/
 lemma companion_mulVec_succ (x : Fin (m + 1) × ι → K) (i : Fin m) (a : ι) :
     (companion Φ *ᵥ x) (i.succ, a) = x (i.castSucc, a) := by
   simp only [companion, mulVec, dotProduct, of_apply, Fintype.sum_prod_type]
@@ -118,17 +67,16 @@ lemma companion_mulVec_succ (x : Fin (m + 1) × ι → K) (i : Fin m) (a : ι) :
       omega
   · simp
 
-/-! ## (a) VAR(p) → forma companheira -/
+/-! ### From VAR(p) to companion form -/
 
-/-- Estado empilhado `S_k = (V_k, V_{k-1}, ..., V_{k-m})`. -/
+/-- The stacked state `S_k = (V_k, V_{k-1}, ..., V_{k-m})`. -/
 def state (V : ℤ → ι → K) (k : ℤ) : Fin (m + 1) × ι → K := fun r => V (k - r.1.val) r.2
 
-/-- Choque da forma companheira `E_k = (ε_k, 0, ..., 0)`. -/
+/-- The shock `E_k = (ε_k, 0, ..., 0)` of the companion form. -/
 def shock (ε : ℤ → ι → K) (k : ℤ) : Fin (m + 1) × ι → K :=
   fun r => if r.1 = 0 then ε k r.2 else 0
 
-/-- **Forma companheira (linhas 3199 a 3200).** Se no instante `k` vale o VAR
-`V_k = Σ_{i=1}^{p} Φ_i V_{k-i} + ε_k` (eq. `var_generator`), então
+/-- If the VAR recursion `V_k = Σ_{i=1}^{p} Φ_i V_{k-i} + ε_k` holds at time `k`, then
 `S_k = F S_{k-1} + E_k`. -/
 theorem companion_form (V ε : ℤ → ι → K) (k : ℤ)
     (hk : V k = ∑ j : Fin (m + 1), Φ j *ᵥ V (k - 1 - j.val) + ε k) :
@@ -148,18 +96,17 @@ theorem companion_form (V ε : ℤ → ι → K) (k : ℤ)
     push_cast
     ring
 
-/-! ## (b) Autovalores de `F` e raízes de `det(I - Σ Φ_i z^i)` -/
+/-! ### Eigenvalues of `F` and roots of `det(I - Σ Φ_i z^i)` -/
 
-/-- "Polinômio característico padrão" avaliado em `λ`:
-`λ^p I - Σ_{i=1}^p λ^{p-i} Φ_i` (com `p = m + 1`, `i = j + 1`). -/
+/-- The matrix `λ^p I - Σ_{i=1}^p λ^{p-i} Φ_i` (with `p = m + 1`, `i = j + 1`). -/
 def stdPoly (Φ : Fin (m + 1) → Matrix ι ι K) (t : K) : Matrix ι ι K :=
   t ^ (m + 1) • (1 : Matrix ι ι K) - ∑ j : Fin (m + 1), t ^ (m - j.val) • Φ j
 
-/-- Lado esquerdo de `var_stability_det`: `det(I - Σ_{i=1}^p Φ_i z^i)`. -/
+/-- `det(I - Σ_{i=1}^p Φ_i z^i)`. -/
 def revDet (Φ : Fin (m + 1) → Matrix ι ι K) (z : K) : K :=
   det ((1 : Matrix ι ι K) - ∑ j : Fin (m + 1), z ^ (j.val + 1) • Φ j)
 
-/-- Nas linhas de baixo, um autovetor satisfaz `x_i = λ^{m-i} x_m`. -/
+/-- An eigenvector of `F` satisfies `x_i = λ^{m-i} x_m`. -/
 lemma eigvec_blocks {x : Fin (m + 1) × ι → K} {t : K} (hx : companion Φ *ᵥ x = t • x)
     (d : ℕ) (hd : d ≤ m) :
     blk x ⟨m - d, by omega⟩ = t ^ d • blk x (Fin.last m) := by
@@ -168,7 +115,7 @@ lemma eigvec_blocks {x : Fin (m + 1) × ι → K} {t : K} (hx : companion Φ *�
   | succ d ih =>
     have ih' := ih (by omega)
     funext a
-    -- a linha de blocos `m - d` da equação de autovalor
+    -- block row `m - d` of the eigenvalue equation
     have hrow := congrFun hx (Fin.succ ⟨m - d - 1, by omega⟩, a)
     rw [companion_mulVec_succ] at hrow
     have e1 : (Fin.castSucc (⟨m - d - 1, by omega⟩ : Fin m)) = ⟨m - (d + 1), by omega⟩ := by
@@ -181,7 +128,7 @@ lemma eigvec_blocks {x : Fin (m + 1) × ι → K} {t : K} (hx : companion Φ *�
     rw [hrow, h3, pow_succ]
     ring
 
-/-- **Autovalor de `F` ⇔ núcleo não trivial do polinômio padrão.** -/
+/-- `λ` is an eigenvalue of `F` iff `stdPoly Φ λ` has a nontrivial kernel. -/
 theorem eigen_iff (t : K) :
     (∃ x ≠ 0, companion Φ *ᵥ x = t • x) ↔ (∃ w ≠ 0, stdPoly Φ t *ᵥ w = 0) := by
   constructor
@@ -199,7 +146,7 @@ theorem eigen_iff (t : K) :
       have := congrFun (hblk j) a
       simp only [blk, hw0, smul_zero, Pi.zero_apply] at this
       simpa using this
-    · -- primeira linha de blocos
+    · -- first block row
       funext a
       have hrow := congrFun hx (0, a)
       rw [companion_mulVec_zero] at hrow
@@ -234,7 +181,7 @@ theorem eigen_iff (t : K) :
         rw [hi, pow_succ]
         ring
 
-/-- Espectro de uma matriz = autovalores (`F x = λ x` com `x ≠ 0`). -/
+/-- The spectrum of a matrix is its set of eigenvalues. -/
 lemma mem_spectrum_iff_eig {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n K) (t : K) :
     t ∈ spectrum K A ↔ ∃ x ≠ 0, A *ᵥ x = t • x := by
   rw [spectrum.mem_iff, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, not_not,
@@ -243,18 +190,16 @@ lemma mem_spectrum_iff_eig {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n
   rw [Algebra.algebraMap_eq_smul_one, sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero]
   exact eq_comm
 
-/-- **`λ` é autovalor de `F` ⇔ `det(λ^p I - Σ λ^{p-i} Φ_i) = 0`** (linha 3175:
-os autovalores da companheira são as raízes do polinômio característico
-padrão). -/
+/-- `λ` is an eigenvalue of `F` iff `det(λ^p I - Σ λ^{p-i} Φ_i) = 0`. -/
 theorem mem_spectrum_companion_iff (t : K) :
     t ∈ spectrum K (companion Φ) ↔ det (stdPoly Φ t) = 0 := by
   rw [mem_spectrum_iff_eig, eigen_iff, Matrix.exists_mulVec_eq_zero_iff]
 
-/-- `z = 0` nunca é raiz de `var_stability_det`. -/
+/-- `z = 0` is never a root of `det(I - Σ Φ_i z^i)`. -/
 lemma revDet_zero_ne : revDet Φ 0 ≠ 0 := by
   simp [revDet]
 
-/-- Para `z ≠ 0`: `λ^p I - Σ λ^{p-i} Φ_i = λ^p (I - Σ z^i Φ_i)` com `λ = 1/z`. -/
+/-- For `z ≠ 0`, `λ^p I - Σ λ^{p-i} Φ_i = λ^p (I - Σ z^i Φ_i)` with `λ = 1/z`. -/
 lemma stdPoly_inv (z : K) (hz : z ≠ 0) :
     stdPoly Φ z⁻¹ = z⁻¹ ^ (m + 1) • ((1 : Matrix ι ι K) - ∑ j : Fin (m + 1), z ^ (j.val + 1) • Φ j) := by
   rw [stdPoly, smul_sub, Finset.smul_sum]
@@ -269,7 +214,7 @@ lemma stdPoly_inv (z : K) (hz : z ≠ 0) :
     omega
   rw [hj, mul_assoc, ← mul_pow, inv_mul_cancel₀ hz, one_pow, mul_one]
 
-/-- **`z ≠ 0` é raiz de `det(I - Σ Φ_i z^i) = 0` ⇔ `1/z` é autovalor de `F`.** -/
+/-- For `z ≠ 0`, `det(I - Σ Φ_i z^i) = 0` iff `1/z` is an eigenvalue of `F`. -/
 theorem root_iff_inv_mem_spectrum (z : K) (hz : z ≠ 0) :
     revDet Φ z = 0 ↔ z⁻¹ ∈ spectrum K (companion Φ) := by
   rw [mem_spectrum_companion_iff, stdPoly_inv z hz, det_smul, revDet]
@@ -278,9 +223,8 @@ theorem root_iff_inv_mem_spectrum (z : K) (hz : z ≠ 0) :
   · intro h; rw [h, mul_zero]
   · intro h; exact (mul_eq_zero.1 h).resolve_left this
 
-/-- **Equivalência das linhas 3173 a 3177 (matrizes complexas).** Todas as
-raízes de `det(I - Σ Φ_i z^i) = 0` têm `|z| > 1` ⇔ todos os autovalores da
-companheira têm `|λ| < 1`. -/
+/-- For complex coefficients, every root of `det(I - Σ Φ_i z^i) = 0` has `|z| > 1` iff every
+eigenvalue of `F` has `|λ| < 1`. -/
 theorem roots_outside_iff_eigs_inside (Φ : Fin (m + 1) → Matrix ι ι ℂ) :
     (∀ z : ℂ, revDet Φ z = 0 → 1 < ‖z‖) ↔ (∀ t ∈ spectrum ℂ (companion Φ), ‖t‖ < 1) := by
   constructor
@@ -304,8 +248,7 @@ theorem roots_outside_iff_eigs_inside (Φ : Fin (m + 1) → Matrix ι ι ℂ) :
     have hpos : 0 < ‖z‖ := norm_pos_iff.2 hz0
     exact (inv_lt_one₀ hpos).1 h1
 
-/-- Raio espectral `< 1` ⇔ todo autovalor tem módulo `< 1` (o espectro de uma
-matriz é finito, então o supremo é atingido). -/
+/-- The spectral radius of a matrix is `< 1` iff every eigenvalue has modulus `< 1`. -/
 theorem spectralRadius_lt_one_iff {n : Type*} [Fintype n] [DecidableEq n]
     (A : Matrix n n ℂ) :
     spectralRadius ℂ A < 1 ↔ ∀ t ∈ spectrum ℂ A, ‖t‖ < 1 := by
@@ -319,9 +262,9 @@ theorem spectralRadius_lt_one_iff {n : Type*} [Fintype n] [DecidableEq n]
   refine forall₂_congr fun t _ => ?_
   rw [enorm_eq_nnnorm, ENNReal.coe_lt_one_iff, ← NNReal.coe_lt_one, coe_nnnorm]
 
-/-! ## Coeficientes reais: a condição do texto e `ρ(F) < 1` de `VARStable` -/
+/-! ### Real coefficients -/
 
-/-- Ver os coeficientes reais como complexos comuta com montar a companheira. -/
+/-- Mapping real coefficients to `ℂ` commutes with forming the companion matrix. -/
 lemma companion_map (Φ : Fin (m + 1) → Matrix ι ι ℝ) :
     Complex.ofRealHom.mapMatrix (companion Φ) =
       companion (fun j => Complex.ofRealHom.mapMatrix (Φ j)) := by
@@ -329,20 +272,15 @@ lemma companion_map (Φ : Fin (m + 1) → Matrix ι ι ℝ) :
   simp only [RingHom.mapMatrix_apply, map_apply, companion, of_apply]
   split_ifs <;> simp [Matrix.one_apply]
 
-/-- **Equivalência do texto para o VAR real (linhas 3166 a 3177).** Com
-`Φ_i` reais, as raízes complexas de `det(I - Σ Φ_i z^i) = 0` ficam todas
-fora do círculo unitário ⇔ `ρ(F) < 1`, com `ρ` o raio espectral complexo
-`VAR.rho` usado em `VARStable.lean`. -/
+/-- For real `Φ_i`, all complex roots of `det(I - Σ Φ_i z^i) = 0` lie outside the unit circle
+iff `ρ(F) < 1`, where `ρ = VAR.rho` is the complex spectral radius. -/
 theorem roots_outside_iff_rho_lt_one (Φ : Fin (m + 1) → Matrix ι ι ℝ) :
     (∀ z : ℂ, revDet (fun j => Complex.ofRealHom.mapMatrix (Φ j)) z = 0 → 1 < ‖z‖) ↔
       VAR.rho (companion Φ) < 1 := by
   rw [VAR.rho, spectralRadius_lt_one_iff, companion_map, roots_outside_iff_eigs_inside]
 
 open scoped Matrix.Norms.Operator in
-/-- **Consequência usada na prova de `prop:var_stationary_law`** (linhas
-3200 a 3202): sob a condição de raízes do texto, `‖F^k‖ ≤ C r^k` com `r < 1`
-(e daí, por `VARStable.lean`, Neumann, esquecimento do estado inicial, média e
-covariância estacionárias). -/
+/-- Under the root condition, `‖F^k‖ ≤ C r^k` for some `r < 1`. -/
 theorem geomDecay_of_roots_outside (Φ : Fin (m + 1) → Matrix ι ι ℝ)
     (h : ∀ z : ℂ, revDet (fun j => Complex.ofRealHom.mapMatrix (Φ j)) z = 0 → 1 < ‖z‖) :
     VAR.GeomDecay (companion Φ) :=

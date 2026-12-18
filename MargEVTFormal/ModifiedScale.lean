@@ -1,64 +1,60 @@
 /-
-Formalização da Proposição "Threshold-Invariance of the Modified Scale"
-(dissertação, cap. 3, `prop:beta_star`, 03_methodology.tex, linhas 559 a 571),
-junto com o fato que a motiva: a estabilidade de limiar da GPD.
-
-Conteúdo:
-* `gpdSurv ξ β y`: função de sobrevivência da GPD, `P(Y - u > y | Y > u)`,
-  com a convenção `[·]₊` do texto (Equação `dgp` e `pp_gpd_prop`);
-* `beta_star_const`: a proposição propriamente dita (`β*(u) = σ - ξμ`);
-* `gpdSurv_threshold_stable`: se o excesso sobre `u` é GPD(β, ξ), o excesso
-  sobre `v = u + d ≥ u` é GPD(β + ξ d, ξ);
-* `gpdScale_threshold_stable`: com `β(u) = σ + ξ(u - μ)`, a nova escala
-  `β(u) + ξ(v - u)` é exatamente `β(v)`, de modo que o modelo é coerente
-  entre limiares.
-
-A afirmação de que o processo pontual induz escala `σ + ξ(u - μ)` em `u`
-está em `PPEquivalence.lean` (proposição PP–GPD), que importa este arquivo.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import Mathlib
+
+/-!
+# Threshold invariance of the modified scale
+
+With the GPD scale β(u) = σ + ξ(u − μ) induced at threshold u by the point process
+parameters (μ, σ, ξ), the modified scale β*(u) = β(u) − ξu equals σ − ξμ and so does not
+depend on u (`beta_star_const`; a proposition in the dissertation, Chapter 3). We also
+prove threshold stability of the GPD: if the excess over u is GPD(β, ξ), the excess over
+u + d is GPD(β + ξd, ξ) (`gpdSurv_threshold_stable`), and in terms of the point process
+parameters the new scale is β(v) (`gpdScale_threshold_stable`).
+
+That the point process induces the scale σ + ξ(u − μ) at u is proved in
+`PPEquivalence`, which imports this file.
+-/
 
 open Real
 
 namespace MargEVT
 
-/-- Sobrevivência da GPD com forma `ξ` e escala `β`:
-`[1 + ξ y / β]₊^(-1/ξ)` se `ξ ≠ 0`, e `exp(-y/β)` se `ξ = 0`.
+/-- Survival function of the GPD with shape `ξ` and scale `β`:
+`[1 + ξ y / β]₊^(-1/ξ)` if `ξ ≠ 0`, and `exp(-y/β)` if `ξ = 0`.
 
-Observação sobre a convenção: no Lean, `0 ^ r = 0` para `r ≠ 0`. Para `ξ < 0`
-isso coincide com a convenção do texto (sobrevivência nula acima do ponto
-final `-β/ξ`). Para `ξ > 0` o colchete só se anula para `y < 0`, região que
-não é usada (todos os enunciados abaixo pedem `y ≥ 0`). -/
+In Lean `0 ^ r = 0` for `r ≠ 0`. For `ξ < 0` this gives survival zero above the endpoint
+`-β/ξ`. For `ξ > 0` the bracket vanishes only for `y < 0`, which is not used below. -/
 noncomputable def gpdSurv (ξ β y : ℝ) : ℝ :=
   if ξ = 0 then exp (-(y / β)) else (max (1 + ξ * y / β) 0) ^ (-1 / ξ)
 
-/-- Escala da GPD no limiar `u` induzida pelos parâmetros `(μ, σ, ξ)` do
-processo pontual estacionário (Equação `beta_u`). -/
+/-- GPD scale at threshold `u` induced by the parameters `(μ, σ, ξ)` of the stationary
+point process. -/
 def gpdScale (μ σ ξ u : ℝ) : ℝ := σ + ξ * (u - μ)
 
-/-- Escala modificada `β*(u) = β(u) - ξ u`. -/
+/-- Modified scale `β*(u) = β(u) - ξ u`. -/
 def modScale (μ σ ξ u : ℝ) : ℝ := gpdScale μ σ ξ u - ξ * u
 
-/-- **Proposição `prop:beta_star`.** A escala modificada não depende do limiar:
-`β*(u) = σ - ξ μ` para todo `u`. (Não precisa de hipótese alguma; a positividade
-de `β(u)` só é necessária para que `β(u)` seja de fato uma escala de GPD.) -/
+/-- The modified scale does not depend on the threshold: `β*(u) = σ - ξ μ`. -/
 theorem beta_star_const (μ σ ξ u : ℝ) : modScale μ σ ξ u = σ - ξ * μ := by
   unfold modScale gpdScale
   ring
 
-/-- Forma equivalente: `β*(u) = β*(v)` para quaisquer dois limiares. -/
+/-- `β*(u) = β*(v)` for any two thresholds. -/
 theorem beta_star_indep (μ σ ξ u v : ℝ) : modScale μ σ ξ u = modScale μ σ ξ v := by
   rw [beta_star_const, beta_star_const]
 
-/-- Consistência entre limiares: `β(v) = β(u) + ξ (v - u)`. -/
+/-- `β(v) = β(u) + ξ (v - u)`. -/
 theorem gpdScale_shift (μ σ ξ u v : ℝ) :
     gpdScale μ σ ξ v = gpdScale μ σ ξ u + ξ * (v - u) := by
   unfold gpdScale
   ring
 
-/-- Identidade algébrica por trás da estabilidade (válida para qualquer `d`
-real com `1 + ξ d/β > 0` e qualquer `y`); é a forma usada na proposição
-PP–GPD, em que `d = u - μ` pode ser negativo. -/
+/-- The identity behind threshold stability, for any real `d` with `1 + ξ d/β > 0` and
+any `y`. This form is used in `PPEquivalence`, where `d = u - μ` may be negative. -/
 theorem gpdSurv_ratio {ξ β d y : ℝ} (hβ : 0 < β) (hsupp : 0 < 1 + ξ * d / β) :
     gpdSurv ξ β (d + y) / gpdSurv ξ β d = gpdSurv ξ (β + ξ * d) y := by
   unfold gpdSurv
@@ -73,7 +69,7 @@ theorem gpdSurv_ratio {ξ β d y : ℝ} (hβ : 0 < β) (hsupp : 0 < 1 + ξ * d /
     have hβ' : 0 < β + ξ * d := by
       rw [hβa]; exact mul_pos hβ hsupp
     have hβ'0 : β + ξ * d ≠ 0 := hβ'.ne'
-    -- fatoração: 1 + ξ(d+y)/β = (1 + ξ d/β) * (1 + ξ y / (β + ξ d))
+    -- factor 1 + ξ(d+y)/β = (1 + ξ d/β) * (1 + ξ y / (β + ξ d))
     have hfac : 1 + ξ * (d + y) / β = (1 + ξ * d / β) * (1 + ξ * y / (β + ξ * d)) := by
       field_simp <;> ring
     have hmax : max (1 + ξ * (d + y) / β) 0
@@ -86,23 +82,16 @@ theorem gpdSurv_ratio {ξ β d y : ℝ} (hβ : 0 < β) (hsupp : 0 < 1 + ξ * d /
     have hpos : (1 + ξ * d / β) ^ (-1 / ξ) ≠ 0 := (Real.rpow_pos_of_pos hsupp _).ne'
     rw [mul_div_cancel_left₀ _ hpos]
 
-/-- **Estabilidade de limiar da GPD.** Seja o excesso `X = Y - u` com
-sobrevivência `gpdSurv ξ β`, `β > 0`. Para `d ≥ 0` com `1 + ξ d / β > 0`
-(isto é, `v = u + d` ainda está no suporte; automático se `ξ ≥ 0`), e para
-todo `y ≥ 0`,
-`P(X > d + y | X > d) = gpdSurv ξ β (d + y) / gpdSurv ξ β d = gpdSurv ξ (β + ξ d) y`.
-Ou seja, o excesso sobre `v` é GPD com a mesma forma e escala `β + ξ d`.
-Vale também para `ξ = 0` (caso exponencial, falta de memória). As hipóteses
-`d ≥ 0` e `y ≥ 0` dão o sentido probabilístico; a identidade em si vale sem
-elas (`gpdSurv_ratio`). -/
+/-- Threshold stability of the GPD: for `β > 0`, `d ≥ 0` with `1 + ξ d / β > 0` and
+`y ≥ 0`, `gpdSurv ξ β (d + y) / gpdSurv ξ β d = gpdSurv ξ (β + ξ d) y`. The hypotheses on
+`d` and `y` are not needed for the identity itself (`gpdSurv_ratio`). -/
 theorem gpdSurv_threshold_stable {ξ β d y : ℝ} (hβ : 0 < β) (_hd : 0 ≤ d)
     (hsupp : 0 < 1 + ξ * d / β) (_hy : 0 ≤ y) :
     gpdSurv ξ β (d + y) / gpdSurv ξ β d = gpdSurv ξ (β + ξ * d) y :=
   gpdSurv_ratio hβ hsupp
 
-/-- Versão com os parâmetros do processo pontual: se o excesso sobre `u` é
-GPD(β(u), ξ) com `β(u) = σ + ξ(u - μ) > 0`, então, para `v ≥ u` no suporte
-(`β(v) > 0`) e `y ≥ 0`, o excesso sobre `v` é GPD(β(v), ξ). -/
+/-- Threshold stability in terms of the point process parameters: if `β(u) > 0`,
+`v ≥ u` and `β(v) > 0`, the excess over `v` is GPD(β(v), ξ). -/
 theorem gpdScale_threshold_stable {μ σ ξ u v y : ℝ}
     (hβu : 0 < gpdScale μ σ ξ u) (huv : u ≤ v) (hβv : 0 < gpdScale μ σ ξ v)
     (hy : 0 ≤ y) :

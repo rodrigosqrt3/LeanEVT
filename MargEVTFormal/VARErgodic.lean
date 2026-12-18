@@ -1,28 +1,27 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import MargEVTFormal.ShiftErgodic
 import MargEVTFormal.VARMAInfinity
 
 /-!
-# A solução estacionária do VAR é ergódica
+# Ergodicity of the stationary solution of the VAR
 
-Fecha a lacuna "ergodicidade" de `VARMAInfinity.lean` (dissertação, cap. 3,
-`prop:var_stationary_law`, linhas 3189 e 3205 a 3208: "The solution is a shift-equivariant
-measurable function of the two-sided i.i.d. innovation sequence. Since an i.i.d. shift is
-ergodic, its measurable factor is also ergodic").
+On the canonical innovation space `Ω = ℤ → ℝⁿ` with the i.i.d. law `iidLaw ν`, the MA(∞)
+path `Φ(ω)_t = Σ_ℓ F^ℓ ω_{t−ℓ}` (`maMap F`) is measurable and commutes with the shift
+(`maMap_shift`). Hence the law of the path is shift-invariant and ergodic (`var_ergodic`),
+and invariant path events have probability 0 or 1 (`invariant_event_zero_one`). This is
+the ergodicity left open in `VARMAInfinity` (the dissertation, Chapter 3: "Since an i.i.d.
+shift is ergodic, its measurable factor is also ergodic").
 
-No espaço canônico das inovações `Ω = ℤ → ℝⁿ` com a lei i.i.d. `P = ⊗ ν` (`iidLaw ν`), a
-trajetória MA(∞) `V = Φ(ω)`, `V_t = Σ_ℓ F^ℓ ω_{t−ℓ}` (`maMap F`), é uma função mensurável
-(`measurable_maMap`) que comuta com o deslocamento: `Φ(Tω) = T Φ(ω)` (`maMap_shift`). Logo a lei
-da trajetória, `Q = Φ_* P`, é invariante pelo deslocamento (estacionariedade estrita) e
-ergódica (`var_ergodic`): todo evento de trajetória invariante tem probabilidade 0 ou 1
-(`invariant_event_zero_one`).
+`var_stationary_solution` combines these: for `F` with geometric decay and `E‖ε_0‖ < ∞`,
+the canonical innovations are i.i.d. with law `ν`, the path solves `V_t = ε_t + F V_{t−1}`
+almost surely, and its law is stationary and ergodic.
 
-`var_stationary_solution` junta os fatos: com `ρ(F) < 1` (decaimento geométrico) e
-`E‖ε_0‖ < ∞`, as inovações canônicas são i.i.d. de lei `ν`, `V` resolve
-`V_t = ε_t + F V_{t−1}` quase certamente (`VARMAInfinity.ma_solves_var`) e a lei de `V` é
-estacionária e ergódica.
-
-A gaussianidade e a unicidade entre soluções estacionárias continuam fora (cabeçalho de
-`VARMAInfinity.lean`).
+Uniqueness among stationary solutions is proved in `VARUnique`. Gaussianity is not
+formalized.
 -/
 
 open MeasureTheory ProbabilityTheory Function
@@ -35,10 +34,10 @@ open ShiftErgodic VARMAInfinity
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- Coordenadas canônicas `ε_t(ω) = ω_t`. -/
+/-- Canonical coordinates `ε_t(ω) = ω_t`. -/
 def coord (t : ℤ) (ω : ℤ → (n → ℝ)) : n → ℝ := ω t
 
-/-- A trajetória MA(∞) como função da sequência de inovações: `Φ(ω)_t = Σ_ℓ F^ℓ ω_{t−ℓ}`. -/
+/-- The MA(∞) path as a function of the innovations: `Φ(ω)_t = Σ_ℓ F^ℓ ω_{t−ℓ}`. -/
 noncomputable def maMap (F : Matrix n n ℝ) (ω : ℤ → (n → ℝ)) : ℤ → (n → ℝ) :=
   fun t => maSum F coord t ω
 
@@ -49,20 +48,20 @@ lemma measurable_maMap (F : Matrix n n ℝ) : Measurable (maMap F) := by
     (Continuous.matrix_mulVec continuous_const continuous_id).measurable.comp
       (measurable_pi_apply _)
 
-/-- **Equivariância**: `Φ(Tω) = T Φ(ω)`. -/
+/-- `Φ(Tω) = T Φ(ω)`. -/
 lemma maMap_shift (F : Matrix n n ℝ) : Semiconj (maMap F) shift shift := by
   intro ω
   funext t
   change ∑' ℓ : ℕ, F ^ ℓ *ᵥ ω (t - ℓ + 1) = ∑' ℓ : ℕ, F ^ ℓ *ᵥ ω (t + 1 - ℓ)
   exact tsum_congr fun ℓ => by rw [show t - (ℓ : ℤ) + 1 = t + 1 - ℓ by ring]
 
-/-- **A lei da trajetória MA(∞) é estacionária e ergódica** para o deslocamento. -/
+/-- The law of the MA(∞) path is ergodic for the shift. -/
 theorem var_ergodic (F : Matrix n n ℝ) (ν : Measure (n → ℝ)) [IsProbabilityMeasure ν] :
     Ergodic shift ((iidLaw ν).map (maMap F)) :=
   ((measurable_maMap F).measurePreserving _).ergodic_of_ergodic_semiconj (shift_ergodic ν)
     measurable_shift (maMap_shift F)
 
-/-- **Lei 0–1 para eventos invariantes da trajetória.** -/
+/-- Zero-one law for shift-invariant path events. -/
 theorem invariant_event_zero_one (F : Matrix n n ℝ) (ν : Measure (n → ℝ))
     [IsProbabilityMeasure ν] {A : Set (ℤ → (n → ℝ))} (hA : MeasurableSet A)
     (hinv : shift ⁻¹' A = A) :
@@ -73,8 +72,8 @@ theorem invariant_event_zero_one (F : Matrix n n ℝ) (ν : Measure (n → ℝ))
     ((measurable_maMap F) hA).nullMeasurableSet
     (Filter.Eventually.of_forall fun x => by rw [hinv'])
 
-/-- **A solução estacionária do VAR**: inovações i.i.d. de lei `ν`, recursão VAR quase certa e
-lei da trajetória estacionária e ergódica. -/
+/-- The stationary solution of the VAR: i.i.d. innovations with law `ν`, the VAR recursion
+almost surely, and an ergodic path law. -/
 theorem var_stationary_solution {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
     (ν : Measure (n → ℝ)) [IsProbabilityMeasure ν] (hint : Integrable id ν) :
     iIndepFun coord (iidLaw ν) ∧ (∀ t, (iidLaw ν).map (coord t) = ν) ∧

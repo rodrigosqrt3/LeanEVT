@@ -1,28 +1,24 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import MargEVTFormal.PBdHCore
 import MargEVTFormal.FTGQuantile
 
 /-!
-# Pickands–Balkema–de Haan, recíproca: excessos GPD ⇒ domínio de atração
+# Converse of Pickands–Balkema–de Haan
 
-**Teorema** (`domain_of_attraction_of_excess`). Seja F uma função de distribuição que se
-aproxima de 1 sem atingi-lo por salto (para todo ε > 0 há u com 1 − ε < F(u) < 1). Se existe
-uma escala s(u) > 0 tal que
+Let `F` be a distribution function that approaches 1 without a final jump (for every `ε > 0`
+there is `u` with `1 − ε < F(u) < 1`). If for some scale `s(u) > 0`
 
   (1 − F(u + s(u)·x)) / (1 − F(u)) → tail ξ x = (1 + ξ x)^{−1/ξ}
 
-para todo x com 1 + ξ x > 0, quando F(u) ↑ 1 (filtro `comap F (𝓝[<] 1)`), então F está no
-domínio de atração da GEV padrão: com b_n = F⁻(1 − 1/(n+2)) e a_n = s(b_n),
-
-  F(a_n x + b_n)^n → exp(−tail ξ x).
-
-Com `excess_tendsto` (`PBdHCore`), isto fecha a equivalência de Pickands–Balkema–de Haan.
-
-Prova:
-1. `pow_of_n_tail`: n(1 − p_n) → τ implica p_n^n → e^{−τ} (recíproca de `n_tail`).
-2. Os b_n são quantis; F(b_n) < 1 pela hipótese de não haver salto final.
-3. (n+2)(1 − F(b_n)) → 1: a cota ≤ 1 vem do quantil; a cota inferior usa a razão num x < 0
-   (abaixo de b_n, 1 − F > 1/(n+2)) e tail x → 1 quando x → 0.
-4. n(1 − F(a_n x + b_n)) = n/(n+2) · (n+2)(1 − F(b_n)) · razão → tail ξ x, e a etapa 1 conclui.
+for every `x` with `1 + ξ x > 0` as `F(u) ↑ 1`, then `F` is in the domain of attraction of the
+standard GEV: with `b_n = F⁻(1 − 1/(n+2))` and `a_n = s(b_n)`, `F(a_n x + b_n)^n → exp(−tail ξ x)`
+(`domain_of_attraction_of_excess`). Together with `excess_tendsto` in `PBdHCore` this gives both
+directions of the Pickands–Balkema–de Haan theorem. The proof shows `(n+2)(1 − F(b_n)) → 1` and
+then uses `pow_of_n_tail`, the converse of `n_tail`.
 -/
 
 open Filter Topology Set Real
@@ -31,11 +27,11 @@ namespace MargEVTFormal.PBdH
 
 open MargEVTFormal.FTG
 
-/-- Recíproca de `n_tail`: n(1 − p_n) → τ implica p_n^n → e^{−τ}. -/
+/-- Converse of `n_tail`: `n(1 − p_n) → τ` implies `p_n^n → e^{−τ}`. -/
 theorem pow_of_n_tail {p : ℕ → ℝ} {τ : ℝ}
     (h : Tendsto (fun n : ℕ => (n : ℝ) * (1 - p n)) atTop (𝓝 τ)) :
     Tendsto (fun n => p n ^ n) atTop (𝓝 (exp (-τ))) := by
-  -- 1 − p_n → 0, logo p_n → 1
+  -- 1 − p_n → 0, hence p_n → 1
   have h1 : Tendsto (fun n : ℕ => 1 - p n) atTop (𝓝 0) := by
     have h' := h.mul (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))
     rw [mul_zero] at h'
@@ -48,7 +44,7 @@ theorem pow_of_n_tail {p : ℕ → ℝ} {τ : ℝ}
     simp only [sub_zero, sub_sub_cancel] at this
     exact this
   have hpos : ∀ᶠ n in atTop, 0 < p n := hp1.eventually (lt_mem_nhds one_pos)
-  -- n log p_n → −τ, por sanduíche
+  -- n log p_n → −τ, by squeezing
   have hup : Tendsto (fun n : ℕ => -((n : ℝ) * (1 - p n))) atTop (𝓝 (-τ)) := h.neg
   have hlow : Tendsto (fun n : ℕ => -((n : ℝ) * (1 - p n)) * (p n)⁻¹) atTop (𝓝 (-τ)) := by
     have := h.neg.mul (hp1.inv₀ one_ne_zero)
@@ -73,7 +69,7 @@ theorem pow_of_n_tail {p : ℕ → ℝ} {τ : ℝ}
   simp only [Function.comp_def]
   rw [← log_pow, exp_log (pow_pos hn n)]
 
-/-- **Pickands–Balkema–de Haan, recíproca** (excessos GPD ⇒ domínio de atração). -/
+/-- GPD limits for the excesses imply that `F` is in the GEV domain of attraction. -/
 theorem domain_of_attraction_of_excess {F : ℝ → ℝ} (hF : IsCDF F) {ξ : ℝ} {s : ℝ → ℝ}
     (hs : ∀ u, 0 < s u)
     (hne : ∀ ε > 0, ∃ u, 1 - ε < F u ∧ F u < 1)
@@ -97,7 +93,7 @@ theorem domain_of_attraction_of_excess {F : ℝ → ℝ} (hF : IsCDF F) {ξ : �
       by_contra hc; push Not at hc; have := hF.mono hc; linarith
     have := (lt_qinv_iff hF (hp0 n) (hp1 n) u).1 hub
     linarith
-  -- δ_n → 0 e F(b_n) → 1 por baixo
+  -- δ_n → 0 and F(b_n) → 1 from below
   have hδ0 : Tendsto δ atTop (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       tendsto_one_div_add_atTop_nhds_zero_nat (fun n => (hδpos n).le) fun n => ?_
@@ -127,7 +123,7 @@ theorem domain_of_attraction_of_excess {F : ℝ → ℝ} (hF : IsCDF F) {ξ : �
       lt_of_le_of_lt (hc_le n) he⟩
     rcases le_or_gt e 0 with he0 | he0
     · exact Eventually.of_forall fun n => lt_of_le_of_lt he0 (hc_pos n)
-    -- um x < 0 do suporte com tail ξ x < 1/e
+    -- some x < 0 in the support with tail ξ x < 1/e
     have hlt : tail ξ 0 < 1 / e := by rw [tail_zero, lt_div_iff₀ he0, one_mul]; exact he
     have hsupp : ∀ᶠ w in 𝓝 (0 : ℝ), 0 < 1 + ξ * w :=
       (isOpen_lt continuous_const (by fun_prop)).mem_nhds (by simp)
@@ -136,7 +132,7 @@ theorem domain_of_attraction_of_excess {F : ℝ → ℝ} (hF : IsCDF F) {ξ : �
         (nhdsWithin_le_nhds (hsupp.and
           ((tail_continuousAt (by simp)).eventually (gt_mem_nhds hlt))))).exists
     filter_upwards [(hR x hxs).eventually (gt_mem_nhds hxt)] with n hn
-    -- abaixo de b_n, 1 − F > δ_n
+    -- below b_n, 1 − F > δ_n
     have hv : b n + s (b n) * x < b n := by nlinarith [hs (b n), (show x < 0 from hx0)]
     have hFv : F (b n + s (b n) * x) < 1 - δ n := (lt_qinv_iff hF (hp0 n) (hp1 n) _).1 hv
     have hden : 0 < 1 - F (b n) := sub_pos.2 (hFb1 n)

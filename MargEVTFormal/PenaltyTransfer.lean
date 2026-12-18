@@ -1,28 +1,24 @@
 /-
-Formalização da Proposição "Curvature-mediated transfer of penalization"
-(dissertação, cap. 3, `prop:penalty_transfer`, 03_methodology.tex,
-linhas 1294 a 1360).
-
-Notação: `S θ = ∇ℓ(θ)` é o escore (gradiente da log-verossimilhança) e
-`H θ = ∇²ℓ(θ)` sua derivada (Hessiana). `θt = θ̃` é o ponto estacionário sem
-penalidade e `θh = θ̂_η` o ponto estacionário penalizado, com
-`∇ℓ(θ̂_η) = ∇P(θ̂_η) = gP`. A matriz média é
-`Ī = -∫₀¹ ∇²ℓ(θ̃ + s (θ̂_η - θ̃)) ds` (Equação `average_information_penalty`).
-
-* `penalty_transfer`: `θ̂_η - θ̃ = -Ī⁻¹ ∇P(θ̂_η)` (Equação
-  `penalty_transfer_identity`), num espaço de Banach qualquer;
-* `penalty_transfer_block`: em coordenadas (`ℝ^d`), se `∇P` se anula fora
-  do conjunto `Pset` dos coeficientes penalizados, então cada coordenada
-  (em particular as não penalizadas) satisfaz
-  `(θ̂_η - θ̃)_i = -∑_{j ∈ Pset} (Ī⁻¹)_{ij} (∇P)_j`
-  (Equação `unpenalized_transfer_block`).
-
-A hipótese "ℓ é duas vezes continuamente diferenciável no segmento" entra
-como: `S` tem derivada `H` em cada ponto do segmento e `s ↦ H(θ̃ + sΔ)` é
-contínua em `[0, 1]`. A hipótese de que o segmento fica no interior do
-suporte só serve para que isso faça sentido e não aparece separadamente.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import Mathlib
+
+/-!
+# Curvature-mediated transfer of penalization
+
+Let S = ∇ℓ be the score, H = ∇²ℓ its derivative, θ̃ the unpenalized stationary point and
+θ̂ the penalized one, with S(θ̂) = ∇P(θ̂). With the average information
+Ī = −∫₀¹ H(θ̃ + s(θ̂ − θ̃)) ds, we prove θ̂ − θ̃ = −Ī⁻¹ ∇P(θ̂) in a Banach space
+(`penalty_transfer`), and in ℝ^d, if ∇P vanishes outside the set `Pset` of penalized
+coordinates, (θ̂ − θ̃)_i = −Σ_{j ∈ Pset} (Ī⁻¹)_{ij} (∇P)_j for every i, including the
+unpenalized ones (`penalty_transfer_block`). This is a proposition in the dissertation,
+Chapter 3.
+
+Twice continuous differentiability of ℓ on the segment is stated as: S has derivative H at
+each point of the segment and s ↦ H(θ̃ + sΔ) is continuous on [0, 1].
+-/
 
 open Set MeasureTheory
 
@@ -37,7 +33,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 noncomputable def avgInfo (H : E → E →L[ℝ] F) (θt θh : E) : E →L[ℝ] F :=
   -∫ s in (0 : ℝ)..1, H (θt + s • (θh - θt))
 
-/-- Identidade integral do escore ao longo do segmento:
+/-- Integral identity for the score along the segment:
 `S(θ̂) - S(θ̃) = -Ī (θ̂ - θ̃)`. -/
 theorem score_increment {S : E → F} {H : E → E →L[ℝ] F} {θt θh : E}
     (hderiv : ∀ s ∈ Icc (0 : ℝ) 1,
@@ -65,10 +61,8 @@ theorem score_increment {S : E → F} {H : E → E →L[ℝ] F} {θt θh : E}
   rw [ContinuousLinearMap.neg_apply, neg_neg, ContinuousLinearMap.intervalIntegral_apply hint]
   exact hftc.symm
 
-/-- **Proposição `prop:penalty_transfer`, Equação `penalty_transfer_identity`.**
-Se `S(θ̃) = 0`, `S(θ̂) = gP` (= `∇P(θ̂)`), `S` é diferenciável com derivada
-`H` contínua ao longo do segmento e `Ī` é invertível, então
-`θ̂ - θ̃ = -Ī⁻¹ gP`. -/
+/-- If `S(θ̃) = 0`, `S(θ̂) = gP`, `S` has derivative `H` along the segment with `H`
+continuous there, and `Ī` is invertible, then `θ̂ - θ̃ = -Ī⁻¹ gP`. -/
 theorem penalty_transfer {S : E → F} {H : E → E →L[ℝ] F} {θt θh : E} {gP : F}
     (hderiv : ∀ s ∈ Icc (0 : ℝ) 1,
       HasFDerivAt S (H (θt + s • (θh - θt))) (θt + s • (θh - θt)))
@@ -90,11 +84,8 @@ section Block
 
 variable {d : ℕ}
 
-/-- **Equação `unpenalized_transfer_block`.** Em `ℝ^d`, com `Ī⁻¹` lido como
-matriz `M i j = (Ī⁻¹ e_j)_i`, se `gP j = 0` para `j ∉ Pset` (o gradiente da
-penalidade é nulo nas coordenadas não penalizadas), então para toda
-coordenada `i` (em particular `i ∈ 𝒰`)
-`(θ̂ - θ̃)_i = -∑_{j ∈ Pset} M i j gP j`. -/
+/-- In `ℝ^d`, with `M i j = (Ī⁻¹ e_j)_i`, if `gP j = 0` for `j ∉ Pset`, then
+`(θ̂ - θ̃)_i = -∑_{j ∈ Pset} M i j gP j` for every coordinate `i`. -/
 theorem penalty_transfer_block {S : (Fin d → ℝ) → (Fin d → ℝ)}
     {H : (Fin d → ℝ) → (Fin d → ℝ) →L[ℝ] (Fin d → ℝ)} {θt θh gP : Fin d → ℝ}
     (hderiv : ∀ s ∈ Icc (0 : ℝ) 1,
@@ -108,7 +99,7 @@ theorem penalty_transfer_block {S : (Fin d → ℝ) → (Fin d → ℝ)}
   simp only [Pi.sub_apply, Pi.neg_apply] at h
   rw [h]
   congr 1
-  -- gP = ∑_j gP j • e_j, e a soma se restringe a Pset
+  -- gP = ∑_j gP j • e_j, and the sum restricts to Pset
   have hg : gP = ∑ j ∈ Pset, gP j • (Pi.single j 1 : Fin d → ℝ) := by
     ext k
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]

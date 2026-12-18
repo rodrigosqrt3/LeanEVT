@@ -1,32 +1,28 @@
 /-
-Formalização da Observação "Direction of the difference between conditional
-and marginal levels" (dissertação, cap. 3, `rmk:gap_direction`,
-03_methodology.tex, linhas 2946 a 2975).
-
-A observação tem uma parte exata e uma parte aproximada. Formalizamos:
-* `jensen_A`: se `x ↦ A(z | x)` é convexa (e contínua) num convexo fechado
-  que contém quase certamente o estado `X` das covariáveis, então
-  `E[A(z | X)] ≥ A(z | x̄)` com `x̄ = E[X]` (passo de Jensen do texto);
-* `genQuantile_antitone`: se `G₁ ≤ G₂` ponto a ponto, o quantil generalizado
-  de `G₁` é maior ou igual ao de `G₂`;
-* `approx_level_ge`: na aproximação de período de retorno grande, em que
-  `1 - G_Π(z) ≈ E[A(z | X)]` e `1 - G(z | x̄) ≈ A(z | x̄)`, o nível definido por
-  `1 - E[A] ` é maior ou igual ao definido por `1 - A(· | x̄)`. Isto é a
-  afirmação `z_T^Π ≥ z_T(x̄)` do texto, enunciada para os níveis
-  aproximados (a aproximação em si não é um enunciado exato e não é
-  formalizada);
-* `exp_jensen`: `G_Π(z) = E[exp(-A)] ≥ exp(-E[A])`, o efeito em sentido
-  contrário citado para `T` pequeno;
-* `omega_convex_location`: a convexidade de `ω_z` num parâmetro de
-  locação quando `ξ > -1` (1ª afirmação do texto), inclusive com a extensão
-  no ponto final (`ω = 0` acima de `y₊`) quando `-1 < ξ < 0`.
-
-A convexidade conjunta em `(μ, log σ)` (condição `z > μ + σ`), que o texto obtém
-pela Hessiana, está provada em `JensenGapJoint.lean` (`omega_jointly_convex`); aqui
-ela entra como a hipótese de convexidade de `A` nas covariáveis. A passagem da média para a mediana
-(covariáveis simétricas) também não é formalizada.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import MargEVTFormal.ReturnLevel
+
+/-!
+# Conditional versus marginal return levels
+
+Jensen-type comparisons between the marginal return level `z_T^Π` and the conditional level
+`z_T(x̄)` at the mean covariate `x̄ = E[X]` (the dissertation, Chapter 3, remark on the direction
+of the difference between conditional and marginal levels). If `x ↦ A(z | x)` is convex, then
+`A(z | x̄) ≤ E[A(z | X)]` (`jensen_A`), and the levels defined from the large-`T` approximations
+`1 - G ≈ A` satisfy `z_T(x̄) ≤ z_T^Π` (`approx_level_ge`). For small `T`,
+`G_Π(z) = E[exp(-A)] ≥ exp(-E[A])` (`exp_jensen`). We also prove that the integrated tail `ω_z`
+is convex in a location parameter when `ξ > -1` (`omega_convex_location`). Joint convexity in
+`(μ, log σ)` is in `JensenGapJoint` (`omega_jointly_convex`); here it enters as the convexity
+hypothesis on `A`.
+
+## Not formalized
+
+The large-`T` approximation itself, and the passage from the mean to the median for symmetric
+covariates.
+-/
 
 open MeasureTheory Set Real Filter
 
@@ -37,24 +33,21 @@ section Jensen
 variable {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- **Passo de Jensen.** `A x = A(z | x)` para um `z` fixo; `X` é o estado das
-covariáveis (com lei `Π`), `s` um convexo fechado que contém `X` quase
-certamente e no qual `A` é convexa e contínua. Então
-`A(z | E[X]) ≤ E[A(z | X)]`. -/
+/-- Jensen step. Here `A x = A(z | x)` for fixed `z`, `X` is the covariate state (with law
+`Π`), and `s` is a closed convex set containing `X` almost surely on which `A` is convex and
+continuous. Then `A(z | E[X]) ≤ E[A(z | X)]`. -/
 theorem jensen_A {A : E → ℝ} {s : Set E} {X : Ω → E}
     (hconv : ConvexOn ℝ s A) (hcont : ContinuousOn A s) (hclosed : IsClosed s)
     (hXs : ∀ᵐ ω ∂P, X ω ∈ s) (hXi : Integrable X P) (hAi : Integrable (A ∘ X) P) :
     A (∫ ω, X ω ∂P) ≤ ∫ ω, A (X ω) ∂P :=
   hconv.map_integral_le hcont hclosed hXs hXi hAi
 
-/-- **Sentido contrário para `T` pequeno.** Com `A ≥ 0`,
-`E[exp(-A)] ≥ exp(-E[A])` (convexidade de `a ↦ exp(-a)`); isto é,
-`G_Π(z) ≥ exp(-E[A(z | X)])`. -/
+/-- For `A ≥ 0`, `E[exp(-A)] ≥ exp(-E[A])`, i.e. `G_Π(z) ≥ exp(-E[A(z | X)])`. -/
 theorem exp_jensen {Y : Ω → ℝ} (hY : Integrable Y P) (hYm : AEStronglyMeasurable Y P)
     (hY0 : ∀ᵐ ω ∂P, 0 ≤ Y ω) :
     exp (-∫ ω, Y ω ∂P) ≤ ∫ ω, exp (-Y ω) ∂P := by
   set m := ∫ ω, Y ω ∂P with hm
-  -- reta tangente: exp(-y) ≥ exp(-m) (1 + m) - exp(-m) y
+  -- tangent line: exp(-y) ≥ exp(-m) (1 + m) - exp(-m) y
   have htan : ∀ y : ℝ, exp (-m) * (1 + m) - exp (-m) * y ≤ exp (-y) := by
     intro y
     have h1 := Real.add_one_le_exp (-(y - m))
@@ -84,8 +77,8 @@ end Jensen
 
 section Levels
 
-/-- O quantil generalizado é antítono na função: se `G₁ ≤ G₂` em `[u, ∞)` e o
-conjunto de `G₁` é não vazio, então `genQuantile G₂ u p ≤ genQuantile G₁ u p`. -/
+/-- The generalized quantile is antitone in the function: if `G₁ ≤ G₂` on `[u, ∞)` and the
+set for `G₁` is nonempty, then `genQuantile G₂ u p ≤ genQuantile G₁ u p`. -/
 theorem genQuantile_antitone {G₁ G₂ : ℝ → ℝ} {u p : ℝ}
     (hle : ∀ z, u ≤ z → G₁ z ≤ G₂ z) (hne : {z | u ≤ z ∧ p ≤ G₁ z}.Nonempty) :
     genQuantile G₂ u p ≤ genQuantile G₁ u p := by
@@ -94,12 +87,9 @@ theorem genQuantile_antitone {G₁ G₂ : ℝ → ℝ} {u p : ℝ}
   intro z hz
   exact ⟨hz.1, hz.2.trans (hle z hz.1)⟩
 
-/-- **Direção da diferença (aproximação de `T` grande).** Seja `Abar z = E[A(z | X)]`
-e `A0 z = A(z | x̄)`, com `A0 z ≤ Abar z` para `z ≥ u` (o que `jensen_A`
-garante sob convexidade). Definindo os níveis aproximados pelos quantis
-generalizados de `1 - Abar` e `1 - A0` (isto é, `1 - G ≈ A`), tem-se
-`z_T(x̄) ≤ z_T^Π`. A hipótese `hne` (existe `z ≥ u` com `1 - Abar z ≥ p`) só
-garante que o nível marginal aproximado é finito. -/
+/-- Let `Abar z = E[A(z | X)]` and `A0 z = A(z | x̄)` with `A0 z ≤ Abar z` for `z ≥ u` (as
+given by `jensen_A`). If the levels are the generalized quantiles of `1 - Abar` and `1 - A0`,
+then `z_T(x̄) ≤ z_T^Π`. The hypothesis `hne` makes the approximate marginal level finite. -/
 theorem approx_level_ge {Abar A0 : ℝ → ℝ} {u p : ℝ}
     (hjensen : ∀ z, u ≤ z → A0 z ≤ Abar z)
     (hne : {z | u ≤ z ∧ p ≤ 1 - Abar z}.Nonempty) :
@@ -110,14 +100,13 @@ end Levels
 
 section Location
 
-/-- Tail integrada `ω_z` como função do parâmetro de locação `m`
-(Equação `tau_path`, com `σ` e `ξ` fixos): `[1 + ξ(z - m)/σ]₊^(-1/ξ)` para
-`ξ ≠ 0` e `exp(-(z - m)/σ)` para `ξ = 0`. Para `ξ > 0` só se usa a região
-`1 + ξ(z - m)/σ > 0` (fora dela o texto põe `+∞`). -/
+/-- The integrated tail `ω_z` as a function of the location parameter `m`, with `σ`, `ξ`
+fixed: `[1 + ξ(z - m)/σ]₊^(-1/ξ)` for `ξ ≠ 0` and `exp(-(z - m)/σ)` for `ξ = 0`. For `ξ > 0`
+only the region `1 + ξ(z - m)/σ > 0` is used (outside it the dissertation sets `+∞`). -/
 noncomputable def omegaLoc (σ ξ z m : ℝ) : ℝ :=
   if ξ = 0 then exp (-((z - m) / σ)) else (max (1 + ξ * (z - m) / σ) 0) ^ (-1 / ξ)
 
-/-- Convexidade se preserva por composição com `m ↦ c + d m`. -/
+/-- Convexity is preserved by composition with `m ↦ c + d m`. -/
 lemma convexOn_comp_affine {g : ℝ → ℝ} {T : Set ℝ} (hg : ConvexOn ℝ T g) (c d : ℝ) :
     ConvexOn ℝ {m | c + d * m ∈ T} (fun m => g (c + d * m)) := by
   have hlin : ∀ x y a b : ℝ, a + b = 1 →
@@ -132,7 +121,7 @@ lemma convexOn_comp_affine {g : ℝ → ℝ} {T : Set ℝ} (hg : ConvexOn ℝ T 
   · show g (c + d * (a • x + b • y)) ≤ a • g (c + d * x) + b • g (c + d * y)
     rw [hlin x y a b hab]; exact hg.2 hx hy ha hb hab
 
-/-- `t ↦ t^r` é convexa em `(0, ∞)` para `r < 0`. -/
+/-- `t ↦ t^r` is convex on `(0, ∞)` for `r < 0`. -/
 lemma convexOn_rpow_of_neg {r : ℝ} (hr : r < 0) : ConvexOn ℝ (Ioi 0) (fun t : ℝ => t ^ r) := by
   refine ⟨convex_Ioi 0, fun x hx y hy a b ha hb hab => ?_⟩
   have hx' : 0 < x := hx
@@ -148,7 +137,7 @@ lemma convexOn_rpow_of_neg {r : ℝ} (hr : r < 0) : ConvexOn ℝ (Ioi 0) (fun t 
         apply Real.exp_le_exp.2; nlinarith
     _ ≤ a * exp (log x * r) + b * exp (log y * r) := hexp
 
-/-- `t ↦ (max t 0)^a` é convexa em ℝ para `a ≥ 1`. -/
+/-- `t ↦ (max t 0)^a` is convex on ℝ for `a ≥ 1`. -/
 lemma convexOn_max_rpow {a : ℝ} (ha : 1 ≤ a) :
     ConvexOn ℝ univ (fun t : ℝ => (max t 0) ^ a) := by
   have h1 : ConvexOn ℝ (Ici 0) (fun t : ℝ => t ^ a) := convexOn_rpow ha
@@ -170,16 +159,12 @@ lemma convexOn_max_rpow {a : ℝ} (ha : 1 ≤ a) :
     _ ≤ s • (max x 0) ^ a + t • (max y 0) ^ a :=
         h1.2 (mem_Ici.2 hx0) (mem_Ici.2 hy0) hs ht hst
 
-/-- **Convexidade em locação (1ª afirmação da observação).** Para `σ > 0` e
-`ξ > -1`, `m ↦ ω_z(m)` é convexa no conjunto em que o colchete é positivo
-(caso `ξ > 0`) ou em toda a reta (caso `-1 < ξ ≤ 0`, já com a extensão
-`ω = 0` acima do ponto final). A hipótese `σ > 0` é a do modelo; a prova
-não precisa dela, porque a convexidade vem de compor com uma função afim de
-`m`. É o conteúdo da fórmula
-`∂²ω/∂μ² = (1 + ξ) σ⁻² q^(-1/ξ - 2) ≥ 0` do texto. -/
+/-- For `σ > 0` and `ξ > -1`, `m ↦ ω_z(m)` is convex on the set where the bracket is positive
+(`ξ > 0`) or on all of ℝ (`-1 < ξ ≤ 0`, with `ω = 0` above the endpoint). This corresponds to
+`∂²ω/∂μ² = (1 + ξ) σ⁻² q^(-1/ξ - 2) ≥ 0`. The hypothesis `σ > 0` is not used in the proof. -/
 theorem omega_convex_location {σ ξ z : ℝ} (_hσ : 0 < σ) (hξ : -1 < ξ) :
     ConvexOn ℝ {m | ξ ≤ 0 ∨ 0 < 1 + ξ * (z - m) / σ} (omegaLoc σ ξ z) := by
-  -- o colchete é afim em m: 1 + ξ (z - m)/σ = c + d m
+  -- the bracket is affine in m: 1 + ξ (z - m)/σ = c + d m
   set c := 1 + ξ * z / σ with hc
   set d := -(ξ / σ) with hd
   have hqaff : ∀ m, 1 + ξ * (z - m) / σ = c + d * m := by

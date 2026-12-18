@@ -1,53 +1,31 @@
 /-
-Formalização da Seção "Connection between the Excess Distribution and the
-Quantile Function" (dissertação, cap. 2, 02_theoretical_background.tex,
-eqs. `tail_quantile` e `quantil`, linhas 229 a 260) e do parágrafo das
-classes de cauda que a precede (linhas 215 a 226).
-
-## Como ler este arquivo (para a defesa)
-
-* **Eq. `quantil` (inversão).** Com `ζ_u = P(Y > u)`, escala `β > 0`,
-  `ξ ≠ 0` e `0 < p < ζ_u`, o ponto `z = u + (β/ξ)[(p/ζ_u)^{-ξ} - 1]`
-  resolve `ζ_u [1 + ξ (z-u)/β]^{-1/ξ} = p`, fica acima de `u`, e é a **única**
-  solução no suporte. → `quantile_eq_formula`, `quantile_solves`,
-  `quantile_gt`, `quantile_unique`.
-  O excesso `z - u` é exatamente o `gpdSample β ξ (p/ζ_u)` do bootstrap
-  (`BootstrapVariance.lean`): quantil e simulação pela inversa são a mesma
-  conta, com `U` no lugar de `p/ζ_u`.
-* **Caso `ξ = 0`.** `z = u + β log(ζ_u/p)` resolve `ζ_u e^{-(z-u)/β} = p`,
-  unicamente, e é o limite da fórmula geral quando `ξ → 0` ("the continuous
-  limit", linha 259). → `quantile_gumbel_solves`, `quantile_gumbel_unique`,
-  `quantile_tendsto_gumbel`.
-* **Classes de cauda.** Para `ξ < 0`, o extremo `u - β/ξ` não depende do
-  limiar: é o extremo `μ - σ/ξ` da GEV (`endpoint_coherent`). Para `ξ > 0`,
-  a sobrevivência da GPD é regularmente variante com índice `-1/ξ`
-  (`gpd_regular_variation`).
-* **Nível de retorno da GEV** (passo final do guia, Coles §3.1.3):
-  `z_T = μ + (σ/ξ)[(-log(1 - 1/T))^{-ξ} - 1]` resolve `G(z_T) = 1 - 1/T`, e
-  `z_T = μ - σ log(-log(1 - 1/T))` no caso `ξ = 0`. → `gev_return_level`,
-  `gev_return_level_gumbel`.
-
-## Mapa (texto → Lean)
-
-* `ζ_u`, `β(u)`, `p` → `ζ`, `β`, `p`.
-* `[1 + ξ y/β]^{-1/ξ}` → `gpdSurv β ξ y` (de `BootstrapVariance.lean`).
-* `F^{-1}(1-p)` → `u + gpdSample β ξ (p/ζ)`.
-* `G` da GEV → `GEVMaxStable.gevCDF`.
-
-## Hipóteses explícitas
-
-1. `0 < p < ζ_u` (o texto pede `p < ζ_u`; `p > 0` é implícito, pois é uma
-   probabilidade de excedência de um quantil alto).
-2. `β > 0`, `σ > 0`, `T > 1`.
-3. A primeira igualdade de `tail_quantile` (regra do produto) é a definição
-   de probabilidade condicional e não é repetida aqui; o conteúdo formal é a
-   inversão.
-
-A distinção entre `ζ_u` e `Λ(A_u)` (linhas 238 a 245) é um alerta de
-interpretação, não uma afirmação a provar.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import MargEVTFormal.BootstrapVariance
 import MargEVTFormal.GEVMaxStable
+
+/-!
+# GPD tail quantiles and GEV return levels
+
+With `ζ_u = P(Y > u)`, scale `β > 0`, `ξ ≠ 0` and `0 < p < ζ_u`, the point
+`z = u + (β/ξ)[(p/ζ_u)^{-ξ} - 1]` solves `ζ_u [1 + ξ (z-u)/β]^{-1/ξ} = p`, lies above `u`, and is
+the unique solution in the support (`quantile_solves`, `quantile_gt`, `quantile_unique`). The
+excess `z - u` is `gpdSample β ξ (p/ζ_u)` from `BootstrapVariance` (`quantile_eq_formula`). For
+`ξ = 0`, `z = u + β log(ζ_u/p)` is the unique solution and the limit of the general formula
+(`quantile_gumbel_solves`, `quantile_gumbel_unique`, `quantile_tendsto_gumbel`).
+
+We also show that for `ξ < 0` the upper endpoint `u - β/ξ` equals the GEV endpoint `μ - σ/ξ`
+(`endpoint_coherent`), that for `ξ > 0` the GPD survival function is regularly varying with
+index `-1/ξ` (`gpd_regular_variation`), and give the GEV return level `z_T` solving
+`G(z_T) = 1 - 1/T` (`gev_return_level`, `gev_return_level_gumbel`). See the dissertation,
+Chapter 2.
+
+## References
+
+* S. Coles, *An Introduction to Statistical Modeling of Extreme Values*, 2001, §3.1.3.
+-/
 
 open Filter Topology Real
 
@@ -58,35 +36,35 @@ open BootstrapVariance
 
 variable {u β ξ ζ p : ℝ}
 
-/-! ## Inversão, `ξ ≠ 0` -/
+/-! ## Inversion, `ξ ≠ 0` -/
 
-/-- O excesso do quantil é o `gpdSample` com `U = p/ζ`: a fórmula do texto. -/
+/-- The quantile excess is `gpdSample` with `U = p/ζ`. -/
 theorem quantile_eq_formula :
     u + gpdSample β ξ (p / ζ) = u + β / ξ * ((p / ζ) ^ (-ξ) - 1) := by
   unfold gpdSample; ring
 
-/-- Eq. `quantil` resolve eq. `tail_quantile`: `ζ · S(z - u) = p`. -/
+/-- The quantile solves `ζ · S(z - u) = p`. -/
 theorem quantile_solves (hβ : 0 < β) (hξ : ξ ≠ 0) (hζ : 0 < ζ) (hp : 0 < p) :
     ζ * gpdSurv β ξ ((u + gpdSample β ξ (p / ζ)) - u) = p := by
   rw [add_sub_cancel_left, gpd_sample_surv hβ hξ (div_pos hp hζ)]
   field_simp
 
-/-- O quantil fica acima do limiar (é para isso que se pede `p < ζ_u`). -/
+/-- The quantile lies above the threshold. -/
 theorem quantile_gt (hβ : 0 < β) (hξ : ξ ≠ 0) (hp : 0 < p) (hpζ : p < ζ) :
     u < u + gpdSample β ξ (p / ζ) := by
   have hζ : 0 < ζ := hp.trans hpζ
   have := gpd_sample_pos hβ hξ (div_pos hp hζ) ((div_lt_one hζ).2 hpζ)
   linarith
 
-/-- Unicidade: qualquer excesso `e` no suporte com `ζ · S(e) = p` é o da
-fórmula. -/
+/-- Uniqueness: any excess `e` in the support with `ζ · S(e) = p` is given by the
+formula. -/
 theorem quantile_unique (hβ : 0 < β) (hξ : ξ ≠ 0) (hζ : 0 < ζ) {e : ℝ}
     (hsupp : 0 < 1 + ξ * e / β) (h : ζ * gpdSurv β ξ e = p) :
     e = gpdSample β ξ (p / ζ) := by
   have hS : gpdSurv β ξ e = p / ζ := by
     rw [← h]; field_simp
   unfold gpdSurv at hS
-  -- eleva os dois lados a `-ξ`.
+  -- raise both sides to the power `-ξ`
   have hbase : 1 + ξ * e / β = (p / ζ) ^ (-ξ) := by
     rw [← hS, ← rpow_mul hsupp.le]
     have : -1 / ξ * -ξ = 1 := by field_simp
@@ -96,9 +74,9 @@ theorem quantile_unique (hβ : 0 < β) (hξ : ξ ≠ 0) (hζ : 0 < ζ) {e : ℝ}
   field_simp
   ring
 
-/-! ## Caso `ξ = 0` -/
+/-! ## The case `ξ = 0` -/
 
-/-- `ξ = 0`: `z = u + β log(ζ/p)` resolve `ζ e^{-(z-u)/β} = p`. -/
+/-- For `ξ = 0`, `z = u + β log(ζ/p)` solves `ζ e^{-(z-u)/β} = p`. -/
 theorem quantile_gumbel_solves (hβ : 0 < β) (hζ : 0 < ζ) (hp : 0 < p) :
     ζ * Real.exp (-((u + β * Real.log (ζ / p)) - u) / β) = p := by
   rw [add_sub_cancel_left, show -(β * Real.log (ζ / p)) / β = Real.log (p / ζ) by
@@ -106,7 +84,7 @@ theorem quantile_gumbel_solves (hβ : 0 < β) (hζ : 0 < ζ) (hp : 0 < p) :
   rw [Real.exp_log (div_pos hp hζ)]
   field_simp
 
-/-- `ξ = 0`: unicidade. -/
+/-- Uniqueness for `ξ = 0`. -/
 theorem quantile_gumbel_unique (hβ : 0 < β) (hζ : 0 < ζ) (hp : 0 < p) {e : ℝ}
     (h : ζ * Real.exp (-e / β) = p) : e = β * Real.log (ζ / p) := by
   have h1 : Real.exp (-e / β) = p / ζ := by rw [← h]; field_simp
@@ -117,7 +95,7 @@ theorem quantile_gumbel_unique (hβ : 0 < β) (hζ : 0 < ζ) (hp : 0 < p) {e : �
   field_simp at h2
   linarith
 
-/-- "For `ξ = 0`, the continuous limit is `u + β log(ζ_u/p)`" (linha 259). -/
+/-- As `ξ → 0`, the quantile converges to `u + β log(ζ_u/p)`. -/
 theorem quantile_tendsto_gumbel (hζ : 0 < ζ) (hp : 0 < p) :
     Tendsto (fun ξ => u + gpdSample β ξ (p / ζ)) (𝓝[≠] 0)
       (𝓝 (u + β * Real.log (ζ / p))) := by
@@ -127,19 +105,19 @@ theorem quantile_tendsto_gumbel (hζ : 0 < ζ) (hp : 0 < p) :
     rw [Real.log_div hp.ne' hζ.ne', Real.log_div hζ.ne' hp.ne']; ring
   rwa [hg] at h
 
-/-! ## Classes de cauda -/
+/-! ## Tail classes -/
 
-/-- `ξ < 0`: o extremo do modelo de excessos, `u - β/ξ` com
-`β = σ + ξ(u - μ)`, é o extremo `μ - σ/ξ` da GEV, qualquer que seja `u`. -/
+/-- For `ξ < 0`, the endpoint `u - β/ξ` of the excess model with `β = σ + ξ(u - μ)` is the
+GEV endpoint `μ - σ/ξ`, for every `u`. -/
 theorem endpoint_coherent {μ σ : ℝ} (hξ : ξ ≠ 0) :
     u - (σ + ξ * (u - μ)) / ξ = μ - σ / ξ := by
   field_simp; ring
 
-/-- `ξ > 0`: a sobrevivência da GPD é regularmente variante com índice
-`-1/ξ`: `S(tx)/S(t) → x^{-1/ξ}` quando `t → ∞`. -/
+/-- For `ξ > 0`, the GPD survival function is regularly varying with index `-1/ξ`:
+`S(tx)/S(t) → x^{-1/ξ}` as `t → ∞`. -/
 theorem gpd_regular_variation (hβ : 0 < β) (hξ : 0 < ξ) {x : ℝ} (hx : 0 < x) :
     Tendsto (fun t => gpdSurv β ξ (t * x) / gpdSurv β ξ t) atTop (𝓝 (x ^ (-1 / ξ))) := by
-  -- a razão das bases tende a `x`.
+  -- the ratio of the bases tends to `x`
   have hc : 0 < ξ / β := div_pos hξ hβ
   have hinner : Tendsto (fun t : ℝ => (t⁻¹ + ξ / β * x) / (t⁻¹ + ξ / β)) atTop
       (𝓝 ((0 + ξ / β * x) / (0 + ξ / β))) := by
@@ -158,10 +136,9 @@ theorem gpd_regular_variation (hβ : 0 < β) (hξ : 0 < ξ) {x : ℝ} (hx : 0 < 
   congr 1
   field_simp
 
-/-! ## Nível de retorno da GEV -/
+/-! ## GEV return level -/
 
-/-- `ξ ≠ 0`: `z_T = μ + (σ/ξ)[(-log(1 - 1/T))^{-ξ} - 1]` resolve
-`G(z_T) = 1 - 1/T`. -/
+/-- For `ξ ≠ 0`, `z_T = μ + (σ/ξ)[(-log(1 - 1/T))^{-ξ} - 1]` solves `G(z_T) = 1 - 1/T`. -/
 theorem gev_return_level {μ σ T : ℝ} (hσ : 0 < σ) (hξ : ξ ≠ 0) (hT : 1 < T) :
     GEVMaxStable.gevCDF μ σ ξ (μ + σ / ξ * ((-Real.log (1 - 1 / T)) ^ (-ξ) - 1))
       = 1 - 1 / T := by
@@ -184,7 +161,7 @@ theorem gev_return_level {μ σ T : ℝ} (hσ : 0 < σ) (hξ : ξ ≠ 0) (hT : 1
   have : -ξ * (-1 / ξ) = 1 := by field_simp
   rw [this, rpow_one, hy, neg_neg, Real.exp_log hq0]
 
-/-- `ξ = 0`: `z_T = μ - σ log(-log(1 - 1/T))`. -/
+/-- For `ξ = 0`, `z_T = μ - σ log(-log(1 - 1/T))`. -/
 theorem gev_return_level_gumbel {μ σ T : ℝ} (hσ : 0 < σ) (hT : 1 < T) :
     GEVMaxStable.gevCDF μ σ 0 (μ - σ * Real.log (-Real.log (1 - 1 / T))) = 1 - 1 / T := by
   have hq0 : 0 < 1 - 1 / T := by

@@ -1,39 +1,34 @@
 /-
-Formalização das abordagens B e C (dissertação, cap. 3, Algoritmo
-`root_finding_marginal`; guia de provas, parte 3, seção "Abordagens B e C").
-
-## Como ler este arquivo (para a defesa)
-
-* **Abordagem C**: a esperança sob a medida empírica dos anos observados,
-  `Π̂_emp = n⁻¹ Σ_k δ_{v_k}`, é a média simples:
-  `G_{Π̂_emp}(z) = n⁻¹ Σ_k G(z | v_k)`. → `empirical_integral`.
-* **Busca do intervalo**: se `Ĝ(u) < p_T < 1` e `Ĝ → 1`, dobrar a distância
-  até `u` termina: existe `k` com `Ĝ(u + 2^k d) ≥ p_T`.
-  → `doubling_terminates`.
-* **Convergência da busca da raiz**: a bisseção (a parte do método de Brent
-  que garante a convergência) mantém o intervalo de busca
-  `Ĝ(a_n) < p ≤ Ĝ(b_n)`, reduz a largura pela metade a cada passo e, com
-  `Ĝ` monótona, todo `z` com `Ĝ(z) ≥ p` fica à direita de `a_n`: a raiz
-  `inf{z : Ĝ(z) ≥ p}` está em `[a_n, b_n]`, de largura `(b - a)/2ⁿ`.
-  → `bisect_invariant`, `bisect_width`, `bisect_brackets_root`.
-
-## Hipóteses explícitas
-
-1. `Ĝ` monótona (é uma média de funções de distribuição).
-2. A convergência de C para o valor exato quando `n_mc → ∞` (lei forte) e a
-   interpolação do Brent não são formalizadas aqui; a primeira é o assunto
-   de `UniformMC.lean`.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import Mathlib
+
+/-!
+# Root finding for the marginal return level
+
+Facts used by the root-finding algorithm for approaches B and C in the dissertation,
+Chapter 3. Under the empirical measure of the observed years, the expectation is the
+sample mean (`empirical_integral`). If Ĝ(u) < p < 1 and Ĝ → 1, doubling the distance from
+u eventually reaches Ĝ ≥ p (`doubling_terminates`). Bisection keeps Ĝ(a_n) < p ≤ Ĝ(b_n),
+halves the width at each step, and for monotone Ĝ the root inf {z : Ĝ(z) ≥ p} lies in
+[a_n, b_n] (`bisect_invariant`, `bisect_width`, `bisect_brackets_root`).
+
+## Not formalized
+
+The interpolation steps of Brent's method, and the convergence of approach C as the
+number of Monte Carlo draws grows (see `UniformMC`).
+-/
 
 open MeasureTheory Filter Topology
 
 namespace MargEVT
 namespace RootFinding
 
-/-! ## Abordagem C: média sob a medida empírica -/
+/-! ## Approach C: mean under the empirical measure -/
 
-/-- Integral numa soma finita de medidas (com integrabilidade). -/
+/-- Integral with respect to a finite sum of measures. -/
 lemma integral_fsum {V ι : Type*} [MeasurableSpace V] (s : Finset ι) (μ : ι → Measure V)
     (f : V → ℝ) (h : ∀ i ∈ s, Integrable f (μ i)) :
     Integrable f (∑ i ∈ s, μ i) ∧ ∫ x, f x ∂(∑ i ∈ s, μ i) = ∑ i ∈ s, ∫ x, f x ∂(μ i) := by
@@ -60,7 +55,7 @@ theorem empirical_integral {V : Type*} [MeasurableSpace V] [MeasurableSingletonC
   have : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   field_simp
 
-/-! ## Busca do intervalo por duplicação -/
+/-! ## Bracketing by doubling -/
 
 theorem doubling_terminates {G : ℝ → ℝ} {p u d : ℝ} (hG : Tendsto G atTop (𝓝 1))
     (hp : p < 1) (hd : 0 < d) : ∃ k : ℕ, p ≤ G (u + 2 ^ k * d) := by
@@ -71,19 +66,19 @@ theorem doubling_terminates {G : ℝ → ℝ} {p u d : ℝ} (hG : Tendsto G atTo
     rwa [div_lt_iff₀ hd] at hk
   linarith
 
-/-! ## Bisseção -/
+/-! ## Bisection -/
 
-/-- Um passo: fica com a metade em que a troca de sinal continua. -/
+/-- One bisection step: keep the half that still brackets `p`. -/
 noncomputable def step (G : ℝ → ℝ) (p : ℝ) (ab : ℝ × ℝ) : ℝ × ℝ :=
   if p ≤ G ((ab.1 + ab.2) / 2) then (ab.1, (ab.1 + ab.2) / 2) else ((ab.1 + ab.2) / 2, ab.2)
 
-/-- `n` passos de bisseção. -/
+/-- `n` bisection steps. -/
 noncomputable def bisect (G : ℝ → ℝ) (p : ℝ) (n : ℕ) (ab : ℝ × ℝ) : ℝ × ℝ :=
   (step G p)^[n] ab
 
 variable {G : ℝ → ℝ} {p a b : ℝ}
 
-/-- Invariante: troca de sinal e largura `(b - a)/2ⁿ`. -/
+/-- Invariant: `G(a_n) < p ≤ G(b_n)` and the width is `(b - a)/2ⁿ`. -/
 theorem bisect_invariant (ha : G a < p) (hb : p ≤ G b) (hab : a ≤ b) (n : ℕ) :
     G (bisect G p n (a, b)).1 < p ∧ p ≤ G (bisect G p n (a, b)).2 ∧
       (bisect G p n (a, b)).2 - (bisect G p n (a, b)).1 = (b - a) / 2 ^ n := by
@@ -108,8 +103,8 @@ theorem bisect_width (ha : G a < p) (hb : p ≤ G b) (hab : a ≤ b) (n : ℕ) :
     (bisect G p n (a, b)).2 - (bisect G p n (a, b)).1 = (b - a) / 2 ^ n :=
   (bisect_invariant ha hb hab n).2.2
 
-/-- Com `G` monótona, o intervalo `[a_n, b_n]` contém a raiz: todo `z` com
-`G(z) ≥ p` está à direita de `a_n`, e `G(b_n) ≥ p`. -/
+/-- For monotone `G`, every `z` with `G(z) ≥ p` is to the right of `a_n`, and
+`G(b_n) ≥ p`. -/
 theorem bisect_brackets_root (hG : Monotone G) (ha : G a < p) (hb : p ≤ G b) (hab : a ≤ b)
     (n : ℕ) :
     (∀ z, p ≤ G z → (bisect G p n (a, b)).1 < z) ∧ p ≤ G (bisect G p n (a, b)).2 := by

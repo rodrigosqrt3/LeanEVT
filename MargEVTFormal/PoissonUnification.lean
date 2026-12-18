@@ -1,43 +1,36 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import MargEVTFormal.PBdHCore
 import Mathlib.Probability.Distributions.Poisson.PoissonLimitThm
 import Mathlib.Probability.Independence.Basic
 
 /-!
-# O processo de Poisson das excedências unifica GEV, GPD e r maiores
+# Poisson limit for exceedance counts
 
-A dissertação usa a verossimilhança de processo de Poisson (cap. 3, Step 2, eq.
-`lik_nhpp_geral`, Smith 1989, Coles 2001) e as parametrizações GEV e GPD como faces do mesmo
-modelo. Este módulo prova o fato probabilístico que está por trás disso, para uma amostra
-i.i.d. `X_0, X_1, …` com função de distribuição `F` no domínio de atração de uma GEV
-(`F(aₙz + bₙ)ⁿ → exp(−Λ(z))`, com `Λ(z) = (1 + ξz)^(−1/ξ)` = `tail ξ z`):
+Let `X_0, X_1, …` be i.i.d. with distribution function `F` such that
+`F(aₙz + bₙ)ⁿ → exp(−Λ(z))`, where `Λ(z) = (1 + ξz)^(−1/ξ)` is `tail ξ z`. We prove that the
+number `Nₙ(z)` of exceedances of `aₙz + bₙ` among `X_0, …, X_{n−1}` satisfies
+`P(Nₙ(z) = k) → e^{−Λ(z)} Λ(z)^k / k!` (`exceedances_poisson`). As consequences we get the GEV
+limit of the maximum (`k = 0`), the limit law of the `r`-th largest observation, and the
+identity `Λ(z + (1 + ξz)x) = Λ(z) Λ(x)`, which gives the GPD as the limit of ratios of
+expected exceedance counts.
 
-**O número de excedências do nível `uₙ = aₙz + bₙ` entre as `n` primeiras observações
-converge em lei para Poisson(Λ(z))** (`exceedances_poisson`):
+The proof shows that the count is binomial, uses `PBdHCore.n_tail` for `n(1 − F(uₙ)) → Λ(z)`,
+and applies `tendsto_choose_mul_pow_of_tendsto_mul_atTop` from Mathlib.
 
-  `P(Nₙ(z) = k) → e^{−Λ(z)} Λ(z)^k / k!`.
+## Not formalized
 
-Desta única afirmação saem, como casos particulares:
+The Poisson process is not constructed as a random measure on `[0,1] × ℝ`, and vague
+convergence of the point process is not proved. Counts over disjoint time blocks are treated in
+`PoissonBlocks` and `PoissonLevels`.
 
-1. **GEV** (`k = 0`): `{Nₙ(z) = 0} = {max_{i<n} X_i ≤ uₙ}` (`exceed_eq_zero_iff`), logo
-   `P(Mₙ ≤ uₙ) → exp(−Λ(z))` (`max_from_poisson`).
-2. **r maiores estatísticas de ordem**: `{X_(r) ≤ uₙ} = {Nₙ(z) < r}`, logo
-   `P(Nₙ(z) < r) → Σ_{j<r} e^{−Λ} Λ^j / j!` (`fewer_than_r_exceedances`).
-3. **GPD** (Pickands–Balkema–de Haan na linguagem de processo pontual): a intensidade
-   satisfaz `Λ(z + (1 + ξz)x) = Λ(z) Λ(x)` (`tail_mul`); a razão entre os números esperados
-   de excedências dos níveis `aₙ(z + (1 + ξz)x) + bₙ` e `aₙz + bₙ` converge para
-   `Λ(x) = (1 + ξx)^(−1/ξ)`, a sobrevivência GPD (`intensity_ratio`).
+## References
 
-Passos da prova: (i) a contagem de excedências de um nível fixo é binomial (`exceed_law`, por
-indução, usando que `(X_0, …, X_{n−1})` é independente de `X_n`); (ii) `n(1 − F(uₙ)) → Λ(z)`
-(`PBdHCore.n_tail`); (iii) a lei dos eventos raros do Mathlib
-(`tendsto_choose_mul_pow_of_tendsto_mul_atTop`).
-
-**Complementos e lacunas:** a independência assintótica das contagens em blocos de tempo
-disjuntos está em `PoissonBlocks`, e em retângulos (blocos de tempo × faixas de nível) em
-`PoissonLevels`. O teorema de mudança de tempo usado nos resíduos está em `ResidualsIndep`, com
-as contagens marginais de Poisson em `PoissonCount`. Não se constrói o processo de Poisson como
-medida aleatória em `[0,1] × ℝ`, nem se prova a convergência do processo pontual na topologia
-vaga (regiões gerais).
+* R. L. Smith (1989)
+* S. Coles, An Introduction to Statistical Modeling of Extreme Values (2001)
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Real Finset
@@ -46,9 +39,9 @@ open MargEVTFormal.PBdH
 namespace MargEVT
 namespace PoissonUnification
 
-/-! ### Probabilidades binomiais -/
+/-! ### Binomial probabilities -/
 
-/-- Probabilidade binomial `C(n,k) p^k (1 − p)^(n−k)`. -/
+/-- The binomial probability `C(n,k) p^k (1 − p)^(n−k)`. -/
 noncomputable def binom (p : ℝ) (n k : ℕ) : ℝ := n.choose k * p ^ k * (1 - p) ^ (n - k)
 
 lemma binom_zero_zero (p : ℝ) : binom p 0 0 = 1 := by simp [binom]
@@ -58,7 +51,7 @@ lemma binom_zero_succ (p : ℝ) (k : ℕ) : binom p 0 (k + 1) = 0 := by simp [bi
 lemma binom_succ_zero (p : ℝ) (n : ℕ) : binom p (n + 1) 0 = binom p n 0 * (1 - p) := by
   simp [binom, pow_succ]
 
-/-- Relação de Pascal para as probabilidades binomiais. -/
+/-- Pascal's rule for binomial probabilities. -/
 lemma binom_succ_succ (p : ℝ) (n j : ℕ) :
     binom p (n + 1) (j + 1) = binom p n (j + 1) * (1 - p) + binom p n j * p := by
   unfold binom
@@ -78,11 +71,11 @@ lemma binom_succ_succ (p : ℝ) (n j : ℕ) :
       Nat.choose_eq_zero_of_lt (by omega : n < j + 1), Nat.choose_eq_zero_of_lt h]
     simp
 
-/-! ### A contagem de excedências é binomial -/
+/-! ### The exceedance count is binomial -/
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
-/-- Número de excedências do nível `u` entre `X_0, …, X_{n−1}` (como número real). -/
+/-- Number of exceedances of `u` among `X_0, …, X_{n−1}`, as a real number. -/
 noncomputable def exceed (X : ℕ → Ω → ℝ) (u : ℝ) (n : ℕ) (ω : Ω) : ℝ :=
   ∑ i ∈ range n, if u < X i ω then 1 else 0
 
@@ -105,8 +98,8 @@ lemma measurable_exceed {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i
 lemma probReal_univ' : P.real Set.univ = 1 := by
   rw [measureReal_def, measure_univ, ENNReal.toReal_one]
 
-/-- **A contagem de excedências de um nível fixo é binomial**: se `X_0, X_1, …` são
-independentes e `P(X_i > u) = p` para todo `i`, então `P(Nₙ = k) = C(n,k) p^k (1−p)^(n−k)`. -/
+/-- If `X_0, X_1, …` are independent with `P(X_i > u) = p` for all `i`, then
+`P(Nₙ = k) = C(n,k) p^k (1−p)^(n−k)`. -/
 theorem exceed_law {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (hind : iIndepFun X P)
     {u p : ℝ} (hp : ∀ i, P.real {ω | u < X i ω} = p) (n k : ℕ) :
     P.real {ω | exceed X u n ω = k} = binom p n k := by
@@ -125,7 +118,7 @@ theorem exceed_law {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (h
         linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
       rw [this, measureReal_empty]
   | succ n ih =>
-    -- independência entre (X_0, …, X_{n−1}) e X_n
+    -- (X_0, …, X_{n−1}) is independent of X_n
     have hYZ := hind.indepFun_finset (range n) {n} (by simp) hmeas
     set Y : Ω → (range n → ℝ) := fun ω i => X i ω with hY
     set Z : Ω → (({n} : Finset ℕ) → ℝ) := fun ω j => X j ω with hZ
@@ -135,7 +128,7 @@ theorem exceed_law {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (h
       intro S T hS hT
       rw [measureReal_def, measureReal_def, measureReal_def,
         (indepFun_iff_measure_inter_preimage_eq_mul.1 hYZ) S T hS hT, ENNReal.toReal_mul]
-    -- o evento {N_n = c} é função de Y
+    -- the event {N_n = c} is a function of Y
     let cnt : (range n → ℝ) → ℝ := fun y => ∑ i : range n, if u < y i then 1 else 0
     have hcnt : Measurable cnt := Finset.measurable_sum _ fun i _ =>
       Measurable.ite (measurableSet_lt measurable_const (measurable_pi_apply i))
@@ -147,7 +140,7 @@ theorem exceed_law {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (h
       rw [Finset.sum_coe_sort (range n) (fun i => if u < X i ω then (1 : ℝ) else 0)]
     have hEm : ∀ c : ℝ, MeasurableSet {y : range n → ℝ | cnt y = c} := fun c =>
       measurableSet_eq_fun hcnt measurable_const
-    -- o evento {X_n > u} é função de Z
+    -- the event {X_n > u} is a function of Z
     let T : Set (({n} : Finset ℕ) → ℝ) := {z | u < z ⟨n, Finset.mem_singleton_self n⟩}
     have hT : MeasurableSet T := measurableSet_lt measurable_const (measurable_pi_apply _)
     have hA : {ω | u < X n ω} = Z ⁻¹' T := rfl
@@ -156,7 +149,7 @@ theorem exceed_law {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (h
     have hpAc : P.real (Z ⁻¹' Tᶜ) = 1 - p := by
       rw [← hAc, measureReal_compl (measurableSet_lt measurable_const (hmeas n)), hp n,
         probReal_univ']
-    -- decomposição de {N_{n+1} = k}
+    -- split {N_{n+1} = k}
     have hsplit : ∀ c : ℝ, {ω | exceed X u (n + 1) ω = c} =
         ({ω | exceed X u n ω = c} ∩ {ω | u < X n ω}ᶜ) ∪
           ({ω | exceed X u n ω = c - 1} ∩ {ω | u < X n ω}) := by
@@ -203,10 +196,9 @@ theorem exceed_law {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (h
       have hj : ((j + 1 : ℕ) : ℝ) - 1 = (j : ℝ) := by push_cast; ring
       rw [hj, ih (j + 1), ih j, binom_succ_succ]
 
-/-! ### Limite de Poisson das excedências -/
+/-! ### Poisson limit -/
 
-/-- **Excedências de um domínio de atração formam, no limite, uma contagem de Poisson**:
-`P(Nₙ(z) = k) → e^{−Λ(z)} Λ(z)^k / k!`, com `Λ(z) = (1 + ξz)^(−1/ξ)`. -/
+/-- `P(Nₙ(z) = k) → e^{−Λ(z)} Λ(z)^k / k!`, where `Λ(z) = (1 + ξz)^(−1/ξ)`. -/
 theorem exceedances_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i))
     (hind : iIndepFun X P) {F : ℝ → ℝ} (hF : ∀ i x, P.real {ω | X i ω ≤ x} = F x)
     {a b : ℕ → ℝ} {ξ z : ℝ}
@@ -229,7 +221,7 @@ theorem exceedances_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable 
   have hr := n_tail (p := fun n => F (a n * z + b n)) (fun n => hF0 _) (fun n => hF1 _) hconv
   exact tendsto_choose_mul_pow_of_tendsto_mul_atTop (p := fun n => 1 - F (a n * z + b n)) k hr
 
-/-! ### Caso `k = 0`: a GEV -/
+/-! ### The case `k = 0`: the maximum -/
 
 lemma exceed_eq_zero_iff (X : ℕ → Ω → ℝ) (u : ℝ) (n : ℕ) (ω : Ω) :
     exceed X u n ω = 0 ↔ ∀ i < n, X i ω ≤ u := by
@@ -237,7 +229,7 @@ lemma exceed_eq_zero_iff (X : ℕ → Ω → ℝ) (u : ℝ) (n : ℕ) (ω : Ω) 
   rw [Finset.sum_eq_zero_iff_of_nonneg (fun i _ => by split_ifs <;> norm_num)]
   simp only [Finset.mem_range, ite_eq_right_iff, one_ne_zero, imp_false, not_lt]
 
-/-- **A GEV como probabilidade de nenhuma excedência**: `P(max_{i<n} X_i ≤ uₙ) → e^{−Λ(z)}`. -/
+/-- `P(max_{i<n} X_i ≤ uₙ) → e^{−Λ(z)}`, obtained from the case `k = 0`. -/
 theorem max_from_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i))
     (hind : iIndepFun X P) {F : ℝ → ℝ} (hF : ∀ i x, P.real {ω | X i ω ≤ x} = F x)
     {a b : ℕ → ℝ} {ξ z : ℝ}
@@ -251,10 +243,10 @@ theorem max_from_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X 
   ext ω
   exact exceed_eq_zero_iff X _ n ω
 
-/-! ### Menos de `r` excedências: as r maiores estatísticas de ordem -/
+/-! ### Fewer than `r` exceedances -/
 
-/-- **Lei-limite da r-ésima maior observação**: `{X_(r) ≤ uₙ} = {Nₙ(z) < r}` e
-`P(Nₙ(z) < r) → Σ_{j<r} e^{−Λ(z)} Λ(z)^j / j!`. -/
+/-- `P(Nₙ(z) < r) → Σ_{j<r} e^{−Λ(z)} Λ(z)^j / j!`. Since `{X_(r) ≤ uₙ} = {Nₙ(z) < r}`, this is
+the limit law of the `r`-th largest observation. -/
 theorem fewer_than_r_exceedances {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i))
     (hind : iIndepFun X P) {F : ℝ → ℝ} (hF : ∀ i x, P.real {ω | X i ω ≤ x} = F x)
     {a b : ℕ → ℝ} {ξ z : ℝ}
@@ -286,11 +278,9 @@ theorem fewer_than_r_exceedances {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measur
   simp_rw [hsum]
   exact tendsto_finsetSum _ fun j _ => exceedances_poisson hmeas hind hF hconv j
 
-/-! ### A GPD como propriedade da intensidade -/
+/-! ### The GPD from the intensity -/
 
-/-- **Estabilidade da intensidade** `Λ(z) = (1 + ξz)^(−1/ξ)`:
-`Λ(z + (1 + ξz)x) = Λ(z) Λ(x)`. Os pontos acima de `z`, reescalados por `1 + ξz`, têm de novo
-intensidade `Λ`: é a GPD. -/
+/-- `Λ(z + (1 + ξz)x) = Λ(z) Λ(x)` for `Λ(z) = (1 + ξz)^(−1/ξ)`. -/
 theorem tail_mul {ξ z x : ℝ} (hz : 0 < 1 + ξ * z) (hx : 0 < 1 + ξ * x) :
     tail ξ (z + (1 + ξ * z) * x) = tail ξ z * tail ξ x := by
   by_cases hξ : ξ = 0
@@ -303,9 +293,8 @@ theorem tail_mul {ξ z x : ℝ} (hz : 0 < 1 + ξ * z) (hx : 0 < 1 + ξ * x) :
     rw [show 1 + ξ * (z + (1 + ξ * z) * x) = (1 + ξ * z) * (1 + ξ * x) by ring,
       Real.mul_rpow hz.le hx.le]
 
-/-- **Pickands–Balkema–de Haan na linguagem do processo de Poisson**: a razão entre os números
-esperados de excedências dos níveis `aₙ(z + (1 + ξz)x) + bₙ` e `aₙz + bₙ` converge para a
-sobrevivência GPD `(1 + ξx)^(−1/ξ)`. -/
+/-- The ratio of the expected numbers of exceedances of `aₙ(z + (1 + ξz)x) + bₙ` and of
+`aₙz + bₙ` converges to the GPD survival function `(1 + ξx)^(−1/ξ)`. -/
 theorem intensity_ratio {F : ℝ → ℝ} (hF0 : ∀ x, 0 ≤ F x) (hF1 : ∀ x, F x ≤ 1)
     {a b : ℕ → ℝ} {ξ : ℝ}
     (hconv : ∀ z, 0 < 1 + ξ * z →

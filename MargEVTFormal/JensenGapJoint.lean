@@ -1,36 +1,34 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
-# Convexidade conjunta de ω_z em (μ, log σ) (`rmk:gap_direction`)
+# Joint convexity of ω_z in (μ, log σ)
 
-Na observação `rmk:gap_direction` (03_methodology.tex, linhas 2944 a 2975), o texto afirma que
-`ω_z = q^{-1/ξ}`, com `q = 1 + ξ (z − μ)/σ`, é conjuntamente convexo em `(μ, log σ)` quando
-`ξ > −1` e `w = (z − μ)/σ > 1`, pela Hessiana:
+Let ω_z = q^(−1/ξ) with q = 1 + ξ (z − μ)/σ and w = (z − μ)/σ. For ξ > −1, ξ ≠ 0, ω_z is
+convex on every convex set D of pairs (μ, s), s = log σ, on which q > 0 and w > 1
+(`omega_jointly_convex`). This is the convexity used in the dissertation, Chapter 3, and
+in the Jensen step `jensen_A` of `JensenGap`.
 
-  ∂²_μ ω = (1+ξ) σ⁻² q^{-1/ξ-2},  ∂²_{log σ} ω = w(w−1) q^{-1/ξ-2},
-  ∂_μ ∂_{log σ} ω = (w−1) σ⁻¹ q^{-1/ξ-2},  det = (w−1) σ⁻² q^{-2/ξ-3} > 0.
+For −1 < ξ < 0 the region {q > 0, w > 1} itself is not convex (q > 0 means
+μ > z + e^s/ξ), so the statement is for convex subsets. For ξ ≥ 0, q > 0 follows from
+w > 1 and {w > 1} = {μ + e^s < z} is convex.
 
-As contas do texto estão corretas. Aqui provamos a conclusão (`omega_jointly_convex`): ω é
-convexa em todo conjunto convexo `D` de pares `(μ, s)`, `s = log σ`, em que `q > 0` e `w > 1`.
-
-Precisão acrescentada: quando `−1 < ξ < 0`, a região `{q > 0, w > 1}` não é convexa
-(a condição `q > 0` é `μ > z + e^s/ξ`, um conjunto acima de uma função côncava), de modo que
-a Hessiana positiva dá convexidade em cada conjunto convexo contido nela — exatamente o que
-o passo de Jensen (`jensen_A` em `JensenGap.lean`) usa. Para `ξ ≥ 0`, `q > 0` segue de `w > 1`
-e a região `{w > 1} = {μ + e^s < z}` é convexa.
-
-Prova: convexidade em ℝ² equivale a convexidade em cada segmento (`convexOn_of_segments`); ao
-longo de `t ↦ (μ₀ + t a, s₀ + t b)`, a segunda derivada é
-`q^{r−2} [(1+ξ) P² + q P']`, com `r = −1/ξ`, `E = e^{−s}`, `P = aE + bw`, `P' = −2abE − b²w`, e
-`(1+ξ)·[(1+ξ)P² + qP'] = ((1+ξ)aE + b(w−1))² + b²(w−1)(1+ξw) ≥ 0`.
+Proof: convexity on ℝ² reduces to convexity along segments (`convexOn_of_segments`).
+Along t ↦ (μ₀ + t a, s₀ + t b) the second derivative is q^(r−2) [(1+ξ) P² + q P'], with
+r = −1/ξ, E = e^(−s), P = aE + bw, P' = −2abE − b²w, and
+(1+ξ)·[(1+ξ)P² + qP'] = ((1+ξ)aE + b(w−1))² + b²(w−1)(1+ξw) ≥ 0.
 -/
 
 open Set Real
 
 namespace MargEVT
 
-/-- Uma função em ℝ × ℝ é convexa num convexo se for convexa ao longo de cada segmento. -/
+/-- A function on a convex subset of ℝ × ℝ is convex if it is convex along each segment. -/
 lemma convexOn_of_segments {s : Set (ℝ × ℝ)} {f : ℝ × ℝ → ℝ} (hs : Convex ℝ s)
     (h : ∀ x ∈ s, ∀ y ∈ s, ∃ φ : ℝ → ℝ, ConvexOn ℝ (Icc 0 1) φ ∧
       ∀ t ∈ Icc (0 : ℝ) 1, φ t = f (x + t • (y - x))) :
@@ -51,11 +49,11 @@ lemma convexOn_of_segments {s : Set (ℝ × ℝ)} {f : ℝ × ℝ → ℝ} (hs :
       linear_combination (-x.2) * hab
   simpa [e] using key
 
-/-- `ω_z(μ, s) = (1 + ξ (z − μ) e^{−s})^{−1/ξ}`, com `s = log σ`. -/
+/-- `ω_z(μ, s) = (1 + ξ (z − μ) e^{−s})^{−1/ξ}`, where `s = log σ`. -/
 noncomputable def omegaJoint (ξ z : ℝ) (p : ℝ × ℝ) : ℝ :=
   (1 + ξ * ((z - p.1) * exp (-p.2))) ^ (-1 / ξ)
 
-/-- **Convexidade conjunta de ω_z em (μ, log σ)** (`rmk:gap_direction`). -/
+/-- ω_z is jointly convex in (μ, log σ) on convex sets where q > 0 and w > 1. -/
 theorem omega_jointly_convex {ξ z : ℝ} (hξ0 : ξ ≠ 0) (hξ : -1 < ξ) {D : Set (ℝ × ℝ)}
     (hD : Convex ℝ D)
     (hDq : ∀ p ∈ D, 0 < 1 + ξ * ((z - p.1) * exp (-p.2)))
@@ -69,7 +67,7 @@ theorem omega_jointly_convex {ξ z : ℝ} (hξ0 : ξ ≠ 0) (hξ : -1 < ξ) {D :
   let w : ℝ → ℝ := fun t => (z - (x.1 + t * a)) * E t
   let q : ℝ → ℝ := fun t => 1 + ξ * w t
   let P : ℝ → ℝ := fun t => a * E t + b * w t
-  -- os pontos do segmento
+  -- points of the segment
   have hmem : ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ D := fun t ht =>
     hD.add_smul_sub_mem hx hy ht
   have hcoord : ∀ t, (x + t • (y - x)).1 = x.1 + t * a ∧ (x + t • (y - x)).2 = x.2 + t * b :=
@@ -78,7 +76,7 @@ theorem omega_jointly_convex {ξ z : ℝ} (hξ0 : ξ ≠ 0) (hξ : -1 < ξ) {D :
     have := hDq _ (hmem t ht); rw [(hcoord t).1, (hcoord t).2] at this; exact this
   have hw1 : ∀ t ∈ Icc (0 : ℝ) 1, 1 < w t := fun t ht => by
     have := hDw _ (hmem t ht); rw [(hcoord t).1, (hcoord t).2] at this; exact this
-  -- derivadas
+  -- derivatives
   have hE : ∀ t, HasDerivAt E (-b * E t) t := fun t => by
     have h1 : HasDerivAt (fun t : ℝ => -(x.2 + t * b)) (-(1 * b)) t :=
       (((hasDerivAt_id t).mul_const b).const_add x.2).neg
@@ -90,7 +88,7 @@ theorem omega_jointly_convex {ξ z : ℝ} (hξ0 : ξ ≠ 0) (hξ : -1 < ξ) {D :
   have hq : ∀ t, HasDerivAt q (ξ * -P t) t := fun t => ((hw t).const_mul ξ).const_add 1
   have hP : ∀ t, HasDerivAt P (-2 * a * b * E t - b ^ 2 * w t) t := fun t =>
     (((hE t).const_mul a).add ((hw t).const_mul b)).congr_deriv (by simp only [P]; ring)
-  -- primeira e segunda derivadas de φ = q^r
+  -- first and second derivatives of φ = q^r
   have hφ' : ∀ t ∈ Icc (0 : ℝ) 1,
       HasDerivAt (fun t => q t ^ r) (P t * q t ^ (r - 1)) t := fun t ht =>
     ((hq t).rpow_const (Or.inl (hqpos t ht).ne')).congr_deriv (by

@@ -1,20 +1,25 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import MargEVTFormal.PoissonBlocks
 
 /-!
-# Excedências em faixas de nível disjuntas: Poisson independentes no limite
+# Exceedances in disjoint level bands
 
-Complementa `PoissonBlocks.lean` (blocos de tempo disjuntos) com a outra direção do plano
-tempo × nível. Para dois conjuntos disjuntos de valores `A`, `B` (por exemplo, as faixas
-`(u₂, ∞)` e `(u₁, u₂]`), as contagens `(N_A, N_B)` entre `n` observações i.i.d. têm **lei
-trinomial** (`joint_law`), e, se `n·P(X ∈ A) → α` e `n·P(X ∈ B) → β`, convergem conjuntamente
-para duas Poisson **independentes** de médias `α` e `β` (`tri_tendsto`).
+For two disjoint sets `A`, `B`, the counts `(N_A, N_B)` among `n` i.i.d. observations have a
+trinomial law (`joint_law`). If `n P(X ∈ A) → α` and `n P(X ∈ B) → β`, they converge jointly to
+independent Poisson variables with means `α` and `β` (`tri_tendsto`). For the levels
+`uᵢ = aₙzᵢ + bₙ` of a domain of attraction, the exceedances above `u₂` and between `u₁` and `u₂`
+converge to independent Poisson variables with means `Λ(z₂)` and `Λ(z₁) − Λ(z₂)`, where
+`Λ(z) = (1 + ξz)^(−1/ξ)` (`levels_poisson`). Combined with disjoint time blocks, as in
+`PoissonBlocks`, this gives the Poisson limit on rectangles of the time × level plane
+(`rectangles_poisson`).
 
-Aplicado aos níveis `uᵢ = aₙzᵢ + bₙ` de um domínio de atração (`levels_poisson`): as excedências
-acima de `u₂` e entre `u₁` e `u₂` convergem para Poisson independentes de médias `Λ(z₂)` e
-`Λ(z₁) − Λ(z₂)`, com `Λ(z) = (1 + ξz)^(−1/ξ)` — a medida de intensidade do processo pontual
-limite. Junto com `blocks_poisson`, isso dá a estrutura de Poisson em retângulos do plano.
+## Not formalized
 
-**Não formalizado:** a convergência como medida aleatória e regiões gerais.
+Convergence as a random measure, and general regions of the plane.
 -/
 
 open Filter Topology MeasureTheory ProbabilityTheory Finset Real
@@ -23,7 +28,7 @@ open MargEVTFormal.PBdH
 namespace MargEVT
 namespace PoissonUnification
 
-/-! ### Binomial generalizado e trinomial -/
+/-! ### Generalized binomial and trinomial -/
 
 /-- `C(n,k) p^k r^(n−k)`. -/
 noncomputable def gbinom (p r : ℝ) (n k : ℕ) : ℝ := n.choose k * p ^ k * r ^ (n - k)
@@ -47,7 +52,7 @@ lemma gbinom_succ_succ (p r : ℝ) (n j : ℕ) :
       Nat.choose_eq_zero_of_lt (by omega : n < j + 1), Nat.choose_eq_zero_of_lt h]
     simp
 
-/-- Probabilidade trinomial `n!/(j! k! (n−j−k)!) p^j q^k (1−p−q)^(n−j−k)`. -/
+/-- The trinomial probability `n!/(j! k! (n−j−k)!) p^j q^k (1−p−q)^(n−j−k)`. -/
 noncomputable def tri (p q : ℝ) (n j k : ℕ) : ℝ :=
   n.choose j * p ^ j * gbinom q (1 - p - q) (n - j) k
 
@@ -86,11 +91,11 @@ lemma tri_succ_succ_succ (p q : ℝ) (n j k : ℕ) :
     rw [e1, e3, Nat.choose_eq_zero_of_lt (by omega : n < j + 1)]
     simp [gbinom]
 
-/-! ### Lei conjunta das contagens em dois conjuntos disjuntos -/
+/-! ### Joint law of the counts in two disjoint sets -/
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
-/-- Número de `i < n` com `X_i ∈ s` (como número real). -/
+/-- The number of `i < n` with `X i ∈ s`, as a real number. -/
 noncomputable def countIn (X : ℕ → Ω → ℝ) (s : Set ℝ) (n : ℕ) (ω : Ω) : ℝ :=
   ∑ i ∈ range n, s.indicator (fun _ => (1 : ℝ)) (X i ω)
 
@@ -125,7 +130,7 @@ lemma measurableSet_ev_sig {X : ℕ → Ω → ℝ} {A B : Set ℝ} (hA : Measur
   (measurableSet_eq_fun (measurable_countIn_sig hA n) measurable_const).inter
     (measurableSet_eq_fun (measurable_countIn_sig hB n) measurable_const)
 
-/-- **Lei trinomial** das contagens em dois conjuntos disjuntos. -/
+/-- The counts in two disjoint sets have a trinomial law. -/
 theorem joint_law {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (hind : iIndepFun X P)
     {A B : Set ℝ} (hA : MeasurableSet A) (hB : MeasurableSet B) (hAB : Disjoint A B)
     {p q : ℝ} (hp : ∀ i, P.real (X i ⁻¹' A) = p) (hq : ∀ i, P.real (X i ⁻¹' B) = q)
@@ -256,9 +261,9 @@ theorem joint_law {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (hi
       have hk : ((k + 1 : ℕ) : ℝ) - 1 = (k : ℝ) := by push_cast; ring
       rw [hj, hk, ih (j + 1) (k + 1), ih j (k + 1), ih (j + 1) k, tri_succ_succ_succ]
 
-/-! ### Limite: duas Poisson independentes -/
+/-! ### Limit: two independent Poisson variables -/
 
-/-- **Limite trinomial → Poisson ⊗ Poisson**: se `n pₙ → α` e `n qₙ → β`, então
+/-- If `n pₙ → α` and `n qₙ → β`, then
 `tri(pₙ, qₙ, n, j, k) → (e^{−α} α^j / j!) (e^{−β} β^k / k!)`. -/
 theorem tri_tendsto {p q : ℕ → ℝ} {α β : ℝ} (hp : Tendsto (fun n => n * p n) atTop (𝓝 α))
     (hq : Tendsto (fun n => n * q n) atTop (𝓝 β)) (j k : ℕ) :
@@ -316,9 +321,9 @@ theorem tri_tendsto {p q : ℕ → ℝ} {α β : ℝ} (hp : Tendsto (fun n => n 
   simp only [tri, gbinom]
   ring
 
-/-- **Faixas de nível de um domínio de atração**: as excedências acima de `u₂ = aₙz₂ + bₙ` e
-entre `u₁ = aₙz₁ + bₙ` e `u₂` convergem conjuntamente para Poisson independentes de médias
-`Λ(z₂)` e `Λ(z₁) − Λ(z₂)`. -/
+/-- The exceedances above `u₂ = aₙz₂ + bₙ` and between `u₁ = aₙz₁ + bₙ` and `u₂` converge
+jointly to independent Poisson variables with means `Λ(z₂)` and `Λ(z₁) − Λ(z₂)`, where
+`Λ = tail ξ`. -/
 theorem levels_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i))
     (hind : iIndepFun X P) {F : ℝ → ℝ} (hF : ∀ i x, P.real {ω | X i ω ≤ x} = F x)
     {a b : ℕ → ℝ} {ξ z₁ z₂ : ℝ} (hle : ∀ n, a n * z₁ + b n ≤ a n * z₂ + b n)
@@ -364,7 +369,7 @@ theorem levels_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)
     ring
   exact tri_tendsto h2 hq j k
 
-/-! ### Retângulos do plano tempo × nível -/
+/-! ### Rectangles in the time × level plane -/
 
 omit [IsProbabilityMeasure P] in
 lemma measurable_countIn_shift_sig {X : ℕ → Ω → ℝ} {s : Set ℝ} (hs : MeasurableSet s)
@@ -374,10 +379,9 @@ lemma measurable_countIn_shift_sig {X : ℕ → Ω → ℝ} {s : Set ℝ} (hs : 
   exact Finset.measurable_sum _ fun i hi =>
     (measurable_const.indicator hs).comp (measurable_of_mem_sig (hS i (Finset.mem_range.mp hi)))
 
-/-- **Grade de retângulos**: para `K` blocos de tempo `{jn, …, jn + n − 1}` e duas faixas de
-valores disjuntas `Aₙ`, `Bₙ` com `n P(X ∈ Aₙ) → α` e `n P(X ∈ Bₙ) → β`, as `2K` contagens
-convergem conjuntamente para `2K` variáveis de Poisson independentes (médias `α` e `β`). São as
-leis finito-dimensionais do processo de Poisson limite sobre a grade. -/
+/-- For `K` time blocks `{jn, …, jn + n − 1}` and two disjoint sets `Aₙ`, `Bₙ` with
+`n P(X ∈ Aₙ) → α` and `n P(X ∈ Bₙ) → β`, the `2K` counts converge jointly to `2K` independent
+Poisson variables with means `α` and `β`. -/
 theorem rectangles_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i))
     (hind : iIndepFun X P) {A B : ℕ → Set ℝ} (hA : ∀ n, MeasurableSet (A n))
     (hB : ∀ n, MeasurableSet (B n)) (hAB : ∀ n, Disjoint (A n) (B n)) {p q : ℕ → ℝ}

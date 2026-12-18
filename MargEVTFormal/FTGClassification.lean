@@ -1,29 +1,27 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import MargEVTFormal.FTGRealT
 import MargEVTFormal.GEVMaxStable
 
 /-!
-# Teorema de Fisher–Tippett–Gnedenko
+# The Fisher–Tippett–Gnedenko theorem
 
-**Teorema** (`fisher_tippett_gnedenko`). Se F(a_n·x + b_n)^n → G(x) nos pontos de
-continuidade de G, com G não degenerada (`IsMaxLimit G`), então G é uma GEV: existem
-μ, σ > 0 e ξ com G(x) = `gevCDF μ σ ξ x` para todo x — a mesma `gevCDF` da dissertação
-(eq. `gev`, módulo `GEVMaxStable`), inclusive com a convenção fora do suporte.
+If `F(a_n x + b_n)^n → G(x)` at the continuity points of `G` and `G` is nondegenerate
+(`IsMaxLimit G`), then `G = gevCDF μ σ ξ` for some `μ`, `σ > 0` and `ξ`
+(`fisher_tippett_gnedenko`). Here `gevCDF` is the GEV distribution function of `GEVMaxStable`.
 
-Juntando as etapas (ver `FTG_PLANO.md`):
+From `FTGRealT` we get `G(x)^t = G(t^c x + β(t))` for all `t > 0`, with `β(t) = k log t` if
+`c = 0` and `β(t) = k (t^c − 1)` otherwise. This module solves that equation: `c = 0` gives the
+Gumbel case, `c < 0` the Fréchet case (`ξ = −c > 0`), and `c > 0` the reversed Weibull case
+(`ξ = −c < 0`). The converse, that every GEV is max-stable, is in `GEVMaxStable`.
 
-1. `maxLimit_realT` (etapas 2–4): G(x)^t = G(α(t)·x + β(t)) para todo t > 0, com
-   α(eᵘ), β(eᵘ) mensuráveis;
-2. `cauchy_relations` + `mult_measurable_eq_rpow` (etapa 5): α(t) = t^c;
-3. `beta_of_zero` / `beta_of_ne`: β(t) = k·log t (c = 0) ou k·(t^c − 1) (c ≠ 0);
-4. este módulo: resolve G(x)^t = G(t^c·x + β(t)).
-   * c = 0: G(z) = G(0)^{exp(z/k)}, k < 0 — Gumbel, ξ = 0;
-   * c > 0: G = 1 à direita de −k e G(−s − k) = q^{s^{1/c}} — Weibull reversa, ξ = −c < 0;
-   * c < 0: G = 0 à esquerda de −k e G(s − k) = p^{s^{1/c}} — Fréchet, ξ = −c > 0.
+## References
 
-A recíproca (toda GEV é max-estável, logo limite de máximos dela mesma) já está em
-`GEVMaxStable` (`maxStable_ne`, `maxStable_gumbel`, `gev_mem_own_MDA`).
-
-Referência: de Haan & Ferreira (2006), Teorema 1.1.3; Coles (2001), Teorema 3.1.1.
+* L. de Haan and A. Ferreira, Extreme Value Theory: An Introduction (2006), Theorem 1.1.3.
+* S. Coles, An Introduction to Statistical Modeling of Extreme Values (2001), Theorem 3.1.1.
 -/
 
 open Filter Topology Set Real
@@ -46,7 +44,7 @@ lemma zero_or_one_of_sq {y : ℝ} (h : y ^ (2 : ℝ) = y) : y = 0 ∨ y = 1 := b
   · exact Or.inl h
   · exact Or.inr (by linarith)
 
-/-! ## Avaliação da `gevCDF` -/
+/-! ### Evaluating `gevCDF` -/
 
 lemma gev_eval_pos {μ σ ξ z : ℝ} (hξ : ξ ≠ 0) (hb : 0 < 1 + ξ * ((z - μ) / σ)) :
     gevCDF μ σ ξ z = exp (-((1 + ξ * ((z - μ) / σ)) ^ (-1 / ξ))) := by
@@ -64,10 +62,10 @@ lemma pow_eval {L s c : ℝ} (hL : 0 < L) (hs : 0 ≤ s) (hc : c ≠ 0) :
     (L ^ c * s) ^ c⁻¹ = L * s ^ c⁻¹ := by
   rw [mul_rpow (rpow_nonneg hL.le _) hs, rpow_rpow_inv hL.le hc]
 
-/-! ## A equação-chave -/
+/-! ### The functional equation -/
 
-/-- Das etapas 2–5: G(x)^t = G(t^c·x + β(t)), com β mensurável em escala log e
-satisfazendo β(st) = s^c·β(t) + β(s). -/
+/-- `G(x)^t = G(t^c x + β(t))`, where `u ↦ β(eᵘ)` is measurable and
+`β(st) = s^c β(t) + β(s)`. -/
 theorem key_equation (h : IsMaxLimit G) :
     ∃ c : ℝ, ∃ β : ℝ → ℝ, (∀ t, 0 < t → ∀ x, G x ^ t = G (t ^ c * x + β t)) ∧
       Measurable (fun u => β (exp u)) ∧
@@ -81,7 +79,7 @@ theorem key_equation (h : IsMaxLimit G) :
   · rw [hst t ht x, hc t ht]
   · rw [(rel s t hs ht).2, hc s hs]
 
-/-! ## Caso c = 0: Gumbel -/
+/-! ### The case `c = 0`: Gumbel -/
 
 theorem classify_zero (hG : IsCDF G) (hnd : Nondegenerate G) {k : ℝ}
     (hE : ∀ t, 0 < t → ∀ x, G x ^ t = G (x + k * log t)) :
@@ -124,12 +122,12 @@ theorem classify_zero (hG : IsCDF G) (hnd : Nondegenerate G) {k : ℝ}
   rw [this, exp_add, exp_log hlam]
   ring
 
-/-! ## Caso c ≠ 0: Fréchet e Weibull reversa -/
+/-! ### The case `c ≠ 0`: Fréchet and reversed Weibull -/
 
 theorem classify_ne (hG : IsCDF G) (hnd : Nondegenerate G) {c k : ℝ} (hc : c ≠ 0)
     (hE : ∀ t, 0 < t → ∀ x, G x ^ t = G (t ^ c * x + k * (t ^ c - 1))) :
     ∃ μ σ ξ : ℝ, 0 < σ ∧ ∀ z, G z = gevCDF μ σ ξ z := by
-  -- G(s − k) = p^{s^{1/c}} e G(−s − k) = q^{s^{1/c}}
+  -- G(s − k) = p^{s^{1/c}} and G(−s − k) = q^{s^{1/c}}
   have hP : ∀ s, 0 < s → G (s - k) = G (1 - k) ^ s ^ c⁻¹ := by
     intro s hs
     have := hE (s ^ c⁻¹) (rpow_pos_of_pos hs _) (1 - k)
@@ -151,7 +149,7 @@ theorem classify_ne (hG : IsCDF G) (hnd : Nondegenerate G) {c k : ℝ} (hc : c �
   have hbot : Tendsto (fun s : ℝ => G (-s - k)) atTop (𝓝 0) :=
     hG.bot.comp (by simpa [sub_eq_add_neg] using
       tendsto_atBot_add_const_right atTop (-k) tendsto_neg_atTop_atBot)
-  -- qualquer z é s − k ou −s − k ou −k
+  -- every z is s − k, −s − k or −k with s > 0
   have hsplit : ∀ z, (0 < z + k ∧ z = (z + k) - k) ∨ (z + k < 0 ∧ z = -(-(z + k)) - k) ∨
       z = -k := by
     intro z
@@ -219,7 +217,7 @@ theorem classify_ne (hG : IsCDF G) (hnd : Nondegenerate G) {c k : ℝ} (hc : c �
         rw [this]; exact hneg _ (by linarith)
       · have : z = -k := by linarith
         rw [this]; exact hZ0
-  · -- c > 0: Weibull reversa, ξ = −c < 0
+  · -- c > 0: reversed Weibull, ξ = −c < 0
     have hci : 0 < c⁻¹ := inv_pos.2 hcp
     have hp : G (1 - k) = 1 := by
       refine le_antisymm (hG.le_one _) ?_
@@ -280,10 +278,9 @@ theorem classify_ne (hG : IsCDF G) (hnd : Nondegenerate G) {c k : ℝ} (hc : c �
       · have : z = -k := by linarith
         rw [this]; exact hZ1
 
-/-! ## O teorema -/
+/-! ### The theorem -/
 
-/-- **Teorema de Fisher–Tippett–Gnedenko.** Todo limite não degenerado de máximos
-normalizados é uma GEV. -/
+/-- Fisher–Tippett–Gnedenko: a nondegenerate limit of normalized maxima is a GEV. -/
 theorem fisher_tippett_gnedenko (h : IsMaxLimit G) :
     ∃ μ σ ξ : ℝ, 0 < σ ∧ ∀ x, G x = gevCDF μ σ ξ x := by
   have hG := h.1

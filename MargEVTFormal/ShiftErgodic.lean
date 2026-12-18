@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import Mathlib.Probability.ProductMeasure
 import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Dynamics.Ergodic.Ergodic
@@ -5,24 +10,17 @@ import Mathlib.MeasureTheory.Measure.MeasuredSets
 import Mathlib.MeasureTheory.Constructions.ProjectiveFamilyContent
 
 /-!
-# O deslocamento de uma sequência i.i.d. bilateral é ergódico
+# Ergodicity of the shift of a two-sided i.i.d. sequence
 
-Primeiro passo da ergodicidade do VAR (dissertação, cap. 3, `prop:var_stationary_law`, linhas
-3189 e 3205 a 3208: "Since an i.i.d. shift is ergodic, its measurable factor is also ergodic").
+On `Ω = ℤ → E` with the product measure `P = ⊗_{t ∈ ℤ} ν` (`iidLaw ν`), the shift
+`(Tω)_t = ω_{t+1}` preserves `P` (`measurePreserving_shift`) and is ergodic (`shift_ergodic`).
+This is used for the ergodicity of the VAR in the dissertation, Chapter 3.
 
-No espaço canônico `Ω = ℤ → E`, com a medida produto `P = ⊗_{t ∈ ℤ} ν` (`iidLaw ν`), o
-deslocamento `(Tω)_t = ω_{t+1}` preserva `P` (`measurePreserving_shift`) e é ergódico
-(`shift_ergodic`).
+## Proof sketch
 
-Prova (mistura em cilindros): um evento invariante `A` é aproximado em medida por um cilindro
-`B` que depende só das coordenadas num conjunto finito `s`. Para `N` grande, `s` e `s + N` são
-disjuntos, logo `B` e `T^{-N} B` são independentes: `P(B ∩ T^{-N}B) = P(B)²`. Como
-`T^{-N}A = A`, `P(A) = P(A ∩ T^{-N}A) ≈ P(B)² ≈ P(A)²`, com erro arbitrariamente pequeno;
-então `P(A) = P(A)²`, isto é, `P(A) ∈ {0, 1}`.
-
-Ingredientes do Mathlib: medida produto infinita (`Measure.infinitePi`), independência das
-coordenadas (`iIndepFun_infinitePi`), aproximação por um anel gerador
-(`exists_measure_symmDiff_lt_of_generateFrom_isSetRing`) e os cilindros mensuráveis.
+An invariant set `A` is approximated in measure by a cylinder `B` depending on finitely many
+coordinates `s`. For large `N`, `s` and `s + N` are disjoint, so `B` and `T^{-N} B` are
+independent and `P(A) = P(A ∩ T^{-N} A) ≈ P(B)² ≈ P(A)²`. Hence `P(A) ∈ {0, 1}`.
 -/
 
 open MeasureTheory ProbabilityTheory Set Function
@@ -67,7 +65,7 @@ end Aux
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- Deslocamento bilateral `(Tω)_t = ω_{t+1}`. -/
+/-- The two-sided shift `(Tω)_t = ω_{t+1}`. -/
 def shift (ω : ℤ → E) : ℤ → E := fun t => ω (t + 1)
 
 lemma measurable_shift : Measurable (shift (E := E)) :=
@@ -86,15 +84,15 @@ lemma shift_iterate (N : ℕ) (ω : ℤ → E) : shift^[N] ω = fun t => ω (t +
 
 variable (ν : Measure E) [IsProbabilityMeasure ν]
 
-/-- Lei de uma sequência i.i.d. bilateral de lei `ν`: o produto infinito `⊗_{t ∈ ℤ} ν`. -/
+/-- The law of a two-sided i.i.d. sequence with marginal `ν`: the product `⊗_{t ∈ ℤ} ν`. -/
 noncomputable abbrev iidLaw : Measure (ℤ → E) := Measure.infinitePi (fun _ : ℤ => ν)
 
-/-- As coordenadas canônicas são independentes sob `iidLaw ν`. -/
+/-- The coordinates are independent under `iidLaw ν`. -/
 lemma indep_coord : iIndepFun (fun (i : ℤ) (ω : ℤ → E) => ω i) (iidLaw ν) :=
   iIndepFun_infinitePi (P := fun _ : ℤ => ν) (X := fun _ : ℤ => (id : E → E))
     (fun _ => measurable_id)
 
-/-- **Estacionariedade**: o deslocamento preserva a lei i.i.d. -/
+/-- The shift preserves the i.i.d. law. -/
 theorem measurePreserving_shift : MeasurePreserving shift (iidLaw ν) (iidLaw ν) := by
   refine ⟨measurable_shift, ?_⟩
   refine Measure.eq_infinitePi (μ := fun _ : ℤ => ν) (fun s t ht => ?_)
@@ -111,8 +109,7 @@ theorem measurePreserving_shift : MeasurePreserving shift (iidLaw ν) (iidLaw ν
   rw [hpre, Measure.infinitePi_pi (μ := fun _ : ℤ => ν) (fun j _ => ht _), Finset.prod_map]
   simp
 
-/-- **Mistura em cilindros**: para `N` grande, um cilindro e o seu deslocado por `N` são
-independentes. -/
+/-- For large `N`, a cylinder and its shift by `N` are independent. -/
 lemma cylinder_mixing {s : Finset ℤ} {S : Set ((i : s) → E)} (hS : MeasurableSet S) :
     ∃ N : ℕ, (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s S ∩ shift^[N] ⁻¹' cylinder (α := fun _ : ℤ => E) s S) =
       (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s S) * (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s S) := by
@@ -154,7 +151,7 @@ lemma cylinder_mixing {s : Finset ℤ} {S : Set ((i : s) → E)} (hS : Measurabl
     exact key
   rw [key', hmp]
 
-/-- **O deslocamento i.i.d. bilateral é ergódico.** -/
+/-- The shift of a two-sided i.i.d. sequence is ergodic. -/
 theorem shift_ergodic : Ergodic shift (iidLaw ν) := by
   refine Ergodic.of_preimage_eq (measurePreserving_shift ν) (fun A hA hinv => ?_)
   have hinvN : ∀ N : ℕ, shift^[N] ⁻¹' A = A := by

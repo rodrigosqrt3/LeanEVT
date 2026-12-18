@@ -1,34 +1,35 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
 import MargEVTFormal.FTGQuantile
 
 /-!
-# Fisher–Tippett–Gnedenko, etapa 2b: convergência de tipos (Khintchine)
+# Convergence of types (Khintchine)
 
-**Teorema** (`convergence_of_types`). Sejam F_n funções de distribuição, G e G*
-distribuições não degeneradas, a_n, α_n > 0. Se
+Let F_n be distribution functions, G and G* nondegenerate distribution functions and
+a_n, α_n > 0. If F_n(a_n·x + b_n) → G(x) at the continuity points of G and
+F_n(α_n·x + β_n) → G*(x) at the continuity points of G*, then α_n/a_n → A > 0,
+(β_n − b_n)/a_n → B and G*(x) = G(A·x + B) for all x (`convergence_of_types`).
 
-  F_n(a_n·x + b_n) → G(x)   nos pontos de continuidade de G, e
-  F_n(α_n·x + β_n) → G*(x)  nos pontos de continuidade de G*,
+The proof uses quantiles (`FTGQuantile`): at two levels p₁ < p₂ where the pseudo-inverses
+of G and G* are continuous and separate points, the normalized quantiles converge; the
+ratio of differences gives A and one quantile gives B. The identity G* = G(A·x + B) holds
+off a countable set and extends to all x by right continuity.
 
-então α_n/a_n → A > 0, (β_n − b_n)/a_n → B e G*(x) = G(A·x + B) para todo x.
+## References
 
-Ou seja: duas normalizações que levam à mesma sequência a limites não degenerados
-diferem assintoticamente por uma transformação afim, e os limites são do mesmo tipo.
-É o que permite, nas etapas 3 e 4, comparar F^{nk} com F^n.
-
-Prova pelos quantis (`FTGQuantile`): em dois níveis p₁ < p₂ onde as pseudo-inversas
-de G e G* são contínuas e separam pontos, os quantis normalizados convergem; a razão
-das diferenças dá A e um dos quantis dá B. A igualdade G* = G(A·+B) vale fora de um
-conjunto enumerável e se estende a todo x pela continuidade à direita.
-
-Referência: Resnick (1987), Prop. 0.2; de Haan & Ferreira (2006), Teorema 1.1.2;
-Leadbetter, Lindgren & Rootzén (1983), Teorema 1.2.3.
+* Resnick (1987), Proposition 0.2
+* de Haan & Ferreira (2006), Theorem 1.1.2
+* Leadbetter, Lindgren & Rootzén (1983), Theorem 1.2.3
 -/
 
 open Filter Topology Set
 
 namespace MargEVTFormal.FTG
 
-/-- Dois níveis de quantil onde as duas pseudo-inversas são contínuas e separam pontos. -/
+/-- Two quantile levels at which both pseudo-inverses are continuous and separate points. -/
 lemma exists_two_levels {G G' : ℝ → ℝ} (hG : IsCDF G) (hG' : IsCDF G')
     (hnd : Nondegenerate G) (hnd' : Nondegenerate G') :
     ∃ p₁ p₂ : ℝ, 0 < p₁ ∧ p₁ < 1 ∧ 0 < p₂ ∧ p₂ < 1 ∧
@@ -57,7 +58,7 @@ lemma exists_two_levels {G G' : ℝ → ℝ} (hG : IsCDF G) (hG' : IsCDF G')
   · calc qinv G' p₁ ≤ x₁ := (qinv_le_iff hG' hp₁.1 hp₁1 x₁).2 hp₁G'.le
       _ < qinv G' p₂ := (lt_qinv_iff hG' hp₂0 hp₂.2 x₁).2 hG'p₂
 
-/-- **Convergência de tipos** (Khintchine). -/
+/-- Convergence of types (Khintchine). -/
 theorem convergence_of_types {F : ℕ → ℝ → ℝ} (hF : ∀ n, IsCDF (F n))
     {G G' : ℝ → ℝ} (hG : IsCDF G) (hG' : IsCDF G')
     (hnd : Nondegenerate G) (hnd' : Nondegenerate G')
@@ -70,7 +71,7 @@ theorem convergence_of_types {F : ℕ → ℝ → ℝ} (hF : ∀ n, IsCDF (F n))
     exists_two_levels hG hG' hnd hnd'
   have hH : ∀ n, IsCDF (fun x => F n (a n * x + b n)) := fun n => (hF n).comp_affine (ha n) _
   have hK : ∀ n, IsCDF (fun x => F n (α n * x + β n)) := fun n => (hF n).comp_affine (hα n) _
-  -- quantis normalizados convergem
+  -- the normalized quantiles converge
   have q : ∀ p, 0 < p → p < 1 → ContinuousAt (qinv G) p →
       Tendsto (fun n => (qinv (F n) p - b n) / a n) atTop (𝓝 (qinv G p)) := by
     intro p hp0 hp1 hc
@@ -112,7 +113,7 @@ theorem convergence_of_types {F : ℕ → ℝ → ℝ} (hF : ∀ n, IsCDF (F n))
     field_simp
     ring
   refine ⟨A, B, hA0, hA, hB, ?_⟩
-  -- igualdade nos pontos bons
+  -- equality at points of continuity
   have heq : ∀ x, ContinuousAt G' x → ContinuousAt G (A * x + B) → G' x = G (A * x + B) := by
     intro x hx hx'
     have t2 := tendsto_moving hG hH h1 ((hA.mul_const x).add hB) hx'
@@ -121,7 +122,7 @@ theorem convergence_of_types {F : ℕ → ℝ → ℝ} (hF : ∀ n, IsCDF (F n))
     have := (ha n).ne'
     field_simp
     ring
-  -- extensão a todo x pela continuidade à direita
+  -- extend to all x by right continuity
   have hinj : Function.Injective (fun x : ℝ => A * x + B) := fun x y h =>
     mul_left_cancel₀ hA0.ne' (add_right_cancel h)
   set E := {x | ¬ContinuousAt G' x} ∪ (fun x => A * x + B) ⁻¹' {y | ¬ContinuousAt G y}

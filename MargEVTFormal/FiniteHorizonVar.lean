@@ -1,55 +1,33 @@
 /-
-Formalização da Equação `finite_horizon_acf_variance` (dissertação, cap. 3,
-03_methodology.tex, linhas 3233 a 3241): a variância exata da média de `J`
-termos de uma série estacionária,
-
-  Var((1/J) Σ_{k=1}^J f_k) = (σ_f²/J) [1 + 2 Σ_{h=1}^{J-1} (1 - h/J) ρ_f(h)].
-
-## Como ler este arquivo (para a defesa)
-
-São dois passos, e só o primeiro usa probabilidade.
-
-1. **Variância de uma soma = soma de todas as covariâncias**:
-   `Var(Σ_k f_k) = Σ_j Σ_k Cov(f_j, f_k)` (lema `variance_fun_sum'` do
-   Mathlib, para variáveis com segundo momento finito). Com
-   estacionariedade, `Cov(f_j, f_k) = σ² ρ(|j - k|)`.
-2. **Contagem** (`double_sum_toeplitz`, pura álgebra de somas finitas): numa
-   matriz `J × J` cujas entradas só dependem da distância `|j - k|`, a
-   diagonal (`h = 0`) tem `J` entradas e cada uma das duas diagonais à
-   distância `h ≥ 1` tem `J - h`:
-
-     `Σ_{j,k} c(|j-k|) = J c(0) + 2 Σ_{h=1}^{J-1} (J - h) c(h)`.
-
-   Dividindo por `J²` e usando `c(h) = σ² ρ(h)`, `ρ(0) = 1`, sai a fórmula.
-
-## Mapa (texto → Lean)
-
-* `f_k = f(V_k)` (linha 3234) → `f : ℕ → Ω → ℝ` (anos/passos `0, ..., J-1`
-  no Lean; `1, ..., J` no texto: só muda o nome do índice).
-* "stationary scalar summary with variance σ_f² and autocorrelation ρ_f(h)"
-  → hipóteses `hcov : Cov(f_j, f_k) = σ² ρ(|j - k|)` e `hρ0 : ρ(0) = 1`.
-  É exatamente estacionariedade de segunda ordem (a lei completa não
-  importa).
-* Eq. `finite_horizon_acf_variance` → `var_mean_stationary`.
-
-## Hipóteses explícitas
-
-1. `f_k ∈ L²` (variância finita), implícito no texto ao falar de σ_f².
-2. `J ≥ 1`.
-3. Só se usa estacionariedade de SEGUNDA ORDEM (covariância depende só da
-   distância); não se usa que `f_k = f(V_k)` venha do VAR. A fórmula vale
-   para qualquer série com essa estrutura de covariância.
-
-Nada é falso no texto.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import Mathlib
+
+/-!
+# Variance of the mean of a stationary series over a finite horizon
+
+For f_0, …, f_{J-1} with finite second moment and Cov(f_j, f_k) = σ² ρ(|j − k|),
+ρ(0) = 1,
+
+  Var((1/J) Σ_k f_k) = (σ²/J) [1 + 2 Σ_{h=1}^{J-1} (1 − h/J) ρ(h)]
+
+(`var_mean_stationary`; the dissertation, Chapter 3). The variance of the sum is the sum
+of all covariances (`variance_fun_sum'`), and `double_sum_toeplitz` counts the entries
+of a J × J matrix depending only on |j − k|:
+Σ_{j,k} c(|j − k|) = J c(0) + 2 Σ_{h=1}^{J-1} (J − h) c(h).
+
+Only second-order stationarity is used; the series need not come from the VAR.
+Indices run over 0, …, J − 1 instead of 1, …, J.
+-/
 
 open MeasureTheory ProbabilityTheory Finset
 
 namespace MargEVT
 namespace FiniteHorizonVar
 
-/-- Reflexão: `Σ_{j<J} c(J - j) = Σ_{h=1}^{J} c(h)`. -/
+/-- Reflection: `Σ_{j<J} c(J - j) = Σ_{h=1}^{J} c(h)`. -/
 lemma sum_reflect (c : ℕ → ℝ) (J : ℕ) :
     ∑ j ∈ range J, c (J - j) = ∑ h ∈ Ico 1 (J + 1), c h := by
   refine Finset.sum_nbij' (fun j => J - j) (fun h => J - h) ?_ ?_ ?_ ?_ ?_
@@ -68,7 +46,7 @@ lemma sum_reflect (c : ℕ → ℝ) (J : ℕ) :
   · intro j _
     rfl
 
-/-- **Contagem das diagonais** (passo 2):
+/-- Counting the diagonals of a Toeplitz matrix:
 `Σ_{j,k<J} c(|j-k|) = J c(0) + 2 Σ_{h=1}^{J-1} (J - h) c(h)`. -/
 theorem double_sum_toeplitz (c : ℕ → ℝ) (J : ℕ) :
     ∑ j ∈ range J, ∑ k ∈ range J, c (Nat.dist j k) =
@@ -78,7 +56,7 @@ theorem double_sum_toeplitz (c : ℕ → ℝ) (J : ℕ) :
   | succ J ih =>
     rcases Nat.eq_zero_or_pos J with rfl | hJ
     · simp [Nat.dist]
-    -- separa a última linha e a última coluna
+    -- split off the last row and column
     have hcol : ∀ j ∈ range J, c (Nat.dist j J) = c (J - j) := by
       intro j hj
       simp only [Finset.mem_coe, Finset.coe_range, Finset.coe_Ico, Set.mem_Iio, Set.mem_Ico, mem_range, mem_Ico] at *
@@ -111,10 +89,8 @@ theorem double_sum_toeplitz (c : ℕ → ℝ) (J : ℕ) :
     push_cast
     ring
 
-/-- **Eq. `finite_horizon_acf_variance`.** Se `f_0, ..., f_{J-1}` têm
-segundo momento finito e covariância estacionária
-`Cov(f_j, f_k) = σ² ρ(|j - k|)` com `ρ(0) = 1`, então
-`Var((1/J) Σ f_k) = (σ²/J) [1 + 2 Σ_{h=1}^{J-1} (1 - h/J) ρ(h)]`. -/
+/-- If `f_0, ..., f_{J-1}` are in `L²` with `Cov(f_j, f_k) = σ² ρ(|j - k|)` and
+`ρ(0) = 1`, then `Var((1/J) Σ f_k) = (σ²/J) [1 + 2 Σ_{h=1}^{J-1} (1 - h/J) ρ(h)]`. -/
 theorem var_mean_stationary {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] (f : ℕ → Ω → ℝ) (J : ℕ) (hJ : 0 < J)
     (hf : ∀ k, MemLp (f k) 2 P) (σ2 : ℝ) (ρ : ℕ → ℝ)

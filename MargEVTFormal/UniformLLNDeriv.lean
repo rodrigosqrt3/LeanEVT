@@ -1,61 +1,43 @@
 /-
-Fecha a lacuna declarada em `MCRootCLT.lean` (hipótese 3): a **lei uniforme
-dos grandes números** para as derivadas de Monte Carlo (dissertação, cap. 3,
-03_methodology.tex, prova de `prop:mc_root_clt`, linhas 3576 a 3580, que cita
-Newey e McFadden 1994, Lemma 2.4).
-
-## Como ler este arquivo (para a defesa)
-
-O Lemma 2.4 de Newey e McFadden diz: se `a(v, z)` é contínua em `z` num
-compacto `I_T`, os `v^{(r)}` são i.i.d. e `E sup_{z ∈ I_T} |a(v, z)| < ∞`,
-então `sup_{z ∈ I_T} |n⁻¹ Σ_r a(v^{(r)}, z) - E a(v, z)| → 0` e `E a(·, z)` é
-contínua.
-
-A prova aqui é curta porque usa uma ideia só: **uma função contínua de `z`
-num compacto é UM ponto do espaço de Banach `C(I_T)`**, com a norma do
-supremo. Os `W_r = a(v^{(r)}, ·)` viram variáveis aleatórias i.i.d. com
-valores em `C(I_T)`, e a hipótese de envelope, `E sup_z |a(v, z)| < ∞`, é
-exatamente `E ‖W_0‖_∞ < ∞`, isto é, `W_0` integrável (Bochner). A lei forte
-dos grandes números do Mathlib vale em qualquer espaço de Banach
-(`ProbabilityTheory.strong_law_ae`, versão de Etemadi): a média
-`n⁻¹ Σ W_r` converge q.c. para `E W_0` NA NORMA DO SUPREMO, que é a
-convergência uniforme em `z` (`ulln`). Avaliar em `z` comuta com a integral
-(`ContinuousMap.integral_apply`), então o limite é `z ↦ E a(v, z)`, que é
-contínua por ser um elemento de `C(I_T)`.
-
-Com isso, `mc_root_clt_ulln` é a `mc_root_clt` de `MCRootCLT.lean` SEM a
-hipótese de ULLN (`hULLN`) e SEM a hipótese de continuidade de
-`∂G_Π/∂z` (`hDc`): as duas passam a ser provadas a partir das derivadas
-`∂G(z | v^{(r)})/∂z` serem i.i.d. em `C(I_T)` com envelope integrável.
-
-## Mapa (texto → Lean)
-
-* `I_T = [a, b]` → `Icc a b` (o compacto do texto); funções em `ℝ` são lidas
-  em `I_T` pela projeção `projIcc` (fora de `[a, b]` não importa).
-* `∂G(z | v^{(r)})/∂z`, `z ∈ I_T` → `W r ω : C(Icc a b, ℝ)`.
-* `Ď_n(z)` (linha 3569) → `mcMean (fun r ω => W r ω (projIcc a b hab z)) n ω`.
-* `∂G_Π/∂z(z) = E ∂G(z | v)/∂z` → `∫ ω, W 0 ω (projIcc a b hab z) ∂P`.
-* Lemma 2.4 de Newey e McFadden → `ulln`, `ulln_Icc`.
-
-## Hipóteses (comparação com o texto)
-
-1. `W_r` i.i.d. (independência dois a dois basta) como variáveis aleatórias
-   com valores em `C(I_T)`, com uma σ-álgebra qualquer em `C(I_T)` (a de
-   Borel, na prática). Na dissertação, `v^{(r)}` são i.i.d. de `Π` e
-   `W_r = ∂G(· | v^{(r)})/∂z` é uma função fixa de `v^{(r)}`; a passagem
-   "função mensurável de i.i.d. é i.i.d." não está aqui (é `IndepFun.comp`
-   do Mathlib, mas pede a mensurabilidade de `v ↦ ∂G(· | v)/∂z` como
-   aplicação em `C(I_T)`, que é uma hipótese de regularidade do modelo).
-2. `W_0` integrável no sentido de Bochner = fortemente mensurável +
-   `E ‖W_0‖_∞ < ∞` (o envelope do Lemma 2.4).
-3. A σ-álgebra de `C(I_T)` é a de Borel (`BorelSpace`), exigência da lei
-   forte do Mathlib para variáveis com valores num espaço de Banach.
-4. A conclusão é QUASE CERTA (o texto pede só em probabilidade, linha 3579,
-   que é mais fraco).
-
-Nada é falso no texto.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import MargEVTFormal.MCRootCLT
+
+/-!
+# Uniform law of large numbers for the Monte Carlo derivatives
+
+Removes two hypotheses of `MCRootCLT.mc_root_clt`: the uniform law of large numbers
+(`hULLN`) and the continuity of ∂G_Π/∂z (`hDc`), used in the proof of the Monte Carlo
+root CLT in the dissertation, Chapter 3 (which cites Newey and McFadden 1994,
+Lemma 2.4).
+
+A continuous function of z on a compact set I_T is a point of the Banach space C(I_T)
+with the sup norm. If W_r = a(v^{(r)}, ·) are i.i.d. in C(I_T) and E ‖W_0‖_∞ < ∞, the
+strong law in Banach spaces (`ProbabilityTheory.strong_law_ae`) gives
+n⁻¹ Σ W_r → E W_0 almost surely in sup norm, i.e. uniformly in z (`ulln`). Evaluation
+commutes with the integral, so the limit is z ↦ E a(v, z), which is continuous.
+`mc_root_clt_ulln` is `mc_root_clt` without `hULLN` and `hDc`.
+
+The intervals I_T = [a, b] are `Icc a b`, and functions on ℝ are read on I_T through
+`projIcc`.
+
+## Implementation notes
+
+* The W_r are assumed pairwise independent and identically distributed as random
+  variables in C(I_T) with the Borel σ-algebra. In the dissertation W_r is a fixed
+  function of the i.i.d. draws v^{(r)}; deducing this from the measurability of
+  v ↦ ∂G(· | v)/∂z as a map into C(I_T) is not done here.
+* Integrability of W_0 in the Bochner sense is the envelope condition of Lemma 2.4.
+* The conclusion is almost sure convergence, stronger than the convergence in
+  probability used in the dissertation.
+
+## References
+
+* W. K. Newey and D. McFadden, Large sample estimation and hypothesis testing (1994),
+  Lemma 2.4
+-/
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
 
@@ -67,10 +49,9 @@ open MCRootCLT
 variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
   {P : Measure Ω} {P' : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure P']
 
-/-- **Lei uniforme dos grandes números** (Newey e McFadden 1994, Lemma 2.4,
-versão quase certa). `K` compacto, `W_r` i.i.d. com valores em `C(K, ℝ)` e
-`E ‖W_0‖_∞ < ∞`. Então, quase certamente,
-`n⁻¹ Σ_{r<n} W_r(·) → E W_0(·)` uniformemente em `K`. -/
+/-- Uniform law of large numbers (Newey and McFadden 1994, Lemma 2.4, almost sure
+version). If `K` is compact and `W_r` are i.i.d. in `C(K, ℝ)` with `E ‖W_0‖_∞ < ∞`, then
+almost surely `n⁻¹ Σ_{r<n} W_r → E W_0` uniformly on `K`. -/
 theorem ulln {K : Type*} [TopologicalSpace K] [CompactSpace K] [MeasurableSpace C(K, ℝ)] [BorelSpace C(K, ℝ)]
     (W : ℕ → Ω → C(K, ℝ)) (hint : Integrable (W 0) P)
     (hindep : Pairwise (fun i j => IndepFun (W i) (W j) P))
@@ -89,8 +70,7 @@ theorem ulln {K : Type*} [TopologicalSpace K] [CompactSpace K] [MeasurableSpace 
   rw [e1, e2]
   exact hu
 
-/-- A mesma lei em `I_T = [a, b]`, lida em `ℝ` pela projeção `projIcc`,
-com a média de Monte Carlo `mcMean` de `MCRootCLT.lean`. -/
+/-- `ulln` on `[a, b]`, read on `ℝ` through `projIcc` and written with `mcMean`. -/
 theorem ulln_Icc {a b : ℝ} (hab : a ≤ b) [MeasurableSpace C(Icc a b, ℝ)] [BorelSpace C(Icc a b, ℝ)]
     (W : ℕ → Ω → C(Icc a b, ℝ)) (hint : Integrable (W 0) P)
     (hindep : Pairwise (fun i j => IndepFun (W i) (W j) P))
@@ -107,7 +87,7 @@ theorem ulln_Icc {a b : ℝ} (hab : a ≤ b) [MeasurableSpace C(Icc a b, ℝ)] [
   rw [e]
   exact h
 
-/-- O limite `z ↦ E W_0(z)` é contínuo (a outra metade do Lemma 2.4). -/
+/-- The limit `z ↦ E W_0(z)` is continuous. -/
 theorem mean_continuous {a b : ℝ} (hab : a ≤ b) [MeasurableSpace C(Icc a b, ℝ)] [BorelSpace C(Icc a b, ℝ)]
     (W : ℕ → Ω → C(Icc a b, ℝ)) (hint : Integrable (W 0) P) :
     Continuous (fun x => ∫ ω', W 0 ω' (projIcc a b hab x) ∂P) := by
@@ -118,12 +98,10 @@ theorem mean_continuous {a b : ℝ} (hab : a ≤ b) [MeasurableSpace C(Icc a b, 
   rw [e]
   exact (ContinuousMap.continuous _).comp continuous_projIcc
 
-/-- **`mc_root_clt` sem as hipóteses `hULLN` e `hDc`.** As mesmas hipóteses
-de `MCRootCLT.mc_root_clt`, exceto que as derivadas de Monte Carlo são
-`Ď_n(x) = n⁻¹ Σ_r W_r(x)` com `W_r = ∂G(· | v^{(r)})/∂z` i.i.d. em
-`C([a, b])` e integráveis (envelope), e `g_z = E W_0(z_T)`. Conclusão:
-`√n (ẑ_n - z_T) →d N(0, s_T²/g_z²)` (escrito, como em `MCRootCLT`, como a lei
-de `Y · (-1/g_z)` com `Y ~ N(0, s_T²)`). -/
+/-- `MCRootCLT.mc_root_clt` without `hULLN` and `hDc`: the Monte Carlo derivatives are
+`n⁻¹ Σ_r W_r(x)` with `W_r` i.i.d. and integrable in `C([a, b])`, and `g = E W_0(z)`.
+Then `√n (ẑ_n - z) → N(0, s²/g²)` in distribution, written as the law of `Y · (-1/g)`
+with `Y ~ N(0, s²)`. -/
 theorem mc_root_clt_ulln {Gc : ℝ → ℕ → Ω → ℝ} {a b : ℝ} (hab : a ≤ b)
     [MeasurableSpace C(Icc a b, ℝ)] [BorelSpace C(Icc a b, ℝ)] {W : ℕ → Ω → C(Icc a b, ℝ)}
     {zhat : ℕ → Ω → ℝ} {Y : Ω' → ℝ} {z p g : ℝ}

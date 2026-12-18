@@ -1,104 +1,34 @@
 /-
-Formalização da Proposição "Stable VAR and the induced annual trajectory law"
-(dissertação, cap. 3, `prop:var_stationary_law`, 03_methodology.tex, linhas
-3179 a 3214), com o gerador `eq:var_generator` (linhas 3157 a 3160), a
-condição de raízes / raio espectral `ρ(F) < 1` (linhas 3166 a 3177) e a
-observação "Finite burn-in does not give the exact target" (linhas 3338 a 3345).
-
-## Como ler este arquivo (para a defesa)
-
-A ideia inteira cabe numa frase: **ρ(F) < 1 quer dizer que os choques morrem
-geometricamente**. Escrevendo o VAR(p) na forma companheira,
-`S_k = c + F S_{k-1} + E_k`, e iterando para trás, o estado de hoje é
-
-  `S_t = F^t S_0 + Σ_{k<t} F^k (c + E_{t-k})`.
-
-Um choque que entrou há `k` passos pesa `F^k`. O raio espectral `ρ(F)` é o
-maior módulo de autovalor de `F` (autovalores COMPLEXOS: uma rotação pode não
-ter autovalor real nenhum). A fórmula de Gelfand diz que `‖F^k‖^{1/k} → ρ(F)`;
-logo, se `ρ(F) < r < 1`, a partir de algum `k` vale `‖F^k‖ ≤ r^k`, e no
-total `‖F^k‖ ≤ C r^k` para todo `k`. Daí sai tudo:
-
-* a série `Σ F^k` converge e é a inversa de `I - F` (série de Neumann, a
-  "série geométrica de matrizes");
-* o estado inicial é esquecido: duas trajetórias com os mesmos choques e
-  pontos de partida diferentes diferem, no instante `t`, exatamente por
-  `F^t (x₀ - y₀)`, que vai a zero;
-* a média estacionária é `m = (I - F)⁻¹ c`, o único ponto fixo de `m = c + F m`;
-* a covariância estacionária é `Σ∞ = Σ_k F^k Q (F^k)ᵀ` (converge porque cada
-  termo é da ordem de `r^{2k}`), resolve a equação de Lyapunov discreta
-  `Σ∞ = F Σ∞ Fᵀ + Q` e é a única solução;
-* burn-in finito `b`: o desvio em relação à trajetória estacionária é
-  exatamente `F^b (x₀ - y₀)` (na média) e `F^b (V₀ - Σ∞) (F^b)ᵀ` (na
-  covariância): pequeno, da ordem de `r^b` e `r^{2b}`, mas em geral NÃO nulo.
-  É isso que diz a observação da linha 3338.
-* Com choques gaussianos, a lei gaussiana `N(m, Σ∞)` é invariante: se
-  `S_{k-1} ~ N(m, Σ∞)` e o choque novo é independente, `S_k ~ N(m, Σ∞)`.
-  Com isso, a lei de um bloco anual (estado inicial + choques do ano, passados
-  por uma transformação fixa) é a mesma qualquer que seja o ano de início:
-  é a lei `Π` da proposição.
-
-## Mapa (texto → Lean)
-
-* `ρ(F) < 1` (linha 3176) → `rho F < 1`, com `rho F` o raio espectral
-  complexo de `F` (`spectralRadius ℂ`).
-* "for a suitable matrix norm, ‖F^r‖ decays geometrically" (linha 3202) →
-  `geomDecay_of_rho_lt_one` (aqui com a norma-operador `ℓ∞`; qualquer norma
-  serve, mudando a constante `C`).
-* Série de Neumann → `GeomDecay.summable`, `one_sub_mul_tsum`,
-  `inv_one_sub_eq_tsum`.
-* Iteração para trás (linha 3203) → `path_eq`.
-* Unicidade / esquecimento (linhas 3205 a 3207) → `path_sub`,
-  `tendsto_path_sub`, `norm_path_sub_le`.
-* Média → `stationary_mean_fixed`, `stationary_mean_unique`,
-  `mean_tendsto`.
-* Covariância → `summable_covTerm`, `lyapunov`, `lyapunov_unique`,
-  `covPath_sub`, `covPath_tendsto`.
-* Burn-in (linha 3338) → `burnin_mean_exact`, `burnin_mean_bound`,
-  `burnin_not_exact_example`, `covPath_sub`, `covPath_burnin_bound`.
-* Lei gaussiana estacionária ("unique ... stationary Gaussian solution",
-  linhas 3183 a 3184; "started from its stationary distribution", linha 3217)
-  → `statCov_posSemidef`, `stationary_gaussian_invariant` (a normal
-  `N((I - F)⁻¹ c, Σ∞)` é invariante), `gaussian_law_stationary` (a cadeia
-  iniciada nela fica nela), `lyapunov_solution_eq_statCov` (nenhuma outra
-  covariância gaussiana é invariante).
-* Lei do bloco anual (linhas 3191 a 3195 e 3211 a 3213) →
-  `law_stationary_of_invariant`, `block_law_indep_start`.
-
-## Hipóteses e escolhas explícitas (ver o relatório)
-
-1. Trabalhamos direto na forma companheira `S_k = c + F S_{k-1} + E_k`
-   (o texto escreve o VAR(p) sem intercepto, `c = 0`, linha 3158; deixamos
-   `c` geral). A passagem VAR(p) → forma companheira é álgebra de blocos e
-   não foi formalizada; a equivalência "raízes de det(I - Σ Φ_i z^i) fora do
-   círculo ⇔ ρ(F) < 1" (linhas 3173 a 3177, Lütkepohl §2.1) também não: a
-   formalização parte de `ρ(F) < 1`.
-2. `ρ(F)` é tomado sobre ℂ. Sobre ℝ o espectro de uma matriz real só vê os
-   autovalores reais, e "ρ_ℝ(F) < 1" seria uma hipótese errada.
-3. Na covariância, `Q` é a covariância do choque da forma companheira
-   (`Q = diag(Σ, 0, ..., 0)` em blocos, com o `Σ` da linha 3158). O texto usa
-   `Σ` para a covariância das inovações; aqui `Σ∞` é a covariância
-   estacionária do estado, para não confundir.
-4. As partes de recursão, média e covariância são determinísticas: valem
-   trajetória a trajetória (para cada sequência de choques). Que a média e a
-   covariância do processo aleatório seguem as recursões `m_{t} = c + F m_{t-1}`
-   e `V_t = F V_{t-1} Fᵀ + Q` é linearidade da esperança e independência entre
-   `S_{t-1}` e `E_t`; esse passo não foi formalizado aqui. Na parte de leis,
-   a independência entra como hipótese explícita.
-5. Fechado em módulos posteriores: a representação MA(∞) como série
-   aleatória quase certamente convergente (`VARMAInfinity`, `VARMAInfinityL2`),
-   a ergodicidade (`VARErgodic`), a unicidade da solução estacionária como
-   processo (`VARUnique`) e a gaussianidade (`VARGaussian`). Aqui (a
-   unicidade é provada no nível das leis/momentos: média e covariância
-   estacionárias são únicas, e qualquer estado inicial é esquecido
-   geometricamente, trajetória a trajetória). Também não está aqui a
-   afirmação de que uma lei invariante qualquer (não só gaussiana) tem de ser
-   `N(m, Σ∞)`; isso pediria o limite em lei de `F^t S_0 + Σ_{k<t} F^k E_{t-k}`.
-6. Na lei do bloco anual, a independência entre o estado no início do ano e
-   os choques do ano é hipótese (causalidade do VAR), e a transformação
-   `Φ` (recursão + sazonalidade + covariáveis) só precisa ser mensurável.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import Mathlib
+
+/-!
+# Stable VAR: geometric decay, stationary moments and stationary law
+
+For the companion form `S_k = c + F S_{k-1} + E_k` with `ρ(F) < 1` (`ρ` the complex spectral
+radius), `‖F^k‖ ≤ C r^k` for some `r < 1` and `(I - F)⁻¹ = Σ_k F^k`. Pathwise, the initial
+state is forgotten geometrically; the stationary mean `(I - F)⁻¹ c` and the stationary
+covariance `Σ∞ = Σ_k F^k Q (F^k)ᵀ` are the unique solutions of their fixed-point and Lyapunov
+equations; after a finite burn-in the error is small but in general nonzero. With Gaussian
+shocks, `N((I - F)⁻¹ c, Σ∞)` is invariant, and the law of an annual block does not depend on
+the starting year. This is the proposition on the stationary law of the VAR in the
+dissertation, Chapter 3. Here `Q` is the shock covariance of the companion form.
+
+## Not formalized
+
+* The passage from VAR(p) to companion form, and the equivalence between the root condition
+  on `det(I - Σ Φ_i z^i)` and `ρ(F) < 1` (Lütkepohl, §2.1).
+* That the mean and covariance of the random process follow the recursions proved here
+  pathwise.
+* That every invariant law, not only Gaussian ones, is `N((I - F)⁻¹ c, Σ∞)`.
+
+The MA(∞) representation is in `VARMAInfinity` and `VARMAInfinityL2`, ergodicity in
+`VARErgodic`, uniqueness of the stationary process in `VARUnique`, and Gaussianity in
+`VARGaussian`.
+-/
 
 open Filter Topology MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal Matrix
@@ -106,22 +36,19 @@ open scoped ENNReal NNReal Matrix
 namespace MargEVT
 namespace VAR
 
-/-! ## Camada 1a: decaimento geométrico numa álgebra normada qualquer -/
+/-! ## Geometric decay in a normed algebra -/
 
 section Abstract
 
 variable {A : Type*} [NormedRing A]
 
-/-- `F` tem **decaimento geométrico** se existem `C ≥ 0` e `0 ≤ r < 1` com
-`‖F^k‖ ≤ C r^k` para todo `k`. É a frase "‖F^r‖ decays geometrically" da
-prova (linha 3202). -/
+/-- `F` has geometric decay if `‖F^k‖ ≤ C r^k` for all `k`, for some `C ≥ 0` and
+`0 ≤ r < 1`. -/
 def GeomDecay (F : A) : Prop :=
   ∃ C r : ℝ, 0 ≤ C ∧ 0 ≤ r ∧ r < 1 ∧ ∀ k : ℕ, ‖F ^ k‖ ≤ C * r ^ k
 
-/-- **Gelfand ⇒ decaimento geométrico.** Numa álgebra de Banach complexa,
-raio espectral `< 1` implica `‖a^k‖ ≤ C r^k` com `r < 1`.
-Ideia: a fórmula de Gelfand dá `‖a^k‖^{1/k} → ρ(a) < r`, então
-`‖a^k‖ ≤ r^k` para `k ≥ N`; os finitos `k < N` cabem na constante `C`. -/
+/-- In a complex Banach algebra, spectral radius `< 1` implies `‖a^k‖ ≤ C r^k` with `r < 1`.
+Gelfand's formula gives `‖a^k‖ ≤ r^k` for `k ≥ N`; the finitely many `k < N` go into `C`. -/
 theorem geomDecay_of_spectralRadius_lt_one {B : Type*} [NormedRing B] [NormedAlgebra ℂ B]
     [CompleteSpace B] (a : B) (h : spectralRadius ℂ a < 1) : GeomDecay a := by
   obtain ⟨r, hr0, hρr, hr1⟩ := ENNReal.lt_iff_exists_real_btwn.1 h
@@ -136,13 +63,13 @@ theorem geomDecay_of_spectralRadius_lt_one {B : Type*} [NormedRing B] [NormedAlg
   refine ⟨1 + ∑ k ∈ Finset.range N', ‖a ^ k‖ / r ^ k, r, by linarith, hr0, hr1', fun k => ?_⟩
   have hrk : 0 < r ^ k := pow_pos hrpos k
   rcases lt_or_ge k N' with hk | hk
-  · -- poucos termos iniciais: absorvidos na constante
+  · -- finitely many initial terms: absorbed into the constant
     have h1 : ‖a ^ k‖ / r ^ k ≤ 1 + ∑ k ∈ Finset.range N', ‖a ^ k‖ / r ^ k := by
       have := Finset.single_le_sum (f := fun k => ‖a ^ k‖ / r ^ k)
         (fun i _ => div_nonneg (norm_nonneg _) (pow_nonneg hr0 _)) (Finset.mem_range.2 hk)
       linarith
     rwa [div_le_iff₀ hrk] at h1
-  · -- a partir de N: Gelfand dá ‖a^k‖ ≤ r^k
+  · -- from N on, Gelfand gives ‖a^k‖ ≤ r^k
     have hkN : N ≤ k := le_trans (le_max_left _ _) hk
     have hk1 : k ≠ 0 := by
       have := le_trans (le_max_right N 1) hk
@@ -157,7 +84,7 @@ theorem geomDecay_of_spectralRadius_lt_one {B : Type*} [NormedRing B] [NormedAlg
 
 variable {F : A}
 
-/-- Com decaimento geométrico, `F^k → 0`. -/
+/-- With geometric decay, `F^k → 0`. -/
 theorem GeomDecay.tendsto_pow_zero (h : GeomDecay F) :
     Tendsto (fun k : ℕ => F ^ k) atTop (𝓝 0) := by
   obtain ⟨C, r, -, hr0, hr1, hb⟩ := h
@@ -165,7 +92,7 @@ theorem GeomDecay.tendsto_pow_zero (h : GeomDecay F) :
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).const_mul C
   exact squeeze_zero_norm hb this
 
-/-- `Σ ‖F^k‖ < ∞` (somabilidade absoluta: comparação com a série geométrica). -/
+/-- `Σ ‖F^k‖ < ∞`, by comparison with a geometric series. -/
 theorem GeomDecay.summable_norm (h : GeomDecay F) : Summable (fun k : ℕ => ‖F ^ k‖) := by
   obtain ⟨C, r, -, hr0, hr1, hb⟩ := h
   exact Summable.of_nonneg_of_le (fun k => norm_nonneg _) hb
@@ -173,11 +100,11 @@ theorem GeomDecay.summable_norm (h : GeomDecay F) : Summable (fun k : ℕ => ‖
 
 variable [CompleteSpace A]
 
-/-- A série de Neumann `Σ_k F^k` converge. -/
+/-- The Neumann series `Σ_k F^k` converges. -/
 theorem GeomDecay.summable (h : GeomDecay F) : Summable (fun k : ℕ => F ^ k) :=
   h.summable_norm.of_norm
 
-/-- `(1 - F) · Σ F^k = 1`: a série é inversa à direita de `1 - F`. -/
+/-- `(1 - F) · Σ F^k = 1`. -/
 theorem GeomDecay.one_sub_mul_tsum (h : GeomDecay F) :
     (1 - F) * ∑' k : ℕ, F ^ k = 1 := by
   have hs := h.summable
@@ -190,7 +117,7 @@ theorem GeomDecay.one_sub_mul_tsum (h : GeomDecay F) :
   nth_rewrite 1 [e1]
   abel
 
-/-- `(Σ F^k) · (1 - F) = 1`: a série é inversa à esquerda de `1 - F`. -/
+/-- `(Σ F^k) · (1 - F) = 1`. -/
 theorem GeomDecay.tsum_mul_one_sub (h : GeomDecay F) :
     (∑' k : ℕ, F ^ k) * (1 - F) = 1 := by
   have hs := h.summable
@@ -205,7 +132,7 @@ theorem GeomDecay.tsum_mul_one_sub (h : GeomDecay F) :
 
 end Abstract
 
-/-! ## Camada 1b: matrizes reais, raio espectral complexo -/
+/-! ## Real matrices and the complex spectral radius -/
 
 section Matrices
 
@@ -214,25 +141,24 @@ open scoped Matrix.Norms.Operator
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 omit [DecidableEq n] in
-/-- Matrizes reais com a norma-operador `ℓ∞` são completas (dimensão finita). -/
+/-- Real matrices with the `ℓ∞` operator norm form a complete space. -/
 theorem completeSpace_matrix_real : CompleteSpace (Matrix n n ℝ) :=
   FiniteDimensional.completeSpace ℝ _
 
 attribute [local instance] completeSpace_matrix_real
 
-/-- **Raio espectral** `ρ(F)` de uma matriz real: o maior módulo dos autovalores
-COMPLEXOS de `F` (espectro de `F` vista como matriz complexa). -/
+/-- The spectral radius `ρ(F)` of a real matrix, taken over `ℂ`: the largest modulus of a
+complex eigenvalue of `F`. Over `ℝ` only the real eigenvalues would be seen. -/
 noncomputable def rho (F : Matrix n n ℝ) : ℝ≥0∞ :=
   spectralRadius ℂ (Complex.ofRealHom.mapMatrix F)
 
-/-- Ver uma matriz real como complexa não muda a norma-operador `ℓ∞`. -/
+/-- Viewing a real matrix as a complex matrix preserves the `ℓ∞` operator norm. -/
 theorem norm_mapMatrix_ofReal (M : Matrix n n ℝ) :
     ‖Complex.ofRealHom.mapMatrix M‖ = ‖M‖ := by
   rw [Matrix.linfty_opNorm_def, Matrix.linfty_opNorm_def]
   simp [Complex.nnNorm_real]
 
-/-- **Camada 1 (núcleo).** `ρ(F) < 1` ⇒ existem `C ≥ 0`, `0 ≤ r < 1` com
-`‖F^k‖ ≤ C r^k` para todo `k` (linhas 3200 a 3202 da prova). -/
+/-- If `ρ(F) < 1`, there are `C ≥ 0` and `0 ≤ r < 1` with `‖F^k‖ ≤ C r^k` for all `k`. -/
 theorem geomDecay_of_rho_lt_one (F : Matrix n n ℝ) (h : rho F < 1) : GeomDecay F := by
   have : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℂ _
   obtain ⟨C, r, hC, hr0, hr1, hb⟩ :=
@@ -241,21 +167,20 @@ theorem geomDecay_of_rho_lt_one (F : Matrix n n ℝ) (h : rho F < 1) : GeomDecay
   rw [← norm_mapMatrix_ofReal, map_pow]
   exact hb k
 
-/-- **Camada 1 (série de Neumann).** `I - F` é invertível e
-`(I - F)⁻¹ = Σ_{k ≥ 0} F^k`. -/
+/-- `I - F` is invertible and `(I - F)⁻¹ = Σ_{k ≥ 0} F^k`. -/
 theorem inv_one_sub_eq_tsum {F : Matrix n n ℝ} (h : GeomDecay F) :
     (1 - F)⁻¹ = ∑' k : ℕ, F ^ k :=
   Matrix.inv_eq_right_inv h.one_sub_mul_tsum
 
-/-- Versões para matrizes (mesmo enunciado, reescrito com a topologia padrão de
-`Matrix`; a prova é a do caso abstrato, por igualdade definicional). -/
+/-- Matrix versions, stated with the default topology on `Matrix`; the proofs are the
+abstract ones up to definitional equality. -/
 theorem one_sub_mul_tsum' {F : Matrix n n ℝ} (h : GeomDecay F) :
     (1 - F) * ∑' k : ℕ, F ^ k = 1 := h.one_sub_mul_tsum
 
 theorem tsum_mul_one_sub' {F : Matrix n n ℝ} (h : GeomDecay F) :
     (∑' k : ℕ, F ^ k) * (1 - F) = 1 := h.tsum_mul_one_sub
 
-/-- Resumo da Camada 1 a partir de `ρ(F) < 1`. -/
+/-- Summary of the consequences of `ρ(F) < 1` above. -/
 theorem neumann_of_rho_lt_one {F : Matrix n n ℝ} (h : rho F < 1) :
     (∃ C r : ℝ, 0 ≤ C ∧ 0 ≤ r ∧ r < 1 ∧ ∀ k : ℕ, ‖F ^ k‖ ≤ C * r ^ k) ∧
     Summable (fun k : ℕ => F ^ k) ∧
@@ -264,19 +189,17 @@ theorem neumann_of_rho_lt_one {F : Matrix n n ℝ} (h : rho F < 1) :
   have hg := geomDecay_of_rho_lt_one F h
   exact ⟨hg, hg.summable, hg.one_sub_mul_tsum, hg.tsum_mul_one_sub, inv_one_sub_eq_tsum hg⟩
 
-/-! ## Camada 2: a recursão `S_t = c + F S_{t-1} + E_t` -/
+/-! ## The recursion `S_t = c + F S_{t-1} + E_t` -/
 
-/-- Trajetória da forma companheira a partir do estado `x₀`, com intercepto `c`
-e choques `E 1, E 2, ...` (uma sequência fixa: o resultado vale trajetória a
-trajetória). -/
+/-- The companion-form path from `x₀` with intercept `c` and a fixed shock sequence
+`E 1, E 2, ...`. -/
 def path (F : Matrix n n ℝ) (c : n → ℝ) (E : ℕ → n → ℝ) (x₀ : n → ℝ) : ℕ → n → ℝ
   | 0 => x₀
   | t + 1 => c + F *ᵥ path F c E x₀ t + E (t + 1)
 
 variable {F : Matrix n n ℝ} {c : n → ℝ} {E : ℕ → n → ℝ}
 
-/-- **Iteração para trás** (linha 3203):
-`S_t = F^t S_0 + Σ_{k<t} F^k (c + E_{t-k})`. -/
+/-- Backward iteration: `S_t = F^t S_0 + Σ_{k<t} F^k (c + E_{t-k})`. -/
 theorem path_eq (x₀ : n → ℝ) (t : ℕ) :
     path F c E x₀ t = (F ^ t) *ᵥ x₀ +
       ∑ k ∈ Finset.range t, (F ^ k) *ᵥ (c + E (t - k)) := by
@@ -288,14 +211,13 @@ theorem path_eq (x₀ : n → ℝ) (t : ℕ) :
       pow_zero, Matrix.one_mulVec, Nat.add_sub_add_right, Nat.sub_zero]
     abel
 
-/-- **Esquecimento do estado inicial (exato).** Duas trajetórias com os mesmos
-choques diferem exatamente por `F^t (x₀ - y₀)`. -/
+/-- Two paths with the same shocks differ by exactly `F^t (x₀ - y₀)`. -/
 theorem path_sub (x₀ y₀ : n → ℝ) (t : ℕ) :
     path F c E x₀ t - path F c E y₀ t = (F ^ t) *ᵥ (x₀ - y₀) := by
   rw [path_eq, path_eq, Matrix.mulVec_sub]
   abel
 
-/-- Cota geométrica do esquecimento: `‖S_t - S'_t‖ ≤ C r^t ‖x₀ - y₀‖`. -/
+/-- `‖S_t - S'_t‖ ≤ C r^t ‖x₀ - y₀‖`. -/
 theorem norm_path_sub_le {C r : ℝ} (hb : ∀ k : ℕ, ‖F ^ k‖ ≤ C * r ^ k)
     (x₀ y₀ : n → ℝ) (t : ℕ) :
     ‖path F c E x₀ t - path F c E y₀ t‖ ≤ C * r ^ t * ‖x₀ - y₀‖ := by
@@ -303,8 +225,8 @@ theorem norm_path_sub_le {C r : ℝ} (hb : ∀ k : ℕ, ‖F ^ k‖ ≤ C * r ^ 
   exact (Matrix.linfty_opNorm_mulVec _ _).trans
     (mul_le_mul_of_nonneg_right (hb t) (norm_nonneg _))
 
-/-- **Esquecimento (limite).** Com `ρ(F) < 1` (via `GeomDecay`), a diferença
-entre trajetórias com estados iniciais diferentes vai a zero. -/
+/-- Under geometric decay, the difference between two paths with the same shocks tends
+to zero. -/
 theorem tendsto_path_sub (h : GeomDecay F) (x₀ y₀ : n → ℝ) :
     Tendsto (fun t => path F c E x₀ t - path F c E y₀ t) atTop (𝓝 0) := by
   obtain ⟨C, r, -, hr0, hr1, hb⟩ := h
@@ -312,7 +234,7 @@ theorem tendsto_path_sub (h : GeomDecay F) (x₀ y₀ : n → ℝ) :
   simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).const_mul C).mul_const
     ‖x₀ - y₀‖
 
-/-- A **média estacionária** `m = (I - F)⁻¹ c` é ponto fixo: `m = c + F m`. -/
+/-- The stationary mean `m = (I - F)⁻¹ c` satisfies `m = c + F m`. -/
 theorem stationary_mean_fixed (h : GeomDecay F) (c : n → ℝ) :
     (1 - F)⁻¹ *ᵥ c = c + F *ᵥ ((1 - F)⁻¹ *ᵥ c) := by
   have key : (1 - F) *ᵥ ((1 - F)⁻¹ *ᵥ c) = c := by
@@ -320,7 +242,7 @@ theorem stationary_mean_fixed (h : GeomDecay F) (c : n → ℝ) :
   rw [Matrix.sub_mulVec, Matrix.one_mulVec] at key
   exact eq_add_of_sub_eq key
 
-/-- **Unicidade da média estacionária**: se `m = c + F m`, então `m = (I - F)⁻¹ c`. -/
+/-- If `m = c + F m`, then `m = (I - F)⁻¹ c`. -/
 theorem stationary_mean_unique (h : GeomDecay F) {c m : n → ℝ} (hm : m = c + F *ᵥ m) :
     m = (1 - F)⁻¹ *ᵥ c := by
   have h1 : (1 - F) *ᵥ m = c := by
@@ -328,7 +250,7 @@ theorem stationary_mean_unique (h : GeomDecay F) {c m : n → ℝ} (hm : m = c +
     exact sub_eq_of_eq_add hm
   rw [← h1, Matrix.mulVec_mulVec, inv_one_sub_eq_tsum h, tsum_mul_one_sub' h, Matrix.one_mulVec]
 
-/-- Partindo da média estacionária e sem choques, a trajetória fica parada nela. -/
+/-- Without shocks, the path started at the stationary mean stays there. -/
 theorem path_stationary_mean (h : GeomDecay F) (c : n → ℝ) (t : ℕ) :
     path F c 0 ((1 - F)⁻¹ *ᵥ c) t = (1 - F)⁻¹ *ᵥ c := by
   induction t with
@@ -336,8 +258,7 @@ theorem path_stationary_mean (h : GeomDecay F) (c : n → ℝ) (t : ℕ) :
   | succ t ih =>
     rw [path, ih, Pi.zero_apply, add_zero, ← stationary_mean_fixed h c]
 
-/-- **Convergência da média.** A média `m_t = E[S_t]` segue a recursão sem
-choque (`E = 0`, pois `E[E_t] = 0`); para qualquer média inicial `m₀`,
+/-- The mean `m_t = E[S_t]` follows the recursion with zero shocks; from any `m₀`,
 `m_t → (I - F)⁻¹ c`. -/
 theorem mean_tendsto (h : GeomDecay F) (c m₀ : n → ℝ) :
     Tendsto (fun t => path F c 0 m₀ t) atTop (𝓝 ((1 - F)⁻¹ *ᵥ c)) := by
@@ -347,18 +268,16 @@ theorem mean_tendsto (h : GeomDecay F) (c m₀ : n → ℝ) :
   rw [zero_add] at h2
   exact h2.congr (fun t => sub_add_cancel _ _)
 
-/-! ### Observação do burn-in (linha 3338), no nível das trajetórias -/
+/-! ### Finite burn-in, pathwise -/
 
-/-- **Burn-in, forma exata.** Se `y₀` é o estado estacionário (sorteado da lei
-estacionária) e a cadeia começa em `x₀` com os mesmos choques, depois de `b`
-passos a diferença é exatamente `F^b (x₀ - y₀)`, e continua assim depois. -/
+/-- If `y₀` is drawn from the stationary law and the chain starts at `x₀` with the same
+shocks, after `b` steps the difference is exactly `F^b (x₀ - y₀)`. -/
 theorem burnin_mean_exact (x₀ y₀ : n → ℝ) (b : ℕ) :
     path F c E x₀ b = path F c E y₀ b + (F ^ b) *ᵥ (x₀ - y₀) := by
   rw [← path_sub]
   abel
 
-/-- **Burn-in, cota.** O erro depois de `b` passos é no máximo `C r^b ‖x₀ - y₀‖`
-(controlado por `‖F^b‖`, vai a zero quando `b → ∞`). -/
+/-- The error after `b` burn-in steps is at most `C r^b ‖x₀ - y₀‖`. -/
 theorem burnin_mean_bound {C r : ℝ} (hb : ∀ k : ℕ, ‖F ^ k‖ ≤ C * r ^ k)
     (x₀ y₀ : n → ℝ) (b : ℕ) :
     ‖path F c E x₀ b - path F c E y₀ b‖ ≤ ‖F ^ b‖ * ‖x₀ - y₀‖ ∧
@@ -367,9 +286,8 @@ theorem burnin_mean_bound {C r : ℝ} (hb : ∀ k : ℕ, ‖F ^ k‖ ≤ C * r ^
   rw [path_sub]
   exact Matrix.linfty_opNorm_mulVec _ _
 
-/-- **Burn-in finito não dá o alvo exato** (exemplo). Com `F = (1/2) I`, que é
-estável, e `x₀ ≠ y₀`, a diferença depois de qualquer burn-in finito `b` é
-`(1/2)^b (x₀ - y₀) ≠ 0`. -/
+/-- A finite burn-in does not reach the stationary law exactly: with `F = (1/2) I` and
+`x₀ ≠ y₀`, the difference after `b` steps is `(1/2)^b (x₀ - y₀) ≠ 0`. -/
 theorem burnin_not_exact_example (c : n → ℝ) (E : ℕ → n → ℝ) {x₀ y₀ : n → ℝ}
     (hxy : x₀ ≠ y₀) (b : ℕ) :
     path ((1 / 2 : ℝ) • (1 : Matrix n n ℝ)) c E x₀ b ≠
@@ -381,12 +299,11 @@ theorem burnin_not_exact_example (c : n → ℝ) (E : ℕ → n → ℝ) {x₀ y
   have hpos : ((1 / 2 : ℝ) ^ b) ≠ 0 := pow_ne_zero _ (by norm_num)
   exact hne (smul_eq_zero.1 h0.symm |>.resolve_left hpos)
 
-/-! ## Camada 3: segundos momentos e a equação de Lyapunov -/
+/-! ## Second moments and the Lyapunov equation -/
 
 omit [DecidableEq n] in
-/-- `‖Mᵀ‖ ≤ d ‖M‖` com `d` = dimensão. Com a norma `ℓ∞` (máximo das somas das
-linhas) a transposta troca linhas por colunas e não preserva a norma; basta
-esta cota: cada coluna soma no máximo a soma de todas as linhas. -/
+/-- `‖Mᵀ‖ ≤ d ‖M‖` with `d` the dimension. The `ℓ∞` operator norm (maximum row sum) is not
+preserved by transposition, but each column sum is at most the sum of all rows. -/
 theorem nnNorm_transpose_le (M : Matrix n n ℝ) :
     ‖Mᵀ‖₊ ≤ (Fintype.card n : ℝ≥0) * ‖M‖₊ := by
   rw [Matrix.linfty_opNNNorm_def, Matrix.linfty_opNNNorm_def]
@@ -402,17 +319,17 @@ theorem nnNorm_transpose_le (M : Matrix n n ℝ) :
     _ = (Fintype.card n : ℝ≥0) * (Finset.univ.sup fun r => ∑ k, ‖M r k‖₊) := by
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
-/-- Existe `K ≥ 0` com `‖Mᵀ‖ ≤ K ‖M‖` para toda matriz `M`. -/
+/-- There is `K ≥ 0` with `‖Mᵀ‖ ≤ K ‖M‖` for every matrix `M`. -/
 theorem exists_transpose_bound :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ M : Matrix n n ℝ, ‖Mᵀ‖ ≤ K * ‖M‖ := by
   refine ⟨Fintype.card n, by positivity, fun M => ?_⟩
   have h := NNReal.coe_le_coe.2 (nnNorm_transpose_le M)
   simpa using h
 
-/-- Termo `F^k Q (F^k)ᵀ` da série da covariância estacionária. -/
+/-- The term `F^k Q (F^k)ᵀ` of the stationary covariance series. -/
 def covTerm (F Q : Matrix n n ℝ) (k : ℕ) : Matrix n n ℝ := F ^ k * Q * (F ^ k)ᵀ
 
-/-- Cota geométrica do termo: `‖F^k D (F^k)ᵀ‖ ≤ K C² ‖D‖ (r²)^k`. -/
+/-- `‖F^k D (F^k)ᵀ‖ ≤ K C² ‖D‖ (r²)^k`. -/
 theorem norm_covTerm_le {C r K : ℝ} (hK0 : 0 ≤ K) (hK : ∀ M : Matrix n n ℝ, ‖Mᵀ‖ ≤ K * ‖M‖)
     (hb : ∀ k : ℕ, ‖F ^ k‖ ≤ C * r ^ k) (D : Matrix n n ℝ) (k : ℕ) :
     ‖covTerm F D k‖ ≤ (K * ‖D‖ * C ^ 2) * (r ^ 2) ^ k := by
@@ -430,7 +347,7 @@ theorem norm_covTerm_le {C r K : ℝ} (hK0 : 0 ≤ K) (hK : ∀ M : Matrix n n �
   rw [h4]
   exact h1.trans (mul_le_mul_of_nonneg_left h2 (mul_nonneg hK0 (norm_nonneg _)))
 
-/-- `F^k D (F^k)ᵀ → 0` para qualquer `D`. -/
+/-- `F^k D (F^k)ᵀ → 0` for every `D`. -/
 theorem tendsto_covTerm (h : GeomDecay F) (D : Matrix n n ℝ) :
     Tendsto (covTerm F D) atTop (𝓝 0) := by
   obtain ⟨C, r, -, hr0, hr1, hb⟩ := h
@@ -441,7 +358,7 @@ theorem tendsto_covTerm (h : GeomDecay F) (D : Matrix n n ℝ) :
       (K * ‖D‖ * C ^ 2)
   exact squeeze_zero_norm (norm_covTerm_le hK0 hK hb D) this
 
-/-- A série `Σ_k F^k Q (F^k)ᵀ` converge (absolutamente). -/
+/-- The series `Σ_k F^k Q (F^k)ᵀ` converges absolutely. -/
 theorem summable_covTerm (h : GeomDecay F) (Q : Matrix n n ℝ) :
     Summable (covTerm F Q) := by
   obtain ⟨C, r, -, hr0, hr1, hb⟩ := h
@@ -451,15 +368,15 @@ theorem summable_covTerm (h : GeomDecay F) (Q : Matrix n n ℝ) :
   exact Summable.of_nonneg_of_le (fun k => norm_nonneg _) (norm_covTerm_le hK0 hK hb Q)
     ((summable_geometric_of_lt_one (by positivity) hr2).mul_left _)
 
-/-- **Covariância estacionária** `Σ∞ = Σ_{k ≥ 0} F^k Q (F^k)ᵀ`. -/
+/-- The stationary covariance `Σ∞ = Σ_{k ≥ 0} F^k Q (F^k)ᵀ`. -/
 noncomputable def statCov (F Q : Matrix n n ℝ) : Matrix n n ℝ := ∑' k : ℕ, covTerm F Q k
 
-/-- Um passo da recursão conjugada: `F (F^k D (F^k)ᵀ) Fᵀ = F^{k+1} D (F^{k+1})ᵀ`. -/
+/-- `F (F^k D (F^k)ᵀ) Fᵀ = F^{k+1} D (F^{k+1})ᵀ`. -/
 theorem conj_covTerm (D : Matrix n n ℝ) (k : ℕ) :
     F * covTerm F D k * Fᵀ = covTerm F D (k + 1) := by
   simp only [covTerm, pow_succ', Matrix.transpose_mul, mul_assoc]
 
-/-- **Equação de Lyapunov discreta**: `Σ∞ = F Σ∞ Fᵀ + Q`. -/
+/-- The discrete Lyapunov equation `Σ∞ = F Σ∞ Fᵀ + Q`. -/
 theorem lyapunov (h : GeomDecay F) (Q : Matrix n n ℝ) :
     statCov F Q = F * statCov F Q * Fᵀ + Q := by
   have hs := summable_covTerm h Q
@@ -473,7 +390,7 @@ theorem lyapunov (h : GeomDecay F) (Q : Matrix n n ℝ) :
   simp only [covTerm, pow_zero, one_mul, mul_one, Matrix.transpose_one]
   abel
 
-/-- Se `D_{t+1} = F D_t Fᵀ` então `D_t = F^t D_0 (F^t)ᵀ`. -/
+/-- If `D_{t+1} = F D_t Fᵀ`, then `D_t = F^t D_0 (F^t)ᵀ`. -/
 theorem conj_iterate {D : ℕ → Matrix n n ℝ} (hD : ∀ t, D (t + 1) = F * D t * Fᵀ) (t : ℕ) :
     D t = covTerm F (D 0) t := by
   induction t with
@@ -481,8 +398,7 @@ theorem conj_iterate {D : ℕ → Matrix n n ℝ} (hD : ∀ t, D (t + 1) = F * D
   | succ t ih =>
     rw [hD, ih, conj_covTerm]
 
-/-- **Unicidade** da solução da equação de Lyapunov quando `ρ(F) < 1`: se
-`S = F S Fᵀ + Q`, então `S = Σ∞`. -/
+/-- Uniqueness for the Lyapunov equation: if `S = F S Fᵀ + Q`, then `S = Σ∞`. -/
 theorem lyapunov_unique (h : GeomDecay F) {Q S : Matrix n n ℝ} (hS : S = F * S * Fᵀ + Q) :
     S = statCov F Q := by
   set D := S - statCov F Q with hDdef
@@ -500,15 +416,13 @@ theorem lyapunov_unique (h : GeomDecay F) {Q S : Matrix n n ℝ} (hS : S = F * S
   have hD0 : D = 0 := tendsto_nhds_unique tendsto_const_nhds hlim
   exact sub_eq_zero.1 hD0
 
-/-- Recursão da covariância: `V_0` dado, `V_{t+1} = F V_t Fᵀ + Q` (é a
-covariância de `S_t` quando `E_{t+1}` tem covariância `Q` e é independente de
-`S_t`). -/
+/-- The covariance recursion `V_{t+1} = F V_t Fᵀ + Q` from a given `V_0`. This is the
+covariance of `S_t` when `E_{t+1}` has covariance `Q` and is independent of `S_t`. -/
 def covPath (F Q V₀ : Matrix n n ℝ) : ℕ → Matrix n n ℝ
   | 0 => V₀
   | t + 1 => F * covPath F Q V₀ t * Fᵀ + Q
 
-/-- **Burn-in na covariância, forma exata**: `V_t - Σ∞ = F^t (V_0 - Σ∞) (F^t)ᵀ`.
-Em particular, `V_0 = Σ∞` dá `V_t = Σ∞` para todo `t` (estacionariedade). -/
+/-- `V_t - Σ∞ = F^t (V_0 - Σ∞) (F^t)ᵀ`. -/
 theorem covPath_sub (h : GeomDecay F) (Q V₀ : Matrix n n ℝ) (t : ℕ) :
     covPath F Q V₀ t - statCov F Q = covTerm F (V₀ - statCov F Q) t := by
   have key : ∀ X : Matrix n n ℝ,
@@ -520,7 +434,7 @@ theorem covPath_sub (h : GeomDecay F) (Q V₀ : Matrix n n ℝ) (t : ℕ) :
   exact conj_iterate (F := F) (D := fun t => covPath F Q V₀ t - statCov F Q)
     (fun t => key (covPath F Q V₀ t)) t
 
-/-- Começando em `Σ∞`, a covariância fica em `Σ∞`. -/
+/-- Started at `Σ∞`, the covariance stays at `Σ∞`. -/
 theorem covPath_stationary (h : GeomDecay F) (Q : Matrix n n ℝ) (t : ℕ) :
     covPath F Q (statCov F Q) t = statCov F Q := by
   have := covPath_sub h Q (statCov F Q) t
@@ -528,7 +442,7 @@ theorem covPath_stationary (h : GeomDecay F) (Q : Matrix n n ℝ) (t : ℕ) :
   rw [h0] at this
   exact sub_eq_zero.1 this
 
-/-- **Convergência da covariância** para `Σ∞`, de qualquer `V_0`. -/
+/-- From any `V_0`, the covariance converges to `Σ∞`. -/
 theorem covPath_tendsto (h : GeomDecay F) (Q V₀ : Matrix n n ℝ) :
     Tendsto (covPath F Q V₀) atTop (𝓝 (statCov F Q)) := by
   have h1 := tendsto_covTerm h (V₀ - statCov F Q)
@@ -537,7 +451,7 @@ theorem covPath_tendsto (h : GeomDecay F) (Q V₀ : Matrix n n ℝ) :
   rw [h2] at h1
   simpa using h1.add_const (statCov F Q)
 
-/-- **Burn-in na covariância, cota**: `‖V_b - Σ∞‖ ≤ K C² ‖V_0 - Σ∞‖ (r²)^b`. -/
+/-- `‖V_b - Σ∞‖ ≤ K C² ‖V_0 - Σ∞‖ (r²)^b`. -/
 theorem covPath_burnin_bound (h : GeomDecay F) (Q V₀ : Matrix n n ℝ) :
     ∃ K' ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧ ∀ b : ℕ, ‖covPath F Q V₀ b - statCov F Q‖ ≤ K' * ρ ^ b := by
   obtain ⟨C, r, -, hr0, hr1, hb⟩ := h
@@ -551,15 +465,14 @@ theorem covPath_burnin_bound (h : GeomDecay F) (Q V₀ : Matrix n n ℝ) :
 
 end Matrices
 
-/-! ## Camada 4: leis (estacionariedade e lei do bloco anual) -/
+/-! ## Laws: stationarity and the law of an annual block -/
 
 section Laws
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {S B V : Type*} [MeasurableSpace S] [MeasurableSpace B] [MeasurableSpace V]
 
-/-- Lei de uma função de duas variáveis independentes: se `X ⊥ Y`, `X ~ ν` e
-`Y ~ η`, então `Φ(X, Y) ~ Φ_*(ν ⊗ η)`. -/
+/-- If `X` and `Y` are independent with `X ~ ν` and `Y ~ η`, then `Φ(X, Y) ~ Φ_*(ν ⊗ η)`. -/
 theorem law_of_indep {X : Ω → S} {Y : Ω → B} {ν : Measure S} {η : Measure B}
     (hX : Measurable X) (hY : Measurable Y) (hind : IndepFun X Y P)
     (hνX : P.map X = ν) (hηY : P.map Y = η) {Φ : S × B → V} (hΦ : Measurable Φ) :
@@ -568,10 +481,8 @@ theorem law_of_indep {X : Ω → S} {Y : Ω → B} {ν : Measure S} {η : Measur
   rw [← hνX, ← hηY, ← hprod, Measure.map_map hΦ (hX.prodMk hY)]
   rfl
 
-/-- **Estacionariedade em lei.** Seja `S_{k+1} = step(S_k, E_{k+1})` com
-`E_{k+1}` independente de `S_k` e de lei `η`, e seja `ν` uma lei invariante
-(`step_*(ν ⊗ η) = ν`). Se `S_0 ~ ν`, então `S_k ~ ν` para todo `k`
-("started from its stationary distribution", linha 3217). -/
+/-- Let `S_{k+1} = step(S_k, E_{k+1})` with `E_{k+1} ~ η` independent of `S_k`, and let `ν`
+satisfy `step_*(ν ⊗ η) = ν`. If `S_0 ~ ν`, then `S_k ~ ν` for all `k`. -/
 theorem law_stationary_of_invariant {X : ℕ → Ω → S} {Eps : ℕ → Ω → B}
     {ν : Measure S} {η : Measure B} {step : S × B → S} (hstep : Measurable step)
     (hX : ∀ k, Measurable (X k)) (hE : ∀ k, Measurable (Eps k))
@@ -586,12 +497,10 @@ theorem law_stationary_of_invariant {X : ℕ → Ω → S} {Eps : ℕ → Ω →
     have : X (k + 1) = fun ω => step (X k ω, Eps (k + 1) ω) := funext (hrec k)
     rw [this, law_of_indep (hX k) (hE (k + 1)) (hind k) ih (hlawE k) hstep, hinv]
 
-/-- **A lei `Π` do bloco anual não depende do ano de início** (linhas 3191 a
-3195). Para cada ano `k`, o bloco é `Φ(S_k, W_k)`, onde `W_k` reúne os choques
-do ano (de lei `η_J`, independente do estado `S_k`) e `Φ` é uma transformação
-mensurável FIXA (a recursão ao longo do ano, a reconstrução sazonal e o
-pipeline de covariáveis). Se `S_k ~ ν` para todo `k`, a lei do bloco é
-`Π = Φ_*(ν ⊗ η_J)`, a mesma para todo `k`. -/
+/-- The law `Π` of an annual block does not depend on the starting year. The block for
+year `k` is `Φ(S_k, W_k)`, where `W_k ~ η_J` collects the shocks of that year and is
+independent of `S_k`, and `Φ` is a fixed measurable map. If `S_k ~ ν` for all `k`, the block
+has law `Π = Φ_*(ν ⊗ η_J)` for every `k`. -/
 theorem block_law_indep_start {X : ℕ → Ω → S} {W : ℕ → Ω → B}
     {ν : Measure S} {ηJ : Measure B} {Φ : S × B → V} (hΦ : Measurable Φ)
     (hX : ∀ k, Measurable (X k)) (hW : ∀ k, Measurable (W k))
@@ -602,34 +511,27 @@ theorem block_law_indep_start {X : ℕ → Ω → S} {W : ℕ → Ω → B}
 
 end Laws
 
-/-! ## Camada 4b: a lei gaussiana estacionária é invariante
+/-! ## Invariance of the stationary Gaussian law
 
-Trabalhamos num espaço euclidiano `E` de dimensão finita (o espaço do estado
-da forma companheira), com `A : E →L[ℝ] E` o operador `x ↦ F x` e `A†` o seu
-adjunto (a transposta `Fᵀ`). Uma lei gaussiana fica determinada pela média e
-pela forma de covariância `t ↦ Var(⟪t, X⟫)` (`IsGaussian.ext`). -/
+We work in a finite-dimensional Euclidean space `E`, with `A : E →L[ℝ] E` the operator
+`x ↦ F x` and `A†` its adjoint. A Gaussian law is determined by its mean and the covariance
+form `t ↦ Var(⟪t, X⟫)` (`IsGaussian.ext`). -/
 
 section Gaussian
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- Função característica de `A X`: `φ_{AX}(t) = φ_X(A† t)`. -/
+/-- The characteristic function of `A X` is `φ_{AX}(t) = φ_X(A† t)`. -/
 theorem charFun_map_clm (ν : Measure E) (A : E →L[ℝ] E) (t : E) :
     charFun (ν.map A) t = charFun ν (ContinuousLinearMap.adjoint A t) := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   rw [charFun_apply, charFun_apply, integral_map A.continuous.aemeasurable (by fun_prop)]
   simp_rw [ContinuousLinearMap.adjoint_inner_right]
 
-/-- **Invariância da gaussiana estacionária.** Sejam `ν` e `η` gaussianas, `ν`
-com média `m` e `η` com média zero. Se
-* `m = c + A m` (média estacionária: ponto fixo, Camada 2) e
-* `Var_ν⟪t, ·⟫ = Var_ν⟪A† t, ·⟫ + Var_η⟪t, ·⟫` para todo `t` (equação de
-  Lyapunov `Σ∞ = F Σ∞ Fᵀ + Q` escrita nas formas quadráticas: `tᵀ Σ∞ t =
-  (Fᵀ t)ᵀ Σ∞ (Fᵀ t) + tᵀ Q t`, Camada 3),
-
-então a lei de `c + A X + ε`, com `X ~ ν` e `ε ~ η` independentes (a
-convolução), é de novo `ν`. -/
+/-- Let `ν` and `η` be Gaussian, `ν` with mean `m` and `η` centered. If `m = c + A m` and
+`Var_ν⟪t, ·⟫ = Var_ν⟪A† t, ·⟫ + Var_η⟪t, ·⟫` for all `t` (the Lyapunov equation in quadratic
+form), then `c + A X + ε` has law `ν` when `X ~ ν` and `ε ~ η` are independent. -/
 theorem gaussian_invariant (A : E →L[ℝ] E) (c : E) (ν η : Measure E)
     [IsGaussian ν] [IsGaussian η]
     (hm : ν[id] = c + A (ν[id])) (hη : η[id] = 0)
@@ -658,11 +560,8 @@ theorem gaussian_invariant (A : E →L[ℝ] E) (c : E) (ν η : Measure E)
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
-/-- **Lei estacionária gaussiana do VAR.** Recursão `S_{k+1} = c + A S_k + ε_{k+1}`,
-com `ε_{k+1} ~ η` gaussiana de média zero e independente de `S_k`. Se
-`S_0 ~ ν` (gaussiana com a média e a covariância estacionárias), então
-`S_k ~ ν` para todo `k`: a cadeia "started from its stationary distribution"
-(linha 3217) fica na lei gaussiana estacionária. -/
+/-- For `S_{k+1} = c + A S_k + ε_{k+1}` with `ε_{k+1} ~ η` centered Gaussian and independent
+of `S_k`, if `S_0 ~ ν` with `ν` the stationary Gaussian law, then `S_k ~ ν` for all `k`. -/
 theorem gaussian_law_stationary (A : E →L[ℝ] E) (c : E) {ν η : Measure E}
     [IsGaussian ν] [IsGaussian η]
     (hm : ν[id] = c + A (ν[id])) (hη : η[id] = 0)
@@ -689,10 +588,10 @@ theorem gaussian_law_stationary (A : E →L[ℝ] E) (c : E) {ν η : Measure E}
 
 end Gaussian
 
-/-! ## Camada 4c: a versão em matrizes, com `N(m, S)` de `ℝ^d`
+/-! ## Matrix version with `N(m, S)` on `ℝ^d`
 
-`multivariateGaussian m S` é a normal `N(m, S)` do Mathlib em
-`EuclideanSpace ℝ n`. O operador do estado é `x ↦ F x` (`toEuclideanCLM F`). -/
+`multivariateGaussian m S` is the normal law `N(m, S)` on `EuclideanSpace ℝ n`, and the state
+operator is `toEuclideanCLM F`. -/
 
 section GaussianMatrix
 
@@ -700,18 +599,16 @@ open Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- O adjunto de `x ↦ F x` é `x ↦ Fᵀ x` (matriz real). -/
+/-- The adjoint of `x ↦ F x` is `x ↦ Fᵀ x`. -/
 theorem adjoint_toEuclideanCLM (F : Matrix n n ℝ) :
     ContinuousLinearMap.adjoint (toEuclideanCLM (n := n) (𝕜 := ℝ) F) =
       toEuclideanCLM (n := n) (𝕜 := ℝ) Fᵀ := by
   rw [← ContinuousLinearMap.star_eq_adjoint, ← map_star, star_eq_conjTranspose,
     conjTranspose_eq_transpose_of_trivial]
 
-/-- **Lei estacionária gaussiana, forma matricial.** Se `S` e `Q` são
-semidefinidas positivas, `m = c + F m` e `S = F S Fᵀ + Q` (Lyapunov), então
-`N(m, S)` é invariante pela recursão `x ↦ c + F x + ε`, `ε ~ N(0, Q)`
-independente. Com `ρ(F) < 1`, a Camada 3 dá `S = Σ∞` necessariamente
-(`lyapunov_unique`), e a Camada 2 dá `m = (I - F)⁻¹ c`. -/
+/-- If `S` and `Q` are positive semidefinite, `m = c + F m` and `S = F S Fᵀ + Q`, then
+`N(m, S)` is invariant under `x ↦ c + F x + ε` with independent `ε ~ N(0, Q)`. When
+`ρ(F) < 1`, necessarily `S = Σ∞` (`lyapunov_unique`) and `m = (I - F)⁻¹ c`. -/
 theorem gaussian_invariant_matrix (F S Q : Matrix n n ℝ) (c m : EuclideanSpace ℝ n)
     (hS : S.PosSemidef) (hQ : Q.PosSemidef)
     (hm : m = c + toEuclideanCLM (n := n) (𝕜 := ℝ) F m) (hL : S = F * S * Fᵀ + Q) :
@@ -727,14 +624,13 @@ theorem gaussian_invariant_matrix (F S Q : Matrix n n ℝ) (c m : EuclideanSpace
     rw [add_mulVec, dotProduct_add, ← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec,
       ← mulVec_transpose]
 
-/-- Com `ρ(F) < 1`, a única covariância que pode aparecer em
-`gaussian_invariant_matrix` é `Σ∞ = Σ_k F^k Q (F^k)ᵀ`. -/
+/-- If `ρ(F) < 1`, the only covariance satisfying the hypotheses of
+`gaussian_invariant_matrix` is `Σ∞`. -/
 theorem lyapunov_solution_eq_statCov {F S Q : Matrix n n ℝ} (h : rho F < 1)
     (hL : S = F * S * Fᵀ + Q) : S = statCov F Q :=
   lyapunov_unique (geomDecay_of_rho_lt_one F h) hL
 
-/-- `Σ∞` é semidefinida positiva quando `Q` é (cada termo `F^k Q (F^k)ᵀ` é, e
-o cone das semidefinidas é fechado). Logo `N(m, Σ∞)` é uma normal legítima. -/
+/-- `Σ∞` is positive semidefinite when `Q` is. -/
 theorem statCov_posSemidef (F : Matrix n n ℝ) {Q : Matrix n n ℝ} (hQ : Q.PosSemidef) :
     (statCov F Q).PosSemidef := by
   unfold statCov
@@ -742,12 +638,8 @@ theorem statCov_posSemidef (F : Matrix n n ℝ) {Q : Matrix n n ℝ} (hQ : Q.Pos
   have := hQ.mul_mul_conjTranspose_same (F ^ k)
   rwa [conjTranspose_eq_transpose_of_trivial] at this
 
-/-- **Camada 4, enunciado final (existência e invariância da lei gaussiana
-estacionária).** Se `ρ(F) < 1` e a covariância do choque `Q` é semidefinida
-positiva, então a normal `N((I - F)⁻¹ c, Σ∞)`, com
-`Σ∞ = Σ_k F^k Q (F^k)ᵀ`, é invariante pela recursão `x ↦ c + F x + ε`,
-`ε ~ N(0, Q)` independente. Junto com `gaussian_law_stationary`, isto dá: a
-cadeia iniciada nessa lei tem a mesma lei em todo instante. -/
+/-- If `ρ(F) < 1` and `Q` is positive semidefinite, then `N((I - F)⁻¹ c, Σ∞)` is invariant
+under `x ↦ c + F x + ε` with independent `ε ~ N(0, Q)`. -/
 theorem stationary_gaussian_invariant (F Q : Matrix n n ℝ) (c : EuclideanSpace ℝ n)
     (h : rho F < 1) (hQ : Q.PosSemidef) :
     ((multivariateGaussian (toEuclideanCLM (n := n) (𝕜 := ℝ) (1 - F)⁻¹ c) (statCov F Q)).map

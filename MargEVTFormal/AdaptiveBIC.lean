@@ -1,46 +1,32 @@
 /-
-Formalização dos elementos do objetivo penalizado e da seleção por BIC
-(dissertação, cap. 3, eqs. (3.31) a (3.36); guia de provas, parte 2, seção
-"Objetivo penalizado, pesos adaptativos e seleção por BIC").
-
-## Como ler este arquivo (para a defesa)
-
-As condições KKT e o limiar suave já estão em `LassoKKT.lean`. Aqui ficam as
-outras afirmações da seção:
-
-* **Penalidade suavizada** `s(θ) = √(θ² + ε)` (passo 1): `|θ| ≤ s(θ) ≤
-  |θ| + √ε`, ou seja, o erro da suavização é no máximo `√ε = 10⁻⁵`; `s` é
-  derivável com derivada `θ/√(θ² + ε)`, de módulo `< 1`, que vale `1/√2` em
-  `θ = √ε`. → `smooth_bounds`, `smooth_hasDerivAt`, `smooth_deriv_lt_one`,
-  `smooth_deriv_at_sqrt`.
-* **Pesos adaptativos** `w = 1/max(|θ̃|, 10⁻⁴)` (passo 3): positivos,
-  limitados por `10⁴` e decrescentes em `|θ̃|`. → `weight_pos`,
-  `weight_le`, `weight_anti`.
-* **Exemplo uniforme × adaptativo**: com `z₁ = 3`, `z₂ = 0,5`, o LASSO
-  uniforme (`c = 0,9`) dá `(2,1; 0)` e o adaptativo (`η = 0,9`,
-  `w = 1/|z|`) dá `(2,7; 0)`: mesma seleção, menos viés. → `example_uniform`,
-  `example_adaptive`.
-* **Por que `log(m)`** (passo 7): num Poisson com média `D e^β`, a
-  log-verossimilhança `ℓ(β) = Nβ - D e^β` tem curvatura `-D e^β`: a
-  informação de Fisher é o número esperado de pontos. → `poisson_score`,
-  `poisson_curvature`. E os números do texto: `log 150 ≈ 5,0`,
-  `log 3650 ≈ 8,2`. → `log_150`, `log_3650`.
-* **Regra do BIC**: acrescentar um parâmetro diminui o BIC exatamente quando
-  a log-verossimilhança sobe mais que `log(m)/2`. → `bic_add_param`.
-
-## Hipóteses explícitas
-
-`ε > 0`. A propriedade oráculo (Zou, 2006) não é formalizada: o texto diz
-que ela não se transfere para o NHPP.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import MargEVTFormal.LassoKKT
+
+/-!
+# Smoothed penalty, adaptive weights and BIC selection
+
+Elementary facts behind the penalized objective and BIC selection in the dissertation,
+Chapter 3 (the KKT conditions and soft thresholding are in `LassoKKT`): bounds and derivative of
+the smoothed penalty `s(θ) = √(θ² + ε)`; positivity, boundedness and monotonicity of the adaptive
+weights `w = 1/max(|θ̃|, 10⁻⁴)`; a numerical uniform versus adaptive LASSO example; the score
+and curvature of the Poisson log-likelihood `ℓ(β) = Nβ - D e^β`, whose Fisher information
+`D e^β` is the expected count; bounds on `log 150` and `log 3650`; and the rule that adding a
+parameter lowers the BIC iff the log-likelihood gain exceeds `log(m)/2`.
+
+## Not formalized
+
+The oracle property of the adaptive LASSO (Zou, 2006).
+-/
 
 open Real
 
 namespace MargEVT
 namespace AdaptiveBIC
 
-/-! ## Penalidade suavizada -/
+/-! ## Smoothed penalty -/
 
 /-- `s(θ) = √(θ² + ε)`. -/
 noncomputable def smoothAbs (ε θ : ℝ) : ℝ := Real.sqrt (θ ^ 2 + ε)
@@ -81,7 +67,7 @@ theorem smooth_deriv_at_sqrt (hε : 0 < ε) :
   have : 0 < Real.sqrt ε := Real.sqrt_pos.2 hε
   field_simp
 
-/-! ## Pesos adaptativos -/
+/-! ## Adaptive weights -/
 
 /-- `w = 1/max(|θ̃|, 10⁻⁴)`. -/
 noncomputable def weight (t : ℝ) : ℝ := 1 / max |t| 1e-4
@@ -100,7 +86,7 @@ theorem weight_anti {s t : ℝ} (h : |s| ≤ |t|) : weight t ≤ weight s := by
   apply one_div_le_one_div_of_le (by positivity)
   exact max_le_max h le_rfl
 
-/-! ## Exemplo uniforme × adaptativo (limiar suave de `LassoKKT`) -/
+/-! ## Uniform versus adaptive example (soft thresholding from `LassoKKT`) -/
 
 open LassoKKT in
 theorem example_uniform : softThr 3 0.9 = 2.1 ∧ softThr 0.5 0.9 = 0 := by
@@ -110,7 +96,7 @@ open LassoKKT in
 theorem example_adaptive : softThr 3 (0.9 / 3) = 2.7 ∧ softThr 0.5 (0.9 / 0.5) = 0 := by
   unfold softThr; norm_num
 
-/-! ## Informação de Fisher do Poisson e o `log(m)` -/
+/-! ## Poisson Fisher information and `log(m)` -/
 
 theorem poisson_score (N D β : ℝ) :
     HasDerivAt (fun b => N * b - D * Real.exp b) (N - D * Real.exp β) β := by
@@ -118,7 +104,7 @@ theorem poisson_score (N D β : ℝ) :
   simp only [id, mul_one] at h
   exact h
 
-/-- A curvatura de `ℓ` é `-D e^β`: a informação é `D e^β = E[N]`. -/
+/-- The curvature of `ℓ` is `-D e^β`, so the information is `D e^β = E[N]`. -/
 theorem poisson_curvature (N D β : ℝ) :
     HasDerivAt (fun b => N - D * Real.exp b) (-(D * Real.exp β)) β := by
   simpa using ((Real.hasDerivAt_exp β).const_mul D).const_sub N
@@ -150,7 +136,7 @@ theorem log_3650 : 8.2 < Real.log 3650 ∧ Real.log 3650 < 8.21 := by
   have e0 := Real.exp_one_gt_d9
   constructor
   · rw [Real.lt_log_iff_exp_lt (by norm_num)]
-    -- `exp(8,2)^5 = e^41`.
+    -- `exp(8.2)^5 = e^41`.
     have h41 : Real.exp 8.2 ^ 5 = Real.exp 1 ^ 41 := by
       rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul]; norm_num
     have hlt : Real.exp 8.2 ^ 5 < (3650 : ℝ) ^ 5 := by
@@ -171,13 +157,12 @@ theorem log_3650 : 8.2 < Real.log 3650 ∧ Real.log 3650 < 8.21 := by
       _ ≤ Real.exp 1 ^ 8 * Real.exp 0.21 := by
           apply mul_le_mul hp.le hq (by norm_num) (by positivity)
 
-/-! ## Regra do BIC -/
+/-! ## BIC rule -/
 
 /-- `BIC = -2ℓ + k log m`. -/
 noncomputable def bic (ℓ : ℝ) (k : ℕ) (m : ℝ) : ℝ := -2 * ℓ + k * Real.log m
 
-/-- Acrescentar um parâmetro baixa o BIC se, e só se, o ganho de
-log-verossimilhança passa de `log(m)/2`. -/
+/-- Adding a parameter lowers the BIC iff the log-likelihood gain exceeds `log(m)/2`. -/
 theorem bic_add_param (ℓ ℓ' m : ℝ) (k : ℕ) :
     bic ℓ' (k + 1) m < bic ℓ k m ↔ Real.log m / 2 < ℓ' - ℓ := by
   unfold bic

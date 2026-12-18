@@ -1,41 +1,33 @@
 /-
-Formalização da Proposição "Uniform Monte Carlo convergence and inversion"
-(dissertação, cap. 3, `prop:uniform_mc_inversion`, 03_methodology.tex,
-linhas 3248 a 3336).
-
-Estrutura:
-* Parte 1 (determinística, argumento de Pólya): funções monótonas que
-  convergem ponto a ponto para uma `G` contínua num compacto `[a, b]`
-  convergem uniformemente (`uniform_of_monotone_pointwise`); basta a
-  convergência nos racionais de `[a, b]` e nas extremidades
-  (`pointwise_of_rational`).
-* Parte 2 (determinística): com convergência uniforme e cruzamento estrito
-  de `p` em `z* ∈ (a, b)`, o quantil generalizado converge para `z*`
-  (`quantile_tendsto`, `genQuantile_tendsto`).
-* Parte 3 (probabilística): com trajetórias independentes (aos pares) e de
-  mesma lei `Π`, a lei forte dos grandes números do Mathlib
-  (`strong_law_ae_real`) dá a convergência quase certa em cada `z`, e as
-  Partes 1 e 2 dão a convergência uniforme quase certa e a convergência
-  quase certa do quantil de Monte Carlo (`uniform_mc_convergence`,
-  `uniform_mc_inversion`).
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import MargEVTFormal.ReturnLevel
+
+/-!
+# Uniform Monte Carlo convergence and quantile inversion
+
+Monotone functions converging pointwise to a continuous limit on `[a, b]` converge uniformly
+(`uniform_of_monotone_pointwise`). Under uniform convergence, if `p` is crossed strictly at
+`z* ∈ (a, b)`, the generalized quantile converges to `z*` (`quantile_tendsto`). For pairwise
+independent, identically distributed trajectories, the strong law of large numbers then gives
+almost sure uniform convergence of the Monte Carlo average to `G_Π` (`uniform_mc_convergence`)
+and almost sure convergence of the Monte Carlo quantile (`uniform_mc_inversion`).
+-/
 
 open Filter Topology Set MeasureTheory ProbabilityTheory
 
 namespace MargEVT
 
-/-! ## Parte 1: convergência uniforme de funções monótonas (Pólya) -/
+/-! ### Uniform convergence of monotone functions -/
 
 section Polya
 
 variable {a b : ℝ} {Gn : ℕ → ℝ → ℝ} {G : ℝ → ℝ}
 
-/-- Convergência nos racionais de `[a, b]` e nas extremidades, monotonia de
-cada `Gn n` e continuidade de `G` em `[a, b]` dão convergência em todo ponto
-de `[a, b]`. (Usado para passar de "quase certamente em cada `z`" a
-"quase certamente em todo `z`", já que só há uma quantidade enumerável de
-racionais.) -/
+/-- If each `Gn n` is monotone on `[a, b]`, `G` is continuous on `[a, b]` and `Gn n → G` at the
+rationals of `[a, b]` and at the endpoints, then `Gn n → G` at every point of `[a, b]`. -/
 theorem pointwise_of_rational (hGn : ∀ n, MonotoneOn (Gn n) (Icc a b))
     (hc : ContinuousOn G (Icc a b))
     (hq : ∀ q : ℚ, (q : ℝ) ∈ Icc a b → Tendsto (fun n => Gn n q) atTop (𝓝 (G q)))
@@ -46,7 +38,7 @@ theorem pointwise_of_rational (hGn : ∀ n, MonotoneOn (Gn n) (Icc a b))
   rw [Metric.tendsto_nhds]
   intro ε hε
   obtain ⟨η, hη, hcont⟩ := Metric.continuousWithinAt_iff.1 (hc z hz) (ε / 2) (by positivity)
-  -- ponto inferior `l ≤ z`, próximo de `z`, onde há convergência
+  -- a lower point `l ≤ z` close to `z` where the sequence converges
   obtain ⟨l, hlI, hlz, hlη, hl⟩ : ∃ l ∈ Icc a b, l ≤ z ∧ dist l z < η ∧
       Tendsto (fun n => Gn n l) atTop (𝓝 (G l)) := by
     rcases eq_or_lt_of_le hz.1 with h | h
@@ -56,7 +48,7 @@ theorem pointwise_of_rational (hGn : ∀ n, MonotoneOn (Gn n) (Icc a b))
       have hqz : z - η < q := lt_of_le_of_lt (le_max_right _ _) hq1
       refine ⟨q, ⟨hqa.le, by linarith [hz.2]⟩, hq2.le, ?_, hq _ ⟨hqa.le, by linarith [hz.2]⟩⟩
       rw [Real.dist_eq, abs_lt]; constructor <;> linarith
-  -- ponto superior `u ≥ z`
+  -- an upper point `u ≥ z`
   obtain ⟨u, huI, hzu, huη, hu⟩ : ∃ u ∈ Icc a b, z ≤ u ∧ dist u z < η ∧
       Tendsto (fun n => Gn n u) atTop (𝓝 (G u)) := by
     rcases eq_or_lt_of_le hz.2 with h | h
@@ -76,10 +68,8 @@ theorem pointwise_of_rational (hGn : ∀ n, MonotoneOn (Gn n) (Icc a b))
   have h2 : Gn n z ≤ Gn n u := hGn n hz huI hzu
   constructor <;> linarith
 
-/-- **Argumento de Pólya.** Se cada `Gn n` é monótona em `[a, b]`, `G` é
-contínua em `[a, b]` e `Gn n z → G z` para todo `z ∈ [a, b]`, a convergência é
-uniforme em `[a, b]`. (A monotonia de `G`, citada no texto, não é necessária:
-ela segue do limite e não é usada.) -/
+/-- Pólya's theorem: if each `Gn n` is monotone on `[a, b]`, `G` is continuous on `[a, b]` and
+`Gn n → G` pointwise on `[a, b]`, then the convergence is uniform on `[a, b]`. -/
 theorem uniform_of_monotone_pointwise (hab : a ≤ b)
     (hGn : ∀ n, MonotoneOn (Gn n) (Icc a b)) (hc : ContinuousOn G (Icc a b))
     (hlim : ∀ z ∈ Icc a b, Tendsto (fun n => Gn n z) atTop (𝓝 (G z))) :
@@ -89,7 +79,7 @@ theorem uniform_of_monotone_pointwise (hab : a ≤ b)
   have huc : UniformContinuousOn G (Icc a b) :=
     isCompact_Icc.uniformContinuousOn_of_continuous hc
   obtain ⟨δ, hδ, hucδ⟩ := Metric.uniformContinuousOn_iff.1 huc (ε / 3) (by positivity)
-  -- grade com passo h < δ
+  -- grid with step h < δ
   obtain ⟨N, hN⟩ := exists_nat_gt ((b - a) / δ)
   have hNpos : (0 : ℝ) < N := lt_of_le_of_lt (div_nonneg (sub_nonneg.2 hab) hδ.le) hN
   set h := (b - a) / N with hh
@@ -107,13 +97,13 @@ theorem uniform_of_monotone_pointwise (hab : a ≤ b)
     have h1 : 0 ≤ (k : ℝ) * h := mul_nonneg (Nat.cast_nonneg k) hh0
     show a ≤ min (a + k * h) b ∧ min (a + k * h) b ≤ b
     exact ⟨le_min (by linarith) hab, min_le_right _ _⟩
-  -- convergência simultânea nos pontos da grade
+  -- convergence at all grid points
   have hev : ∀ᶠ n in atTop, ∀ k ∈ Finset.range (N + 2), dist (Gn n (p k)) (G (p k)) < ε / 3 :=
     (Filter.eventually_all_finset _).2 fun k _ =>
       Metric.tendsto_nhds.1 (hlim _ (hpI k)) _ (by positivity)
   filter_upwards [hev] with n hn z hz
   rcases eq_or_lt_of_le hh0 with h0 | hpos
-  · -- passo nulo: a = b, o intervalo é um ponto
+  · -- zero step: a = b
     have hab' : b - a = 0 := by rw [← hNh, ← h0, mul_zero]
     have hza : z = a := by linarith [hz.1, hz.2]
     have hp0 : p 0 = a := by
@@ -122,7 +112,7 @@ theorem uniform_of_monotone_pointwise (hab : a ≤ b)
     have := hn 0 (by simp)
     rw [hp0, ← hza, dist_comm] at this
     linarith
-  -- índice k = ⌊(z - a)/h⌋
+  -- index k = ⌊(z - a)/h⌋
   set k := ⌊(z - a) / h⌋₊ with hk
   have hza : 0 ≤ (z - a) / h := div_nonneg (sub_nonneg.2 hz.1) hpos.le
   have hk1 : (k : ℝ) * h ≤ z - a := by
@@ -140,7 +130,7 @@ theorem uniform_of_monotone_pointwise (hab : a ≤ b)
     exact_mod_cast h2
   have hkmem : k ∈ Finset.range (N + 2) := Finset.mem_range.2 (by omega)
   have hk1mem : k + 1 ∈ Finset.range (N + 2) := Finset.mem_range.2 (by omega)
-  -- ponto inferior p k ≤ z e superior p (k+1) ≥ z, ambos a distância < δ
+  -- grid points p k ≤ z ≤ p (k+1), both within δ of z
   have hpk : p k = min (a + k * h) b := rfl
   have hpk1 : p (k + 1) = min (a + (k * h + h)) b := by
     show min (a + ((k + 1 : ℕ) : ℝ) * h) b = min (a + (k * h + h)) b
@@ -171,11 +161,11 @@ theorem uniform_of_monotone_pointwise (hab : a ≤ b)
 
 end Polya
 
-/-! ## Parte 2: convergência do quantil generalizado -/
+/-! ### Convergence of the generalized quantile -/
 
 section Quantile
 
-/-- Quantil de Monte Carlo do texto: `inf {z ∈ I : G z ≥ p}`. -/
+/-- `inf {z ∈ I : G z ≥ p}`. -/
 noncomputable def quantileOn (I : Set ℝ) (G : ℝ → ℝ) (p : ℝ) : ℝ :=
   sInf {z | z ∈ I ∧ p ≤ G z}
 
@@ -185,9 +175,8 @@ lemma sInf_window {S : Set ℝ} {lo hi : ℝ} (hhi : hi ∈ S) (hbdd : BddBelow 
 
 variable {a b p zs : ℝ} {Gn : ℕ → ℝ → ℝ} {G : ℝ → ℝ}
 
-/-- Núcleo comum: para `ε` pequeno, com erro uniforme menor que a folga do
-cruzamento, todo conjunto `S` que contém `zs + ε` e cujos pontos `z ≤ zs - ε`
-estão em `[a, b]` com `p ≤ Gn z` tem ínfimo a distância `≤ ε` de `zs`. -/
+/-- Common part of `quantile_tendsto` and `genQuantile_tendsto`, for sets `S n` containing
+every `z ∈ [a, b]` with `p ≤ Gn n z` and contained in `{z | a ≤ z ∧ p ≤ Gn n z}`. -/
 lemma quantile_tendsto_aux
     (hzs : zs ∈ Ioo a b) (hGn : ∀ n, MonotoneOn (Gn n) (Icc a b))
     (hunif : TendstoUniformlyOn Gn G atTop (Icc a b))
@@ -235,10 +224,8 @@ lemma quantile_tendsto_aux
   rw [Real.dist_eq, abs_lt]
   constructor <;> linarith
 
-/-- **Inversão (forma do texto).** Se `Gn → G` uniformemente em `I = [a, b]`,
-cada `Gn n` é monótona em `I`, `zs ∈ (a, b)` e, para todo `ε > 0` pequeno,
-`G(zs - ε) < p < G(zs + ε)` (Equação `strict_quantile_crossing`), então
-`inf {z ∈ I : Gn z ≥ p} → zs`. -/
+/-- If `Gn → G` uniformly on `I = [a, b]`, each `Gn n` is monotone on `I`, `zs ∈ (a, b)` and
+`G(zs - ε) < p < G(zs + ε)` for all small `ε > 0`, then `inf {z ∈ I : Gn z ≥ p} → zs`. -/
 theorem quantile_tendsto
     (hzs : zs ∈ Ioo a b) (hGn : ∀ n, MonotoneOn (Gn n) (Icc a b))
     (hunif : TendstoUniformlyOn Gn G atTop (Icc a b))
@@ -248,8 +235,8 @@ theorem quantile_tendsto
     (fun _ => ⟨a, fun _ hz => hz.1.1⟩) (fun _ _ hz hp => ⟨hz, hp⟩)
     (fun _ _ hz => ⟨hz.1.1, hz.2⟩)
 
-/-- A mesma conclusão para o quantil generalizado `genQuantile` de
-`ReturnLevel.lean` (ínfimo sobre `z ≥ a`, sem a cota superior `b`). -/
+/-- The same for `genQuantile` from `ReturnLevel`, an infimum over `z ≥ a` with no upper
+bound. -/
 theorem genQuantile_tendsto
     (hzs : zs ∈ Ioo a b) (hGn : ∀ n, MonotoneOn (Gn n) (Icc a b))
     (hunif : TendstoUniformlyOn Gn G atTop (Icc a b))
@@ -260,22 +247,19 @@ theorem genQuantile_tendsto
 
 end Quantile
 
-/-! ## Parte 3: Monte Carlo com trajetórias independentes -/
+/-! ### Monte Carlo with independent trajectories -/
 
 section MonteCarlo
 
 variable {Ω V : Type*} [MeasurableSpace Ω] [MeasurableSpace V]
   {μ : Measure Ω} [IsProbabilityMeasure μ] {law : Measure V}
 
-/-- Estimador de Monte Carlo `Ĝ_n(z) = n⁻¹ ∑_{r<n} G(z | v^(r))`. -/
+/-- The Monte Carlo estimator `Ĝ_n(z) = n⁻¹ ∑_{r<n} G(z | v^(r))`. -/
 noncomputable def mcAvg (Gc : ℝ → V → ℝ) (traj : ℕ → Ω → V) (n : ℕ) (z : ℝ) (ω : Ω) : ℝ :=
   (∑ r ∈ Finset.range n, Gc z (traj r ω)) / n
 
-/-- Hipóteses da proposição. `meas` e `bound` estão implícitas no texto
-("G(· | v) é uma probabilidade", "Π-integrável"); `mono` é a monotonia de
-`z ↦ G(z | v)`, citada no texto. A independência é pedida só aos pares, que é
-o que a lei forte de Etemadi no Mathlib exige (o texto supõe independência
-completa, que implica esta). -/
+/-- Hypotheses for the Monte Carlo results. Independence is only required pairwise, as in
+Etemadi's strong law `strong_law_ae_real`. -/
 structure MCHyp (μ : Measure Ω) (law : Measure V) (Gc : ℝ → V → ℝ) (traj : ℕ → Ω → V) :
     Prop where
   traj_meas : ∀ r, Measurable (traj r)
@@ -287,8 +271,7 @@ structure MCHyp (μ : Measure Ω) (law : Measure V) (Gc : ℝ → V → ℝ) (tr
 
 variable {Gc : ℝ → V → ℝ} {traj : ℕ → Ω → V}
 
-/-- **Lei forte (Equação `slln_marginal`).** Para cada `z` fixo,
-`Ĝ_n(z) → G_Π(z)` quase certamente. -/
+/-- For each fixed `z`, `Ĝ_n(z) → G_Π(z)` almost surely. -/
 theorem mc_slln (h : MCHyp μ law Gc traj) (z : ℝ) :
     ∀ᵐ ω ∂μ, Tendsto (fun n => mcAvg Gc traj n z ω) atTop (𝓝 (Gmarg law Gc z)) := by
   set X : ℕ → Ω → ℝ := fun r ω => Gc z (traj r ω) with hX
@@ -313,8 +296,7 @@ theorem mc_slln (h : MCHyp μ law Gc traj) (z : ℝ) :
   rw [hmean] at hslln
   exact hslln
 
-/-- **Convergência uniforme quase certa (Equação `uniform_mc_marginal`).**
-Se `G_Π` é contínua em `[a, b]`, então quase certamente
+/-- If `G_Π` is continuous on `[a, b]`, then almost surely
 `sup_{z ∈ [a,b]} |Ĝ_n(z) - G_Π(z)| → 0`. -/
 theorem uniform_mc_convergence (h : MCHyp μ law Gc traj) {a b : ℝ} (hab : a ≤ b)
     (hc : ContinuousOn (Gmarg law Gc) (Icc a b)) :
@@ -332,10 +314,8 @@ theorem uniform_mc_convergence (h : MCHyp μ law Gc traj) {a b : ℝ} (hab : a �
   exact uniform_of_monotone_pointwise hab hmono hc
     (pointwise_of_rational hmono hc (fun q _ => hωq q) hωa hωb)
 
-/-- **Proposição `prop:uniform_mc_inversion` (inversão).** Com as hipóteses
-acima, `G_Π` contínua em `I = [a, b]`, `z_T^Π ∈ (a, b)` e cruzamento estrito
-de `p_T` em `z_T^Π`, o quantil de Monte Carlo
-`inf {z ∈ I : Ĝ_n(z) ≥ p_T}` converge quase certamente para `z_T^Π`. -/
+/-- If `G_Π` is continuous on `I = [a, b]` and `p` is crossed strictly at `zT ∈ (a, b)`, the
+Monte Carlo quantile `inf {z ∈ I : Ĝ_n(z) ≥ p}` converges almost surely to `zT`. -/
 theorem uniform_mc_inversion (h : MCHyp μ law Gc traj) {a b p zT : ℝ}
     (hc : ContinuousOn (Gmarg law Gc) (Icc a b)) (hzT : zT ∈ Ioo a b)
     (hcross : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε < ε₀ →

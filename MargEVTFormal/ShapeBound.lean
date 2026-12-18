@@ -1,86 +1,43 @@
 /-
-Formalização da parte analítica da justificativa da cota de forma
-`ξ(t) ≥ -1/2` (dissertação, cap. 3, 03_methodology.tex, parágrafo "Lower
-bound on the shape parameter", linhas 1023 a 1054, eq. `shape_bound`; guia de
-provas, parte 2, seção "A cota ξ ≥ -1/2 e a reparametrização em caixa",
-Passos 1 a 5).
-
-## Como ler este arquivo (para a defesa)
-
-Os resultados de Smith (1985) e de Drees, Ferreira e de Haan (2004) citados
-no texto (regularidade do EMV para `ξ > -1/2`, comportamento não padrão em
-`-1 < ξ ≤ -1/2`, não existência em geral para `ξ < -1`) são teoremas de
-estatística assintótica e NÃO são formalizados aqui. O que se verifica são
-as contas de expoente que os explicam, no guia e na linha 1034 do texto:
-
-1. **Perto do extremo superior** (`ξ < 0`, `e = μ - σ/ξ`), o colchete é
-   `1 + ξ(y - μ)/σ = (|ξ|/σ)(e - y)` (`bracket_eq_dist`) e a intensidade é
-   `σ⁻¹ [(|ξ|/σ)(e - y)]^{1/|ξ| - 1}` (`intensity_near_end`).
-2. **Os três regimes do expoente `1/|ξ| - 1`** (Passo 1 do guia):
-   `-1 < ξ < 0` ⇒ a intensidade vai a `0` no extremo (`intensity_tendsto_zero`);
-   `ξ = -1` ⇒ é constante `σ⁻¹` até o extremo (`intensity_const`);
-   `ξ < -1` ⇒ vai a `+∞` (`intensity_tendsto_atTop`). Resumo
-   (`intensity_bdd_iff`): a intensidade é limitada perto do extremo ⇔
-   `ξ ≥ -1`. É a frase da linha 1034 ("for ξ < -1 the density at the fitted
-   upper endpoint is unbounded").
-3. **A integral da informação** (Passo 3 do guia): o escore em `μ` do termo
-   de uma excedência é `(1 + ξ)/(σ z)` (`score_mu`), e
-   escore² × intensidade = `(1 + ξ)²/σ³ · z^{1/|ξ| - 3}` (`fisher_integrand_eq`).
-   `∫_0^1 z^{1/|ξ| - 3} dz < ∞ ⇔ ξ > -1/2` (`fisher_integrable_iff`,
-   `fisher_mu_integrable_iff`); para `ξ > -1/2` o valor é
-   `|ξ|/(1 - 2|ξ|)` (`fisher_integral_value`); em `ξ = -1/2` a integral
-   truncada `∫_ε^1` vale `-log ε` e vai a `+∞` como um logaritmo
-   (`fisher_log_divergence`).
-4. **A caixa** (Passos 4 e 5 do guia, linhas 1044 a 1054): `ξ_0 + ξ_1 τ ≥ c`
-   em todos os `τ` observados ⇔ vale no menor e no maior
-   (`affine_bound_iff_ends`); `(ξ_0, ξ_1) ↦ ζ` é invertível com inversa
-   explícita quando `τ_min < τ_max` (`zeta_inverse`); com a cota ativa só no
-   início, a forma vale `-1/2` só em `τ_min` (`active_at_start_only`).
-
-## Mapa (texto → Lean)
-
-* `z = 1 + ξ(y - μ)/σ` → `ppBracket μ σ ξ y` (de `PPEquivalence.lean`).
-* intensidade do processo pontual → `ppIntensity μ σ ξ y` (idem).
-* extremo superior `e = μ - σ/ξ` → `upperEnd μ σ ξ`.
-* `∫_0 z^{1/|ξ| - 3} dz` (guia, Passo 3) → integral em `(0, 1)`; a escolha do
-  limite superior `1` é irrelevante para a finitude.
-* `ξ(t) = ξ_0 + ξ_1 τ_t ≥ -1/2` (eq. `shape_bound`) → `affine_bound_iff_ends`;
-  `ζ = C_ξ β_ξ` (linhas 1046 a 1048) → `zeta_inverse`.
-
-## Hipóteses e escolhas
-
-1. A conta da informação é a do guia (esboço "perto do extremo"): ela usa
-   o escore do termo de excedência `-log σ - (1/ξ + 1) log z` da
-   log-verossimilhança do processo pontual e a intensidade como peso. Para a
-   densidade GEV completa o escore em `μ` tem um termo a mais,
-   `-σ⁻¹ z^{1/|ξ| - 1}`, que é limitado perto do extremo quando `ξ ≥ -1`, e
-   portanto não muda a fronteira `-1/2`; isso não foi formalizado.
-2. Em `ξ = -1` o fator `(1 + ξ)` do escore se anula e o argumento do guia
-   degenera (`fisher_mu_integrable_iff` pede `ξ ≠ -1`). Não há conflito: em
-   `ξ = -1` já se está na região irregular, e a cota exclui essa região.
-3. A integral é feita na variável `z`; a mudança de variável `y ↦ z`, afim,
-   não muda a finitude.
-
-Nada é falso no texto. Observação: a linha 1034 diz "the density at the
-fitted upper endpoint is unbounded" para `ξ < -1`; a rigor a densidade
-(ou intensidade) não está definida NO extremo, ela é ilimitada PERTO dele
-(tende a `+∞`), que é o que se prova.
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
 -/
 import MargEVTFormal.PPEquivalence
+
+/-!
+# The lower bound ξ ≥ -1/2 on the shape parameter
+
+Computations behind the bound `ξ(t) ≥ -1/2` used in the dissertation, Chapter 3. For `ξ < 0`,
+with upper endpoint `e = μ - σ/ξ`, the point process intensity near `e` is
+`σ⁻¹ [(|ξ|/σ)(e - y)]^{1/|ξ| - 1}`. It tends to `0` for `-1 < ξ < 0`, is constant for `ξ = -1`
+and tends to `+∞` for `ξ < -1`. The squared score in `μ` of an exceedance term, weighted by the
+intensity, is integrable near the endpoint iff `ξ > -1/2`, with a logarithmic divergence at
+`ξ = -1/2`. Finally, an affine shape `ξ_0 + ξ_1 τ` is bounded below on a finite set of covariate
+values iff it is at the smallest and largest value, and the map `(ξ_0, ξ_1) ↦ ζ` to the values at
+these two points is invertible.
+
+## Not formalized
+
+The asymptotic theory of the maximum likelihood estimator (Smith 1985; Drees, Ferreira and
+de Haan 2004). The score is that of the exceedance term `-log σ - (1/ξ + 1) log z` of the point
+process log-likelihood; the full GEV score in `μ` has an extra term `-σ⁻¹ z^{1/|ξ| - 1}`, which is
+bounded near the endpoint for `ξ ≥ -1` and does not change the boundary `-1/2`.
+-/
 
 open Real MeasureTheory Set Filter Topology
 
 namespace MargEVT
 namespace ShapeBound
 
-/-- Extremo superior `e = μ - σ/ξ` (para `ξ < 0`). -/
+/-- The upper endpoint `e = μ - σ/ξ` (for `ξ < 0`). -/
 noncomputable def upperEnd (μ σ ξ : ℝ) : ℝ := μ - σ / ξ
 
 variable {μ σ ξ : ℝ}
 
-/-! ## 1. O colchete e a intensidade perto do extremo -/
+/-! ### Intensity near the upper endpoint -/
 
-/-- `1 + ξ(y - μ)/σ = (|ξ|/σ)(e - y)` quando `ξ < 0`. -/
+/-- `1 + ξ(y - μ)/σ = (|ξ|/σ)(e - y)` for `ξ < 0`. -/
 lemma bracket_eq_dist (hσ : 0 < σ) (hξ : ξ < 0) (y : ℝ) :
     ppBracket μ σ ξ y = (|ξ| / σ) * (upperEnd μ σ ξ - y) := by
   have hξ0 : ξ ≠ 0 := hξ.ne
@@ -90,24 +47,23 @@ lemma bracket_eq_dist (hσ : 0 < σ) (hξ : ξ < 0) (y : ℝ) :
   field_simp
   ring
 
-/-- O expoente `-1/ξ - 1` é `1/|ξ| - 1` quando `ξ < 0`. -/
+/-- For `ξ < 0`, the exponent `-1/ξ - 1` equals `1/|ξ| - 1`. -/
 lemma exponent_eq (hξ : ξ < 0) : -1 / ξ - 1 = 1 / |ξ| - 1 := by
   rw [abs_of_neg hξ, div_neg, neg_div]
 
-/-- Abaixo do extremo, `z > 0`. -/
+/-- Below the endpoint, `z > 0`. -/
 lemma dist_pos (hσ : 0 < σ) (hξ : ξ < 0) {y : ℝ} (hy : y < upperEnd μ σ ξ) :
     0 < (|ξ| / σ) * (upperEnd μ σ ξ - y) :=
   mul_pos (div_pos (abs_pos.2 hξ.ne) hσ) (by linarith)
 
-/-- **Intensidade perto do extremo** (Passo 1 do guia):
-`λ(y) = σ⁻¹ [(|ξ|/σ)(e - y)]^{1/|ξ| - 1}` para `y < e`. -/
+/-- For `y < e`, the intensity is `σ⁻¹ [(|ξ|/σ)(e - y)]^{1/|ξ| - 1}`. -/
 theorem intensity_near_end (hσ : 0 < σ) (hξ : ξ < 0) {y : ℝ} (hy : y < upperEnd μ σ ξ) :
     ppIntensity μ σ ξ y = σ⁻¹ * ((|ξ| / σ) * (upperEnd μ σ ξ - y)) ^ (1 / |ξ| - 1) := by
   have hq : 0 < ppBracket μ σ ξ y := by rw [bracket_eq_dist hσ hξ]; exact dist_pos hσ hξ hy
   unfold ppIntensity
   rw [if_neg hξ.ne, if_pos hq, bracket_eq_dist hσ hξ, exponent_eq hξ]
 
-/-- `z(y) = (|ξ|/σ)(e - y) → 0⁺` quando `y → e⁻`. -/
+/-- `z(y) = (|ξ|/σ)(e - y) → 0⁺` as `y → e⁻`. -/
 lemma dist_tendsto (hσ : 0 < σ) (hξ : ξ < 0) :
     Tendsto (fun y => (|ξ| / σ) * (upperEnd μ σ ξ - y)) (𝓝[<] (upperEnd μ σ ξ)) (𝓝[>] 0) := by
   apply tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within
@@ -118,16 +74,16 @@ lemma dist_tendsto (hσ : 0 < σ) (hξ : ξ < 0) :
   · filter_upwards [self_mem_nhdsWithin] with y hy
     exact dist_pos hσ hξ hy
 
-/-- Na vizinhança esquerda do extremo, a intensidade é a função de `z`. -/
+/-- On a left neighbourhood of the endpoint, the intensity is the above function of `z`. -/
 lemma intensity_eventually (hσ : 0 < σ) (hξ : ξ < 0) :
     (fun y => σ⁻¹ * ((|ξ| / σ) * (upperEnd μ σ ξ - y)) ^ (1 / |ξ| - 1))
       =ᶠ[𝓝[<] (upperEnd μ σ ξ)] ppIntensity μ σ ξ := by
   filter_upwards [self_mem_nhdsWithin] with y hy
   exact (intensity_near_end hσ hξ hy).symm
 
-/-! ## 2. Os três regimes -/
+/-! ### The three regimes -/
 
-/-- `-1 < ξ < 0`: a intensidade vai a `0` no extremo superior. -/
+/-- For `-1 < ξ < 0`, the intensity tends to `0` at the upper endpoint. -/
 theorem intensity_tendsto_zero (hσ : 0 < σ) (hξ : ξ < 0) (hξ1 : -1 < ξ) :
     Tendsto (ppIntensity μ σ ξ) (𝓝[<] (upperEnd μ σ ξ)) (𝓝 0) := by
   have hp : 0 < 1 / |ξ| - 1 := by
@@ -141,13 +97,13 @@ theorem intensity_tendsto_zero (hσ : 0 < σ) (hξ : ξ < 0) (hξ1 : -1 < ξ) :
   rw [mul_zero] at this
   exact this.congr' (intensity_eventually hσ hξ)
 
-/-- `ξ = -1`: a intensidade é constante `σ⁻¹` até o extremo. -/
+/-- For `ξ = -1`, the intensity equals `σ⁻¹` below the upper endpoint. -/
 theorem intensity_const (hσ : 0 < σ) {y : ℝ} (hy : y < upperEnd μ σ (-1)) :
     ppIntensity μ σ (-1) y = σ⁻¹ := by
   rw [intensity_near_end hσ (by norm_num) hy]
   norm_num
 
-/-- `ξ < -1`: a intensidade vai a `+∞` no extremo superior. -/
+/-- For `ξ < -1`, the intensity tends to `+∞` at the upper endpoint. -/
 theorem intensity_tendsto_atTop (hσ : 0 < σ) (hξ1 : ξ < -1) :
     Tendsto (ppIntensity μ σ ξ) (𝓝[<] (upperEnd μ σ ξ)) atTop := by
   have hξ : ξ < 0 := by linarith
@@ -157,8 +113,8 @@ theorem intensity_tendsto_atTop (hσ : 0 < σ) (hξ1 : ξ < -1) :
     (inv_pos.2 hσ)
   exact h.congr' (intensity_eventually hσ hξ)
 
-/-- **Resumo dos regimes**: para `ξ < 0`, a intensidade é limitada numa
-vizinhança esquerda do extremo superior ⇔ `ξ ≥ -1`. -/
+/-- For `ξ < 0`, the intensity is bounded on a left neighbourhood of the upper endpoint iff
+`ξ ≥ -1`. -/
 theorem intensity_bdd_iff (hσ : 0 < σ) (hξ : ξ < 0) :
     (∃ C, ∀ y ∈ Ioo (upperEnd μ σ ξ - 1) (upperEnd μ σ ξ), ppIntensity μ σ ξ y ≤ C) ↔
       -1 ≤ ξ := by
@@ -186,10 +142,10 @@ theorem intensity_bdd_iff (hσ : 0 < σ) (hξ : ξ < 0) :
       nlinarith
     exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hz0 hz1 hp) (inv_nonneg.2 hσ.le)
 
-/-! ## 3. A integral da informação de Fisher -/
+/-! ### The Fisher information integral -/
 
-/-- **Escore em `μ`** do termo de uma excedência,
-`-log σ - (1/ξ + 1) log z`: vale `(1 + ξ)/(σ z)` (guia, Passo 3). -/
+/-- The derivative in `μ` of the exceedance term `-log σ - (1/ξ + 1) log z` is
+`(1 + ξ)/(σ z)`. -/
 theorem score_mu (hσ : 0 < σ) (hξ : ξ ≠ 0) {y : ℝ} (hq : 0 < ppBracket μ σ ξ y) :
     HasDerivAt (fun m => -Real.log σ - (1 / ξ + 1) * Real.log (ppBracket m σ ξ y))
       ((1 + ξ) / (σ * ppBracket μ σ ξ y)) μ := by
@@ -204,7 +160,7 @@ theorem score_mu (hσ : 0 < σ) (hξ : ξ ≠ 0) {y : ℝ} (hq : 0 < ppBracket �
   convert hl using 1
   field_simp
 
-/-- Escore² × intensidade, na variável `z > 0`:
+/-- Squared score times intensity, in the variable `z > 0`:
 `((1 + ξ)/(σ z))² · σ⁻¹ z^{1/|ξ| - 1} = (1 + ξ)²/σ³ · z^{1/|ξ| - 3}`. -/
 theorem fisher_integrand_eq (hσ : 0 < σ) {z : ℝ} (hz : 0 < z) :
     ((1 + ξ) / (σ * z)) ^ 2 * (σ⁻¹ * z ^ (1 / |ξ| - 1)) =
@@ -216,8 +172,7 @@ theorem fisher_integrand_eq (hσ : 0 < σ) {z : ℝ} (hz : 0 < z) :
   rw [e]
   field_simp
 
-/-- **Finitude da integral da informação** (guia, Passo 3): para `ξ < 0`,
-`∫_0^1 z^{1/|ξ| - 3} dz < ∞ ⇔ ξ > -1/2`. -/
+/-- For `ξ < 0`, `∫_0^1 z^{1/|ξ| - 3} dz < ∞` iff `ξ > -1/2`. -/
 theorem fisher_integrable_iff (hξ : ξ < 0) :
     IntegrableOn (fun z : ℝ => z ^ (1 / |ξ| - 3)) (Ioo 0 1) ↔ -1 / 2 < ξ := by
   rw [intervalIntegral.integrableOn_Ioo_rpow_iff zero_lt_one, abs_of_neg hξ]
@@ -231,8 +186,8 @@ theorem fisher_integrable_iff (hξ : ξ < 0) :
     have h2 : 2 < 1 / -ξ := by rw [lt_div_iff₀ hpos]; linarith
     linarith
 
-/-- A mesma equivalência para o integrando completo escore² × intensidade
-(com `ξ ≠ -1`, para o fator `(1 + ξ)²` não se anular). -/
+/-- The same equivalence for squared score times intensity, assuming `ξ ≠ -1` so that the
+factor `(1 + ξ)²` is nonzero. -/
 theorem fisher_mu_integrable_iff (hσ : 0 < σ) (hξ : ξ < 0) (hξ1 : ξ ≠ -1) :
     IntegrableOn (fun z : ℝ => ((1 + ξ) / (σ * z)) ^ 2 * (σ⁻¹ * z ^ (1 / |ξ| - 1)))
       (Ioo 0 1) ↔ -1 / 2 < ξ := by
@@ -246,7 +201,7 @@ theorem fisher_mu_integrable_iff (hσ : 0 < σ) (hξ : ξ < 0) (hξ1 : ξ ≠ -1
     exact div_ne_zero (pow_ne_zero _ this) (pow_ne_zero _ hσ.ne')
   exact integrable_const_mul_iff (IsUnit.mk0 _ hc) _
 
-/-- Valor da integral quando `-1/2 < ξ < 0`: `∫_0^1 z^{1/|ξ| - 3} dz = |ξ|/(1 - 2|ξ|)`. -/
+/-- For `-1/2 < ξ < 0`, `∫_0^1 z^{1/|ξ| - 3} dz = |ξ|/(1 - 2|ξ|)`. -/
 theorem fisher_integral_value (hξ : ξ < 0) (h : -1 / 2 < ξ) :
     ∫ z in (0 : ℝ)..1, z ^ (1 / |ξ| - 3) = |ξ| / (1 - 2 * |ξ|) := by
   have hr : -1 < 1 / |ξ| - 3 := by
@@ -263,8 +218,7 @@ theorem fisher_integral_value (hξ : ξ < 0) (h : -1 / 2 < ξ) :
     ring
   rw [key, sub_zero, one_div_div]
 
-/-- **Divergência logarítmica em `ξ = -1/2`**: o expoente é `-1` e
-`∫_ε^1 z^{-1} dz = -log ε → +∞` quando `ε → 0⁺`. -/
+/-- At `ξ = -1/2` the exponent is `-1`, and `∫_ε^1 z^{-1} dz = -log ε → +∞` as `ε → 0⁺`. -/
 theorem fisher_log_divergence :
     (∀ ε, 0 < ε → ∫ z in ε..1, z ^ (1 / |(-1 / 2 : ℝ)| - 3) = -Real.log ε) ∧
     Tendsto (fun ε => -Real.log ε) (𝓝[>] 0) atTop := by
@@ -280,10 +234,9 @@ theorem fisher_log_divergence :
       Real.log_one, zero_sub]
   · exact tendsto_neg_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero
 
-/-! ## 4. A caixa -/
+/-! ### The box constraint -/
 
-/-- Uma função afim num intervalo é `≥ c` em todo ponto ⇔ é `≥ c` nas duas
-pontas (guia, Passo 4). -/
+/-- An affine function is `≥ c` on an interval iff it is `≥ c` at both endpoints. -/
 theorem affine_bound_iff_Icc {ξ0 ξ1 a b c : ℝ} :
     (∀ τ ∈ Icc a b, c ≤ ξ0 + ξ1 * τ) ↔
       (a ≤ b → c ≤ ξ0 + ξ1 * a ∧ c ≤ ξ0 + ξ1 * b) := by
@@ -296,8 +249,8 @@ theorem affine_bound_iff_Icc {ξ0 ξ1 a b c : ℝ} :
     · nlinarith [mul_nonneg h1 (sub_nonneg.2 hτ.1)]
     · nlinarith [mul_nonneg (neg_nonneg.2 h1) (sub_nonneg.2 hτ.2)]
 
-/-- **Linhas 1044 a 1046**: `ξ_0 + ξ_1 τ_t ≥ c` em todos os valores
-observados `τ_t` ⇔ vale no menor e no maior deles. -/
+/-- `ξ_0 + ξ_1 τ ≥ c` for all `τ` in a finite set iff it holds at the minimum and the
+maximum of the set. -/
 theorem affine_bound_iff_ends (T : Finset ℝ) (hT : T.Nonempty) {ξ0 ξ1 c : ℝ} :
     (∀ τ ∈ T, c ≤ ξ0 + ξ1 * τ) ↔
       (c ≤ ξ0 + ξ1 * T.min' hT ∧ c ≤ ξ0 + ξ1 * T.max' hT) := by
@@ -307,10 +260,8 @@ theorem affine_bound_iff_ends (T : Finset ℝ) (hT : T.Nonempty) {ξ0 ξ1 c : �
   · intro h τ hτ
     exact (affine_bound_iff_Icc.2 (fun _ => h)) τ ⟨T.min'_le τ hτ, T.le_max' τ hτ⟩
 
-/-- **Reparametrização em caixa invertível** (linhas 1046 a 1049; guia,
-Passo 5): com `τ_min < τ_max`, `ζ_1 = ξ_0 + ξ_1 τ_min`,
-`ζ_2 = ξ_0 + ξ_1 τ_max` se e só se
-`ξ_1 = (ζ_2 - ζ_1)/(τ_max - τ_min)` e `ξ_0 = ζ_1 - ξ_1 τ_min`. -/
+/-- For `τ_min < τ_max`, `ζ_1 = ξ_0 + ξ_1 τ_min` and `ζ_2 = ξ_0 + ξ_1 τ_max` iff
+`ξ_1 = (ζ_2 - ζ_1)/(τ_max - τ_min)` and `ξ_0 = ζ_1 - ξ_1 τ_min`. -/
 theorem zeta_inverse {τmin τmax ξ0 ξ1 ζ1 ζ2 : ℝ} (h : τmin < τmax) :
     (ζ1 = ξ0 + ξ1 * τmin ∧ ζ2 = ξ0 + ξ1 * τmax) ↔
       (ξ1 = (ζ2 - ζ1) / (τmax - τmin) ∧ ξ0 = ζ1 - ξ1 * τmin) := by
@@ -325,8 +276,7 @@ theorem zeta_inverse {τmin τmax ξ0 ξ1 ζ1 ζ2 : ℝ} (h : τmin < τmax) :
     · rw [h2]; ring
     · rw [h2]; linarith
 
-/-- **Cota ativa numa ponta** (linhas 1050 a 1052; exemplo do guia): se
-`ζ_1 = -1/2 < ζ_2`, a forma vale `-1/2` em `τ_min` e é `> -1/2` em todo
+/-- If `ξ_0 + ξ_1 τ_min = -1/2 < ξ_0 + ξ_1 τ_max`, then `ξ_0 + ξ_1 τ > -1/2` for all
 `τ ∈ (τ_min, τ_max]`. -/
 theorem active_at_start_only {τmin τmax ξ0 ξ1 : ℝ} (h : τmin < τmax)
     (h1 : ξ0 + ξ1 * τmin = -1 / 2) (h2 : -1 / 2 < ξ0 + ξ1 * τmax) :
@@ -338,8 +288,7 @@ theorem active_at_start_only {τmin τmax ξ0 ξ1 : ℝ} (h : τmin < τmax)
     nlinarith
   nlinarith [mul_pos hξ1 (sub_pos.2 hτ.1)]
 
-/-- O exemplo do guia: `τ ∈ [0, 1]`, `ζ = (-0,5; -0,3)` dá
-`ξ_0 = -0,5` e `ξ_1 = 0,2`. -/
+/-- Example: `τ ∈ [0, 1]` and `ζ = (-0.5, -0.3)` give `ξ_0 = -0.5` and `ξ_1 = 0.2`. -/
 example : ((-0.3 : ℝ) - (-0.5)) / (1 - 0) = 0.2 ∧ (-0.5 : ℝ) - 0.2 * 0 = -0.5 := by
   norm_num
 
