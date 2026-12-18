@@ -5,7 +5,7 @@ Extreme value theory in Lean 4 / Mathlib: the Fisher–Tippett–Gnedenko and Pi
 **marginal (covariate-averaged) return levels**, implemented in the R package
 margEVT.
 
-56 modules, all compiling with **no errors and no `sorry`**.
+57 modules, all compiling with **no errors and no `sorry`**.
 
 ## Headline results
 
@@ -59,7 +59,9 @@ Each module states the equation or proposition of the dissertation it verifies. 
   than `r` exceedances) and the GPD law of excesses (ratio of intensities) all follow from it;
   counts in disjoint time blocks are independent and converge jointly to independent Poisson
   variables (`PoissonBlocks`, `two_blocks_poisson`, and `blocks_poisson` for any finite number of
-  blocks — the independent-increments property of the limiting Poisson process);
+  blocks — the independent-increments property of the limiting Poisson process); counts in
+  disjoint level bands have a trinomial law and converge to independent Poisson variables with
+  means `Λ(z₂)` and `Λ(z₁) − Λ(z₂)` (`PoissonLevels`, `joint_law`, `tri_tendsto`, `levels_poisson`);
 - diagnostics and evaluation: residuals, PIT and binomial backtest, simulation metrics
   (`Residuals`, `ResidualsIndep`, `Backtest`, `SimMetrics`, `BootstrapVariance`);
 - extremal index and extremal dependence (`ExtremalIndex`, `ExtremalDependence`), GPD quantiles
@@ -70,7 +72,7 @@ Each module states the equation or proposition of the dissertation it verifies. 
 Gaps are declared in each module's header. The main ones:
 
 - convergence of the point process of exceedances as a random measure (general regions of the
-  time × level plane) and the time-rescaling theorem for the residuals: only Poisson counts and
+  time × level plane; time blocks and level bands are done separately) and the time-rescaling theorem for the residuals: only Poisson counts and
   independence over disjoint time blocks are formalized (Mathlib has no Poisson process yet).
 
 Asymptotic theory of the MLE and oracle properties of the adaptive LASSO are not claimed by
