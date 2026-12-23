@@ -41,7 +41,7 @@ Dissertation-specific results:
   `VARPolyIdentity`, `VARMAInfinity`, `VARMAInfinityL2`, `ShiftErgodic`, `VARErgodic`,
   `VARUnique`, `VARGaussian`);
 - residual diagnostics and evaluation (`Residuals`, `ResidualsIndep`, `PoissonCount`,
-  `Backtest`, `SimMetrics`, `BootstrapVariance`, `WaitingTime`, `FiniteHorizonVar`);
+  `PoissonIncrements`, `Backtest`, `SimMetrics`, `BootstrapVariance`, `WaitingTime`, `FiniteHorizonVar`);
 - shape-parameter bounds (`ShapeBound`, `ShapeBoundGEV`).
 
 Each file's header says what it proves and what it leaves out.
@@ -50,8 +50,6 @@ Each file's header says what it proves and what it leaves out.
 
 - Convergence of the exceedance point process as a random measure. Only equal time blocks
   and two level sets are treated; Mathlib does not yet have Poisson processes.
-- Independence of counts over disjoint intervals for the time-change construction of the
-  non-homogeneous Poisson process.
 - Domains of attraction (von Mises conditions, regular variation).
 
 ## Related work

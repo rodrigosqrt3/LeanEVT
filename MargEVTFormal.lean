@@ -34,6 +34,7 @@ import MargEVTFormal.PoissonUnification
 import MargEVTFormal.PoissonBlocks
 import MargEVTFormal.PoissonLevels
 import MargEVTFormal.PoissonCount
+import MargEVTFormal.PoissonIncrements
 import MargEVTFormal.PBdHCore
 import MargEVTFormal.PBdHExamples
 import MargEVTFormal.PPEquivalence

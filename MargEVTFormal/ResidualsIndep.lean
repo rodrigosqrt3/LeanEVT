@@ -23,10 +23,9 @@ to `Λ(t)`, and the void probability `P(t_1 > t) = e^{−Λ(t)}`, which is the h
 
 ## Not formalized
 
-Mathlib has no Poisson processes, so the equivalence of this construction with the usual
-definition of an NHPP (independent Poisson increments) is not proved. The marginal counts
-`Poisson(Λ(t))` are in `PoissonCount.nhpp_count_poisson`; independence of increments is
-missing. Edge effects in a finite window and size residuals are not treated.
+That this construction has independent Poisson increments is proved in `PoissonIncrements`; the
+converse (every NHPP arises in this way) is not. Edge effects in a finite window and size
+residuals are not treated.
 
 ## References
 

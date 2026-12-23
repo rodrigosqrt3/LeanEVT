@@ -13,10 +13,7 @@ Gamma(k, 1) distribution function, that `P(S_k ≤ s < S_{k+1}) = e^{−s} s^k /
 time-changed process `t_k = Λ⁻¹(S_k)` the count `N(t)` is Poisson with mean `Λ(t)`. This covers
 the marginal part of gap (ii) in `ResidualsIndep`.
 
-## Not formalized
-
-Independence of counts over disjoint intervals for this construction (for the exceedance
-scheme it is in `PoissonBlocks`).
+Independence of counts over disjoint intervals for this construction is in `PoissonIncrements`.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Set Real
