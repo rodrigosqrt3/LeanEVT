@@ -68,7 +68,7 @@ noncomputable def mIdx (t : ℝ) (n : ℕ) : ℕ := ⌊(n : ℝ) * t⌋₊ + 1
 
 lemma mIdx_ne_zero (t : ℝ) (n : ℕ) : mIdx t n ≠ 0 := Nat.succ_ne_zero _
 
-lemma mIdx_ge {t : ℝ} (ht : 0 < t) (n : ℕ) : (n : ℝ) * t < mIdx t n := by
+lemma mIdx_ge {t : ℝ} (_ht : 0 < t) (n : ℕ) : (n : ℝ) * t < mIdx t n := by
   unfold mIdx; push_cast; exact Nat.lt_floor_add_one _
 
 lemma mIdx_le {t : ℝ} (ht : 0 ≤ t) (n : ℕ) : (mIdx t n : ℝ) ≤ n * t + 1 := by

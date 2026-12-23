@@ -49,6 +49,7 @@ open MCRootCLT
 variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
   {P : Measure Ω} {P' : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure P']
 
+omit [IsProbabilityMeasure P] in
 /-- Uniform law of large numbers (Newey and McFadden 1994, Lemma 2.4, almost sure
 version). If `K` is compact and `W_r` are i.i.d. in `C(K, ℝ)` with `E ‖W_0‖_∞ < ∞`, then
 almost surely `n⁻¹ Σ_{r<n} W_r → E W_0` uniformly on `K`. -/
@@ -64,13 +65,14 @@ theorem ulln {K : Type*} [TopologicalSpace K] [CompactSpace K] [MeasurableSpace 
   have e1 : (fun (n : ℕ) (z : K) => (n : ℝ)⁻¹ * ∑ r ∈ Finset.range n, W r ω z) =
       fun (n : ℕ) => ⇑((n : ℝ)⁻¹ • ∑ r ∈ Finset.range n, W r ω) := by
     funext n z
-    simp [smul_apply, FunLike.coe_sum, Finset.sum_apply]
+    simp [smul_apply]
   have e2 : (fun z => ∫ ω', W 0 ω' z ∂P) = ⇑(∫ ω', W 0 ω' ∂P) := by
     funext z
     exact (ContinuousMap.integral_apply hint z).symm
   rw [e1, e2]
   exact hu
 
+omit [IsProbabilityMeasure P] in
 /-- `ulln` on `[a, b]`, read on `ℝ` through `projIcc` and written with `mcMean`. -/
 theorem ulln_Icc {a b : ℝ} (hab : a ≤ b) [MeasurableSpace C(Icc a b, ℝ)] [BorelSpace C(Icc a b, ℝ)]
     (W : ℕ → Ω → C(Icc a b, ℝ)) (hint : Integrable (W 0) P)
@@ -88,6 +90,7 @@ theorem ulln_Icc {a b : ℝ} (hab : a ≤ b) [MeasurableSpace C(Icc a b, ℝ)] [
   rw [e]
   exact h
 
+omit [IsProbabilityMeasure P] in
 /-- The limit `z ↦ E W_0(z)` is continuous. -/
 theorem mean_continuous {a b : ℝ} (hab : a ≤ b) [MeasurableSpace C(Icc a b, ℝ)] [BorelSpace C(Icc a
     b, ℝ)]

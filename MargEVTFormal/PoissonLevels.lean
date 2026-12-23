@@ -103,14 +103,17 @@ noncomputable def countIn (X : ℕ → Ω → ℝ) (s : Set ℝ) (n : ℕ) (ω :
 def ev (X : ℕ → Ω → ℝ) (A B : Set ℝ) (n : ℕ) (c d : ℝ) : Set Ω :=
   {ω | countIn X A n ω = c ∧ countIn X B n ω = d}
 
+omit [MeasurableSpace Ω] in
 lemma countIn_succ (X : ℕ → Ω → ℝ) (s : Set ℝ) (n : ℕ) (ω : Ω) :
     countIn X s (n + 1) ω = countIn X s n ω + s.indicator (fun _ => (1 : ℝ)) (X n ω) := by
   simp only [countIn, Finset.sum_range_succ]
 
+omit [MeasurableSpace Ω] in
 lemma countIn_nonneg (X : ℕ → Ω → ℝ) (s : Set ℝ) (n : ℕ) (ω : Ω) : 0 ≤ countIn X s n ω :=
   Finset.sum_nonneg fun _ _ => Set.indicator_nonneg (fun _ _ => zero_le_one) _
 
 omit [IsProbabilityMeasure P] in
+omit [MeasurableSpace Ω] in
 lemma measurable_countIn_sig {X : ℕ → Ω → ℝ} {s : Set ℝ} (hs : MeasurableSet s) (n : ℕ) :
     Measurable[sig X {i | i < n}] (countIn X s n) := by
   unfold countIn
@@ -124,6 +127,7 @@ lemma sig_le {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (S : Set
   iSup₂_le fun i _ => (hmeas i).comap_le
 
 omit [IsProbabilityMeasure P] in
+omit [MeasurableSpace Ω] in
 lemma measurableSet_ev_sig {X : ℕ → Ω → ℝ} {A B : Set ℝ} (hA : MeasurableSet A)
     (hB : MeasurableSet B) (n : ℕ) (c d : ℝ) :
     MeasurableSet[sig X {i | i < n}] (ev X A B n c d) :=
@@ -372,6 +376,7 @@ theorem levels_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)
 /-! ### Rectangles in the time × level plane -/
 
 omit [IsProbabilityMeasure P] in
+omit [MeasurableSpace Ω] in
 lemma measurable_countIn_shift_sig {X : ℕ → Ω → ℝ} {s : Set ℝ} (hs : MeasurableSet s)
     (t n : ℕ) {S : Set ℕ} (hS : ∀ i < n, t + i ∈ S) :
     Measurable[sig X S] (countIn (fun i => X (t + i)) s n) := by
@@ -444,7 +449,7 @@ theorem rectangles_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (
           intro i hi
           have hj' : j + 1 ≤ K := Finset.mem_range.mp hj
           have h1 : (j + 1) * n ≤ K * n := Nat.mul_le_mul hj' le_rfl
-          show j * n + i < K * n
+          change j * n + i < K * n
           nlinarith
         exact (measurableSet_eq_fun (measurable_countIn_shift_sig (hA n) _ _ hidx)
           measurable_const).inter

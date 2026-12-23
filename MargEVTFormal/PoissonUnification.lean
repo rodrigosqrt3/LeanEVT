@@ -79,13 +79,16 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 noncomputable def exceed (X : ℕ → Ω → ℝ) (u : ℝ) (n : ℕ) (ω : Ω) : ℝ :=
   ∑ i ∈ range n, if u < X i ω then 1 else 0
 
+omit [MeasurableSpace Ω] in
 lemma exceed_nonneg (X : ℕ → Ω → ℝ) (u : ℝ) (n : ℕ) (ω : Ω) : 0 ≤ exceed X u n ω :=
   Finset.sum_nonneg fun i _ => by split_ifs <;> norm_num
 
+omit [MeasurableSpace Ω] in
 lemma exceed_succ (X : ℕ → Ω → ℝ) (u : ℝ) (n : ℕ) (ω : Ω) :
     exceed X u (n + 1) ω = exceed X u n ω + if u < X n ω then 1 else 0 := by
   simp only [exceed, Finset.sum_range_succ]
 
+omit [MeasurableSpace Ω] in
 lemma exceed_natCast (X : ℕ → Ω → ℝ) (u : ℝ) (n : ℕ) (ω : Ω) :
     exceed X u n ω = ((∑ i ∈ range n, if u < X i ω then 1 else 0 : ℕ) : ℝ) := by
   simp only [exceed, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
@@ -106,7 +109,7 @@ theorem exceed_law {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (h
   induction n generalizing k with
   | zero =>
     cases k with
-    | zero => simp [exceed, binom_zero_zero, probReal_univ']
+    | zero => simp [exceed, binom_zero_zero]
     | succ k =>
       rw [binom_zero_succ]
       have : {ω | exceed X u 0 ω = ((k + 1 : ℕ) : ℝ)} = ∅ := by
@@ -223,6 +226,7 @@ theorem exceedances_poisson {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable 
 
 /-! ### The case `k = 0`: the maximum -/
 
+omit [MeasurableSpace Ω] in
 lemma exceed_eq_zero_iff (X : ℕ → Ω → ℝ) (u : ℝ) (n : ℕ) (ω : Ω) :
     exceed X u n ω = 0 ↔ ∀ i < n, X i ω ≤ u := by
   unfold exceed

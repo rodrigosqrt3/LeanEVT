@@ -212,7 +212,7 @@ theorem exceedance_gumbel_limit (w : ℝ) :
 theorem gpdSurv_continuous_xi (σ y : ℝ) :
     Tendsto (fun ξ => gpdSurv ξ σ y) (𝓝 0) (𝓝 (gpdSurv 0 σ y)) := by
   have hw : ContinuousWithinAt (fun ξ => gpdSurv ξ σ y) {0}ᶜ 0 := by
-    show Tendsto (fun ξ => gpdSurv ξ σ y) (𝓝[≠] 0) (𝓝 (gpdSurv 0 σ y))
+    change Tendsto (fun ξ => gpdSurv ξ σ y) (𝓝[≠] 0) (𝓝 (gpdSurv 0 σ y))
     have h := compensator_gumbel_limit (y / σ)
     rw [gpdSurv, ite_eq_left rfl]
     refine h.congr' ?_

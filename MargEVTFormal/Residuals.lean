@@ -118,6 +118,7 @@ lemma exists_cut (hc : Continuous Λ) (hm : Monotone Λ) (hlim : Tendsto Λ atTo
     have htS : t ∈ S := ⟨le_trans hcS.1 ht.le, hle⟩
     exact absurd (le_csSup hbdd htS) (not_le.2 ht)
 
+omit [IsProbabilityMeasure P] in
 /-- If `P(τ > t) = exp(-(Λ(t) - Λ(s)))` for `t ≥ s`, with `Λ` continuous, monotone
 and unbounded, then `P(Λ(τ) - Λ(s) > x) = e^{-x}` for `x ≥ 0`. -/
 theorem timeChange_tail (hc : Continuous Λ) (hm : Monotone Λ) (hlim : Tendsto Λ atTop atTop)
@@ -145,7 +146,7 @@ theorem timeChange_law (hc : Continuous Λ) (hm : Monotone Λ) (hlim : Tendsto �
     P.map (fun ω => Λ (τ ω) - Λ s) = expMeasure 1 := by
   have hZ : Measurable (fun ω => Λ (τ ω) - Λ s) :=
     (hc.measurable.comp hτ).sub measurable_const
-  haveI : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
+  have : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
   refine Measure.ext_of_Iic _ _ fun x => ?_
   rw [Measure.map_apply hZ measurableSet_Iic, ← ofReal_cdf, cdf_expMeasure_eq one_pos]
   split_ifs with hx

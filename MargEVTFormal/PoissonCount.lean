@@ -43,7 +43,7 @@ lemma continuousOn_erlangCDF_shift (k : ℕ) (s : ℝ) :
       (fun y => exp (-y) * (1 - ∑ i ∈ Finset.range k,
         exp (-(s - y)) * (s - y) ^ i / i.factorial)) (Icc 0 s) := by
     intro y hy
-    show exp (-y) * erlangCDF k (s - y) = _
+    change exp (-y) * erlangCDF k (s - y) = _
     rw [erlangCDF_of_nonneg k (by linarith [hy.2])]
   refine ContinuousOn.congr ?_ this
   exact Continuous.continuousOn (by fun_prop)
@@ -73,7 +73,7 @@ lemma erlangCDF_succ (k : ℕ) (s : ℝ) :
         (exp (-s) / i.factorial) * (s - y) ^ i) (uIcc 0 s) := by
     intro y hy
     rw [uIcc_of_le hs] at hy
-    show exp (-y) * erlangCDF k (s - y) = _
+    change exp (-y) * erlangCDF k (s - y) = _
     rw [erlangCDF_of_nonneg k (by linarith [hy.2]), mul_sub, mul_one, Finset.mul_sum]
     congr 1
     refine Finset.sum_congr rfl fun i _ => ?_
@@ -126,7 +126,7 @@ lemma prob_add_le {X Y : Ω → ℝ} (hX : Measurable X) (hY : Measurable Y) (hX
           rw [Measure.map_apply hX (hS.preimage measurable_prodMk_right)]
           congr 1
           ext ω
-          show X ω + y ≤ s ↔ X ω ≤ s - y
+          change X ω + y ≤ s ↔ X ω ≤ s - y
           constructor <;> intro h <;> linarith
   have hanti : Antitone fun y => P.real {ω | X ω ≤ s - y} := fun y₁ y₂ h =>
     measureReal_mono fun ω (hω : X ω ≤ s - y₂) => show X ω ≤ s - y₁ by linarith

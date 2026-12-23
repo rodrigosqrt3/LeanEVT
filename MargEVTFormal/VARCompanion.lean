@@ -196,6 +196,7 @@ theorem mem_spectrum_companion_iff (t : K) :
 lemma revDet_zero_ne : revDet Φ 0 ≠ 0 := by
   simp [revDet]
 
+omit [Fintype ι] in
 /-- For `z ≠ 0`, `λ^p I - Σ λ^{p-i} Φ_i = λ^p (I - Σ z^i Φ_i)` with `λ = 1/z`. -/
 lemma stdPoly_inv (z : K) (hz : z ≠ 0) :
     stdPoly Φ z⁻¹ = z⁻¹ ^ (m + 1) • ((1 : Matrix ι ι K) - ∑ j : Fin (m + 1), z ^ (j.val + 1) • Φ j)

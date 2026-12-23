@@ -65,13 +65,13 @@ theorem gpdSurv_ratio {ξ β d y : ℝ} (hβ : 0 < β) (hsupp : 0 < 1 + ξ * d /
     ring
   · rw [ite_eq_right hξ, ite_eq_right hξ, ite_eq_right hξ]
     have hβa : β + ξ * d = β * (1 + ξ * d / β) := by
-      field_simp <;> ring
+      field_simp
     have hβ' : 0 < β + ξ * d := by
       rw [hβa]; exact mul_pos hβ hsupp
     have hβ'0 : β + ξ * d ≠ 0 := hβ'.ne'
     -- factor 1 + ξ(d+y)/β = (1 + ξ d/β) * (1 + ξ y / (β + ξ d))
     have hfac : 1 + ξ * (d + y) / β = (1 + ξ * d / β) * (1 + ξ * y / (β + ξ * d)) := by
-      field_simp <;> ring
+      field_simp; ring
     have hmax : max (1 + ξ * (d + y) / β) 0
         = (1 + ξ * d / β) * max (1 + ξ * y / (β + ξ * d)) 0 := by
       rw [hfac]
@@ -102,7 +102,7 @@ theorem gpdScale_threshold_stable {μ σ ξ u v y : ℝ}
     have : 1 + ξ * (v - u) / gpdScale μ σ ξ u
         = gpdScale μ σ ξ v / gpdScale μ σ ξ u := by
       rw [gpdScale_shift μ σ ξ u v]
-      field_simp <;> ring
+      field_simp
     rw [this]; exact div_pos hβv hβu
   rw [gpdSurv_threshold_stable hβu (sub_nonneg.2 huv) hsupp hy, gpdScale_shift μ σ ξ u v]
 

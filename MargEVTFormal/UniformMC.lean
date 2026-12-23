@@ -95,7 +95,7 @@ theorem uniform_of_monotone_pointwise (hab : a ≤ b)
   have hpI : ∀ k, p k ∈ Icc a b := by
     intro k
     have h1 : 0 ≤ (k : ℝ) * h := mul_nonneg (Nat.cast_nonneg k) hh0
-    show a ≤ min (a + k * h) b ∧ min (a + k * h) b ≤ b
+    change a ≤ min (a + k * h) b ∧ min (a + k * h) b ≤ b
     exact ⟨le_min (by linarith) hab, min_le_right _ _⟩
   -- convergence at all grid points
   have hev : ∀ᶠ n in atTop, ∀ k ∈ Finset.range (N + 2), dist (Gn n (p k)) (G (p k)) < ε / 3 :=
@@ -107,7 +107,7 @@ theorem uniform_of_monotone_pointwise (hab : a ≤ b)
     have hab' : b - a = 0 := by rw [← hNh, ← h0, mul_zero]
     have hza : z = a := by linarith [hz.1, hz.2]
     have hp0 : p 0 = a := by
-      show min (a + ((0 : ℕ) : ℝ) * h) b = a
+      change min (a + ((0 : ℕ) : ℝ) * h) b = a
       rw [Nat.cast_zero, zero_mul, add_zero, min_eq_left hab]
     have := hn 0 (by simp)
     rw [hp0, ← hza, dist_comm] at this
@@ -133,7 +133,7 @@ theorem uniform_of_monotone_pointwise (hab : a ≤ b)
   -- grid points p k ≤ z ≤ p (k+1), both within δ of z
   have hpk : p k = min (a + k * h) b := rfl
   have hpk1 : p (k + 1) = min (a + (k * h + h)) b := by
-    show min (a + ((k + 1 : ℕ) : ℝ) * h) b = min (a + (k * h + h)) b
+    change min (a + ((k + 1 : ℕ) : ℝ) * h) b = min (a + (k * h + h)) b
     congr 1; push_cast; ring
   have hlow : p k ≤ z := by
     rw [hpk]; exact (min_le_left _ _).trans (by linarith)

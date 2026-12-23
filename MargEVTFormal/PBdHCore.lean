@@ -80,7 +80,7 @@ lemma one_lt_tail {ξ z : ℝ} (h : 0 < 1 + ξ * z) (hz : z < 0) : 1 < tail ξ z
 
 /-! ### From `p_n^n → e^{-τ}` to `n(1 - p_n) → τ` -/
 
-theorem n_tail {p : ℕ → ℝ} (h0 : ∀ n, 0 ≤ p n) (h1 : ∀ n, p n ≤ 1) {τ : ℝ}
+theorem n_tail {p : ℕ → ℝ} (h0 : ∀ n, 0 ≤ p n) (_h1 : ∀ n, p n ≤ 1) {τ : ℝ}
     (hp : Tendsto (fun n => p n ^ n) atTop (𝓝 (exp (-τ)))) :
     Tendsto (fun n : ℕ => (n : ℝ) * (1 - p n)) atTop (𝓝 τ) := by
   -- eventually p_n > 0
@@ -105,7 +105,7 @@ theorem n_tail {p : ℕ → ℝ} (h0 : ∀ n, 0 ≤ p n) (h1 : ∀ n, p n ≤ 1)
     field_simp
   have hp1 : Tendsto p atTop (𝓝 1) := by
     have h := (continuous_exp.tendsto 0).comp hlog0.neg
-    simp only [neg_zero, exp_zero, Function.comp_def, neg_neg] at h
+    simp only [exp_zero, Function.comp_def, neg_neg] at h
     refine h.congr' ?_
     filter_upwards [hpos] with n hn
     exact exp_log hn
@@ -207,7 +207,7 @@ theorem excess_tendsto {F : ℝ → ℝ} (hF : Monotone F) (hF0 : ∀ x, 0 ≤ F
         with u h1 hu
       rw [hψeq u hu, one_lt_div (sub_pos.2 hu)] at h1
       have hlt' : A (T u) * w + B (T u) < u := by
-        by_contra hc; push_neg at hc; have := hF hc; linarith
+        by_contra hc; push Not at hc; have := hF hc; linarith
       rw [lt_div_iff₀ (hApos _)]; nlinarith [hApos (T u)]
     · obtain ⟨w, ⟨hw0, hwe⟩, hw⟩ :=
         (Filter.Eventually.and (f := 𝓝[>] (0 : ℝ)) (Ioo_mem_nhdsGT he)
@@ -216,7 +216,7 @@ theorem excess_tendsto {F : ℝ → ℝ} (hF : Monotone F) (hF0 : ∀ x, 0 ≤ F
         with u h1 hu
       rw [hψeq u hu, div_lt_one (sub_pos.2 hu)] at h1
       have hlt' : u < A (T u) * w + B (T u) := by
-        by_contra hc; push_neg at hc; have := hF hc; linarith
+        by_contra hc; push Not at hc; have := hF hc; linarith
       rw [div_lt_iff₀ (hApos _)]; nlinarith [hApos (T u)]
   -- the ratio is ψ at the moving point x + c(u)
   have hrat : ∀ u, F u < 1 → (1 - F (u + scale F a u * x)) / (1 - F u)

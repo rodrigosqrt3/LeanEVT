@@ -192,7 +192,7 @@ lemma gevCDF_isCDF (hσ : 0 < σ) : IsCDF (gevCDF μ σ ξ) where
       filter_upwards [hs.eventually_gt_atTop 0] with z hz
       exact (gevCDF_of_pos hξ.ne' hz).symm
 
-lemma gevCDF_nondegenerate (hσ : 0 < σ) : Nondegenerate (gevCDF μ σ ξ) := by
+lemma gevCDF_nondegenerate (_hσ : 0 < σ) : Nondegenerate (gevCDF μ σ ξ) := by
   have h : gevCDF μ σ ξ μ = exp (-1) := by
     unfold gevCDF
     split_ifs with h1 h2 h3

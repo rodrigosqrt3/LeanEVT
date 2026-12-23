@@ -140,9 +140,11 @@ open scoped Matrix.Norms.Operator
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 omit [DecidableEq n] in
+omit [Fintype n] in
 /-- Real matrices with the `ℓ∞` operator norm form a complete space. -/
-theorem completeSpace_matrix_real : CompleteSpace (Matrix n n ℝ) :=
-  FiniteDimensional.completeSpace ℝ _
+theorem completeSpace_matrix_real [Finite n] : CompleteSpace (Matrix n n ℝ) := by
+  have := Fintype.ofFinite n
+  exact FiniteDimensional.completeSpace ℝ _
 
 attribute [local instance] completeSpace_matrix_real
 

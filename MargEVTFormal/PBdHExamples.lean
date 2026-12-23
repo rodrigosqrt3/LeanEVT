@@ -36,7 +36,7 @@ noncomputable def excessSurv (Fbar : ℝ → ℝ) (u y : ℝ) : ℝ := Fbar (u +
 noncomputable def expSurv (r x : ℝ) : ℝ := if 0 ≤ x then exp (-(r * x)) else 1
 
 /-- The excess of `Exp(r)` is GPD with `ξ = 0`, `β = 1/r`. -/
-theorem exp_excess {r u y : ℝ} (hr : 0 < r) (hu : 0 ≤ u) (hy : 0 ≤ y) :
+theorem exp_excess {r u y : ℝ} (_hr : 0 < r) (hu : 0 ≤ u) (hy : 0 ≤ y) :
     excessSurv (expSurv r) u y = gpdSurv 0 (1 / r) y := by
   unfold excessSurv expSurv gpdSurv
   rw [ite_eq_left (show (0 : ℝ) ≤ u + y by linarith), ite_eq_left hu, ite_eq_left rfl, ← exp_sub]
@@ -171,7 +171,7 @@ theorem normal_excess_limit (y : ℝ) :
   rw [hG]
   refine ((Jint_tendsto y).div (Jint_tendsto 0) (exp_pos _).ne').congr' ?_
   filter_upwards [eventually_gt_atTop 0] with u hu
-  show Jint u y / Jint u 0 = _
+  change Jint u y / Jint u 0 = _
   have h0 : normalTail u = exp (-(u ^ 2) / 2) / u * Jint u 0 := by
     have := normalTail_subst hu 0
     rwa [zero_div, add_zero] at this

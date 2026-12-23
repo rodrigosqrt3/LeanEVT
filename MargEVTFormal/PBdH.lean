@@ -28,7 +28,7 @@ namespace MargEVTFormal.PBdH
 open MargEVTFormal.FTG
 
 /-- For 1 + ξ z > 0, the GEV(μ, σ, ξ) distribution function at μ + σ z is exp(−tail ξ z). -/
-lemma gevCDF_eq_tail {μ σ ξ y : ℝ} (hσ : 0 < σ) (hy : 0 < 1 + ξ * ((y - μ) / σ)) :
+lemma gevCDF_eq_tail {μ σ ξ y : ℝ} (_hσ : 0 < σ) (hy : 0 < 1 + ξ * ((y - μ) / σ)) :
     gevCDF μ σ ξ y = exp (-tail ξ ((y - μ) / σ)) := by
   unfold gevCDF tail
   by_cases hξ : ξ = 0

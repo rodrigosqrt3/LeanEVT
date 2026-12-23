@@ -66,20 +66,24 @@ lemma clm_apply_eq_sum (L : (ι → ℝ) →L[ℝ] ℝ) (v : ι → ℝ) :
     L v = ∑ k, v k * L (ek k) := by
   exact L.toLinearMap.pi_apply_eq_sum_univ v
 
+omit [DecidableEq ι] [Fintype ι] in
 /-- The derivative of `f` along the line `t ↦ x + t v`. -/
-lemma hasDerivAt_line {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] ℝ} {x : ι → ℝ}
+lemma hasDerivAt_line [Finite ι] {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] ℝ} {x : ι → ℝ}
     (hf : HasFDerivAt f f' x) (v : ι → ℝ) :
     HasDerivAt (fun t : ℝ => f (x + t • v)) (f' v) 0 := by
+  have := Fintype.ofFinite ι
   have h1 : HasDerivAt (fun t : ℝ => x + t • v) v 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x
   have hf0 : HasFDerivAt f f' (x + (0 : ℝ) • v) := by simpa using hf
   exact hf0.comp_hasDerivAt 0 h1
 
+omit [DecidableEq ι] [Fintype ι] in
 /-- The tangent line inequality for convex `f`: `f(y) ≥ f(x) + f'(x)(y - x)`. -/
-theorem first_order_of_convex {S : Set (ι → ℝ)} {f : (ι → ℝ) → ℝ}
+theorem first_order_of_convex [Finite ι] {S : Set (ι → ℝ)} {f : (ι → ℝ) → ℝ}
     {f' : (ι → ℝ) →L[ℝ] ℝ} {x y : ι → ℝ}
     (hconv : ConvexOn ℝ S f) (hx : x ∈ S) (hy : y ∈ S) (hf : HasFDerivAt f f' x) :
     f x + f' (y - x) ≤ f y := by
+  have := Fintype.ofFinite ι
   have hline := hasDerivAt_iff_tendsto_slope_zero.1 (hasDerivAt_line hf (y - x))
   have hlim := hline.mono_left
     (nhdsWithin_mono _ (fun t (ht : t ∈ Ioi (0 : ℝ)) => (show (0 : ℝ) < t from ht).ne'))
@@ -98,6 +102,7 @@ theorem first_order_of_convex {S : Set (ι → ℝ)} {f : (ι → ℝ) → ℝ}
   have := le_of_tendsto hlim hev
   linarith
 
+omit [Fintype ι] [DecidableEq ι] in
 /-- A local minimum on the box is a local minimum along each line, near `t = 0`. -/
 lemma line_min {F : (ι → ℝ) → ℝ} {S : Set (ι → ℝ)} {x : ι → ℝ}
     (hmin : IsLocalMinOn F S x) (v : ι → ℝ) :
@@ -128,6 +133,7 @@ lemma deriv_nonpos_of_left {φ : ℝ → ℝ} {a : ℝ} (hφ : HasDerivAt φ a 0
   have hinv : t⁻¹ < 0 := inv_lt_zero.2 htneg
   nlinarith
 
+omit [Fintype ι] in
 lemma ek_apply (k j : ι) : ek k j = if k = j then 1 else 0 := rfl
 
 /-- The penalty along the `k`-th axis. -/
@@ -148,6 +154,7 @@ lemma l1pen_line (P : Finset ι) (w θ : ι → ℝ) (k : ι) (t : ℝ) :
   rw [Finset.sum_congr rfl (fun j _ => hpt j), Finset.sum_add_distrib, Finset.sum_ite_eq']
   simp
 
+omit [Fintype ι] in
 /-- The point `θ + t e_k` is in the box if coordinate `k` satisfies its bound. -/
 lemma mem_box_line {B : Finset ι} {b θ : ι → ℝ} (hθ : θ ∈ box B b) (k : ι) (t : ℝ)
     (h : k ∈ B → b k ≤ θ k + t) : θ + t • ek k ∈ box B b := by
@@ -215,7 +222,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
       simp only [zero_smul, add_zero, mul_zero]
       nlinarith
     have := hloc.hasDerivAt_eq_zero (hψ k (-(η * w k)))
-    show f' (ek k) - η * w k = 0
+    change f' (ek k) - η * w k = 0
     linarith
   · -- θ̂_k = 0: one-sided derivatives
     intro k hk hz
@@ -237,7 +244,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
       rw [hQ, hQ0, ite_eq_left hk, hz, zero_add, abs_zero, abs_of_neg htn] at h1
       simp only [zero_smul, add_zero, mul_zero]
       nlinarith
-    show |f' (ek k)| ≤ η * w k
+    change |f' (ek k)| ≤ η * w k
     rw [abs_le]
     constructor <;> linarith
   · -- at the bound: only t > 0 is feasible
@@ -276,6 +283,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
 
 /-! ## Sufficiency under convexity -/
 
+omit [Fintype ι] [DecidableEq ι] in
 lemma box_convex (B : Finset ι) (b : ι → ℝ) : Convex ℝ (box B b) := by
   intro x hx y hy s t hs ht hst k hk
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
@@ -288,7 +296,7 @@ lemma box_convex (B : Finset ι) (b : ι → ℝ) : Convex ℝ (box B b) := by
 satisfies the KKT conditions, then `θ̂` is a global minimum of `Q` on the box. -/
 theorem kkt_sufficient {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] ℝ} {η : ℝ}
     {P B : Finset ι} {w b θh : ι → ℝ}
-    (hdisj : Disjoint P B) (hη : 0 ≤ η) (hw : ∀ k, 0 ≤ w k)
+    (_hdisj : Disjoint P B) (hη : 0 ≤ η) (hw : ∀ k, 0 ≤ w k)
     (hconv : ConvexOn ℝ (box B b) f) (hf : HasFDerivAt f f' θh) (hθ : θh ∈ box B b)
     (hK : KKT (fun k => f' (ek k)) η P B w b θh) :
     ∀ θ ∈ box B b, Qobj f η P w θh ≤ Qobj f η P w θ := by

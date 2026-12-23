@@ -263,8 +263,8 @@ theorem ma_jointly_hasGaussianLaw {κ : Type*} [Finite κ] {F : Matrix n n ℝ}
         rw [← map_sub]
         refine (L.le_opENorm _).trans ?_
         gcongr
-        rw [eNorm_sub_rev, ← ofReal_norm_eq_enorm]
-        simp_rw [← ofReal_norm_eq_enorm]
+        rw [eNorm_sub_rev, ← ofReal_norm]
+        simp_rw [← ofReal_norm]
         rw [← ENNReal.ofReal_sum_of_nonneg fun i _ => norm_nonneg _]
         refine ENNReal.ofReal_le_ofReal ?_
         refine (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun i => ?_

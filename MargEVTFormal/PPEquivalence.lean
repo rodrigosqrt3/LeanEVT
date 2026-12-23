@@ -147,7 +147,7 @@ lemma tail_integral_neg {μ σ ξ z : ℝ} (hσ : 0 < σ) (hξ : ξ < 0) :
   have hξ0 : ξ ≠ 0 := hξ.ne
   -- q(y) = (ξ/σ) (y - y₊), with ξ/σ < 0
   have hform : ∀ y, ppBracket μ σ ξ y = (ξ / σ) * (y - yp) := by
-    intro y; unfold ppBracket; rw [hyp]; field_simp <;> ring
+    intro y; unfold ppBracket; rw [hyp]; field_simp; ring
   have hc : ξ / σ < 0 := div_neg_of_neg_of_pos hξ hσ
   have hq_iff : ∀ y, 0 < ppBracket μ σ ξ y ↔ y < yp := by
     intro y

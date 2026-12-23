@@ -71,6 +71,7 @@ def shift (ω : ℤ → E) : ℤ → E := fun t => ω (t + 1)
 lemma measurable_shift : Measurable (shift (E := E)) :=
   measurable_pi_iff.mpr fun t => measurable_pi_apply (t + 1)
 
+omit [MeasurableSpace E] in
 lemma shift_iterate (N : ℕ) (ω : ℤ → E) : shift^[N] ω = fun t => ω (t + N) := by
   induction N generalizing ω with
   | zero => funext t; simp

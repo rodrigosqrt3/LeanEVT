@@ -169,7 +169,7 @@ theorem kkt_block_necessary (hτ : τ₁ < τ₂) (hc : 0 ≤ c) (hF : HasFDeriv
   have hd0 : 0 ≤ d₀ := by
     have := hD (1, 0) (feasible_dir ha _ (Or.inl (by norm_num)) (Or.inl (by norm_num)))
     rw [hlin] at this
-    simp only [absDir, mul_zero, abs_zero] at this
+    simp only [absDir, abs_zero] at this
     split_ifs at this <;> linarith
   -- p = (-τ₁, 1) and q = (τ₂, -1) are always feasible
   have hp := hD (-τ₁, 1) (feasible_dir ha _ (Or.inl (by simp)) (Or.inl (by simp; linarith)))
@@ -180,7 +180,7 @@ theorem kkt_block_necessary (hτ : τ₁ < τ₂) (hc : 0 ≤ c) (hF : HasFDeriv
   · -- no active constraint: d₀ = 0 and ν = 0
     have hm := hD (-1, 0) (feasible_dir ha _ (Or.inr h1) (Or.inr h2))
     rw [hlin] at hm
-    simp only [absDir, mul_zero, abs_zero] at hm
+    simp only [absDir, abs_zero] at hm
     have hd00 : d₀ = 0 := by split_ifs at hm <;> linarith
     have hmp := hD (τ₁, -1) (feasible_dir ha _ (Or.inr h1) (Or.inr h2))
     rw [hlin] at hmp

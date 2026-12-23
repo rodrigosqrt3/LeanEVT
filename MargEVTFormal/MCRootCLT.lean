@@ -205,6 +205,7 @@ theorem mc_root_clt_of_slope {X : ℕ → Ω → ℝ} {zhat : ℕ → Ω → ℝ
     field_simp
     ring
 
+omit [IsProbabilityMeasure P'] in
 /-- If `Y ~ N(0, s²)`, then `Y · (-1/g) ~ N(0, s²/g²)`. -/
 theorem limit_law {Y : Ω' → ℝ} {v : NNReal} (hY : HasLaw Y (gaussianReal 0 v) P') (g : ℝ) :
     HasLaw (fun ω' => Y ω' * (-g⁻¹))

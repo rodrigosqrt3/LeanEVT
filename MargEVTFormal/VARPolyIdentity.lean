@@ -50,6 +50,7 @@ def elimL (Φ : Fin (m + 1) → Matrix ι ι K) (z : K) :
 
 variable {Φ : Fin (m + 1) → Matrix ι ι K}
 
+omit [Fintype ι] in
 /-- Column `c` of `U` as a vector. -/
 lemma blk_col (z : K) (c : Fin (m + 1) × ι) (j : Fin (m + 1)) :
     blk (fun x => elimU (m := m) z x c) j =
@@ -73,7 +74,7 @@ theorem mul_elimU (z : K) :
         if j ≤ k then z ^ (k.val - j.val) * Φ k a c else 0 := by
       intro k
       split_ifs with hjk
-      · simp [mulVec, dotProduct, Matrix.one_apply] <;> ring
+      · simp [mulVec, dotProduct, Matrix.one_apply]; ring
       · simp [mulVec, dotProduct]
     simp only [hrow, elimL, elimU, of_apply, ite_true, Finset.mul_sum]
     congr 1
@@ -113,6 +114,7 @@ theorem mul_elimU (z : K) :
         rw [ite_eq_right h2, ite_eq_right h3]
         ring
 
+omit [Fintype ι] in
 /-- `L` is block upper triangular. -/
 lemma elimL_blockTriangular (z : K) : BlockTriangular (elimL Φ z) Prod.fst := by
   intro r c hlt
@@ -121,6 +123,7 @@ lemma elimL_blockTriangular (z : K) : BlockTriangular (elimL Φ z) Prod.fst := b
   simp only [elimL, of_apply, ite_eq_right hr]
   rw [ite_eq_right (ne_of_lt hlt)]
 
+omit [Fintype ι] in
 /-- `U` is block lower triangular. -/
 lemma elimU_blockTriangular (z : K) :
     BlockTriangular (elimU (ι := ι) (m := m) z) (fun x => OrderDual.toDual x.1) := by
@@ -137,7 +140,7 @@ lemma det_elimU (z : K) : det (elimU (ι := ι) (m := m) z) = 1 := by
     have hxy : x.1 = y.1 := by
       have := hx.trans hy.symm
       exact OrderDual.toDual_inj.1 this
-    simp only [toSquareBlock_def, toBlock_apply, elimU, of_apply, hxy, le_refl, ite_true,
+    simp only [toBlock_apply, elimU, of_apply, hxy, le_refl, ite_true,
       Nat.sub_self, pow_zero, one_mul]
     rw [Matrix.one_apply, Matrix.one_apply]
     by_cases h2 : x.2 = y.2
@@ -145,7 +148,7 @@ lemma det_elimU (z : K) : det (elimU (ι := ι) (m := m) z) = 1 := by
         Subtype.ext (Prod.ext hxy h2)
       rw [ite_eq_left h2, ite_eq_left this]
     · have : (⟨x, hx⟩ : {i // OrderDual.toDual i.1 = k}) ≠ ⟨y, hy⟩ := by
-        intro h; exact h2 (congrArg (fun w => w.1.2) h)
+        intro h; exact h2 (congrArg (fun w => w.val.snd) h)
       rw [ite_eq_right h2, ite_eq_right this]
   rw [this, det_one]
 
@@ -159,7 +162,7 @@ lemma det_elimL (z : K) : det (elimL Φ z) = revDet Φ z := by
       ext ⟨x, hx⟩ ⟨y, hy⟩
       have hx0 : x.1 ≠ 0 := by rw [hx]; exact Fin.succ_ne_zero i
       have hxy : y.1 = x.1 := hy.trans hx.symm
-      simp only [toSquareBlock_def, toBlock_apply, elimL, of_apply, ite_eq_right hx0, ite_eq_left
+      simp only [toBlock_apply, elimL, of_apply, ite_eq_right hx0, ite_eq_left
           hxy]
       rw [Matrix.one_apply, Matrix.one_apply]
       by_cases h2 : x.2 = y.2
@@ -167,22 +170,21 @@ lemma det_elimL (z : K) : det (elimL Φ z) = revDet Φ z := by
           Subtype.ext (Prod.ext hxy.symm h2)
         rw [ite_eq_left h2, ite_eq_left this]
       · have : (⟨x, hx⟩ : {r // r.1 = i.succ}) ≠ ⟨y, hy⟩ := by
-          intro h; exact h2 (congrArg (fun w => w.1.2) h)
+          intro h; exact h2 (congrArg (fun w => w.val.snd) h)
         rw [ite_eq_right h2, ite_eq_right this]
     rw [this, det_one]
   simp only [hsucc, Finset.prod_const_one, mul_one]
   -- block 0, reindexed by ι
   let e : ι ≃ {r : Fin (m + 1) × ι // r.1 = 0} :=
     { toFun := fun a => ⟨(0, a), rfl⟩
-      invFun := fun r => r.1.2
+      invFun := fun r => r.val.snd
       left_inv := fun _ => rfl
-      right_inv := fun r => Subtype.ext (Prod.ext r.2.symm rfl) }
+      right_inv := fun r => Subtype.ext (Prod.ext r.property.symm rfl) }
   rw [← det_submatrix_equiv_self e, revDet]
   congr 1
   ext a c
-  simp only [submatrix_apply, toSquareBlock_def, toBlock_apply, elimL, of_apply, e,
-    Equiv.coe_fn_mk, ite_true, Fin.zero_le, Fin.val_zero, Nat.sub_zero, sub_apply,
-    Finset.sum_apply, smul_apply, smul_eq_mul]
+  simp only [submatrix_apply, toSquareBlock_def, elimL, of_apply, e,
+    Equiv.coe_fn_mk, ite_true, Fin.zero_le, Fin.val_zero, Nat.sub_zero]
   simp [Matrix.sub_apply, Matrix.sum_apply, Matrix.smul_apply]
 
 /-- `det(I - z F) = det(I - Σ_{i=1}^p Φ_i z^i)` for all `z`. -/

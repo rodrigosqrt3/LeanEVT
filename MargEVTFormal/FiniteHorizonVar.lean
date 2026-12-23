@@ -38,10 +38,10 @@ lemma sum_reflect (c : ℕ → ℝ) (J : ℕ) :
     simp only [mem_range, mem_Ico] at *
     omega
   · intro j hj
-    simp only [mem_range, mem_Ico] at *
+    simp only [mem_range] at *
     omega
   · intro h hh
-    simp only [mem_range, mem_Ico] at *
+    simp only [mem_Ico] at *
     omega
   · intro j _
     rfl
@@ -59,7 +59,7 @@ theorem double_sum_toeplitz (c : ℕ → ℝ) (J : ℕ) :
     -- split off the last row and column
     have hcol : ∀ j ∈ range J, c (Nat.dist j J) = c (J - j) := by
       intro j hj
-      simp only [mem_range, mem_Ico] at *
+      simp only [mem_range] at *
       congr 1
       unfold Nat.dist
       omega

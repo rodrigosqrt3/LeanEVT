@@ -116,9 +116,9 @@ lemma convexOn_comp_affine {g : ℝ → ℝ} {T : Set ℝ} (hg : ConvexOn ℝ T 
     have : b = 1 - a := by linarith
     subst this; ring
   refine ⟨fun x hx y hy a b ha hb hab => ?_, fun x hx y hy a b ha hb hab => ?_⟩
-  · show c + d * (a • x + b • y) ∈ T
+  · change c + d * (a • x + b • y) ∈ T
     rw [hlin x y a b hab]; exact hg.1 hx hy ha hb hab
-  · show g (c + d * (a • x + b • y)) ≤ a • g (c + d * x) + b • g (c + d * y)
+  · change g (c + d * (a • x + b • y)) ≤ a • g (c + d * x) + b • g (c + d * y)
     rw [hlin x y a b hab]; exact hg.2 hx hy ha hb hab
 
 /-- `t ↦ t^r` is convex on `(0, ∞)` for `r < 0`. -/
@@ -193,7 +193,7 @@ theorem omega_convex_location {σ ξ z : ℝ} (_hσ : 0 < σ) (hξ : -1 < ξ) :
     refine (convexOn_comp_affine (convexOn_rpow_of_neg hr) c d).congr ?_
     intro m hm
     have hm' : 0 < c + d * m := hm
-    show (c + d * m) ^ (-1 / ξ) = omegaLoc σ ξ z m
+    change (c + d * m) ^ (-1 / ξ) = omegaLoc σ ξ z m
     rw [omegaLoc, ite_eq_right hpos.ne', hqaff, max_eq_left hm'.le]
 
 end Location

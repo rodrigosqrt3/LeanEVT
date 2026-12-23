@@ -106,17 +106,20 @@ noncomputable def residualZ (Λ : ℝ → ℝ) (E : ℕ → Ω → ℝ) (k : ℕ
 
 variable {E : ℕ → Ω → ℝ}
 
+omit [MeasurableSpace Ω] in
 /-- For `t ≥ 0`, `t_k ≤ t ↔ S_k ≤ Λ(t)`. -/
 theorem eventTime_le_iff (hΛ : IsCompensator Λ) (k : ℕ) (ω : Ω) {t : ℝ} (ht : 0 ≤ t) :
     eventTime Λ E k ω ≤ t ↔ arrival E k ω ≤ Λ t :=
   ginv_le_iff hΛ ht
 
+omit [MeasurableSpace Ω] in
 /-- `{k ≥ 1 : t_k ≤ t} = {k ≥ 1 : S_k ≤ Λ(t)}`. -/
 theorem counting_eq (hΛ : IsCompensator Λ) (ω : Ω) {t : ℝ} (ht : 0 ≤ t) :
     {k : ℕ | 1 ≤ k ∧ eventTime Λ E k ω ≤ t} = {k : ℕ | 1 ≤ k ∧ arrival E k ω ≤ Λ t} := by
   ext k
   simp only [Set.mem_ofPred_eq, eventTime_le_iff hΛ k ω ht]
 
+omit [MeasurableSpace Ω] in
 /-- `t_k ≤ t_{k+1}` when `E_k ≥ 0`. -/
 theorem eventTime_mono (hΛ : IsCompensator Λ) {ω : Ω} (hE : ∀ i, 0 ≤ E i ω) (k : ℕ) :
     eventTime Λ E k ω ≤ eventTime Λ E (k + 1) ω := by
@@ -128,6 +131,7 @@ theorem eventTime_mono (hΛ : IsCompensator Λ) {ω : Ω} (hE : ∀ i, 0 ≤ E i
     linarith [hE k]
   linarith
 
+omit [MeasurableSpace Ω] in
 /-- If all `E_i ≥ 0`, then `Z_{k+1} = E_k`. -/
 theorem residualZ_eq (hΛ : IsCompensator Λ) {ω : Ω} (hE : ∀ i, 0 ≤ E i ω) (k : ℕ) :
     residualZ Λ E k ω = E k ω := by
@@ -167,12 +171,13 @@ lemma expMeasure_mean : ∫ x, x ∂(expMeasure 1) = 1 := by
 
 variable {P : Measure Ω} [IsProbabilityMeasure P]
 
+omit [IsProbabilityMeasure P] in
 /-- Almost surely all `E_i ≥ 0`. -/
 lemma ae_nonneg (hmeas : ∀ i, Measurable (E i)) (hlaw : ∀ i, P.map (E i) = expMeasure 1) :
     ∀ᵐ ω ∂P, ∀ i, 0 ≤ E i ω := by
   rw [ae_all_iff]
   intro i
-  haveI : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
+  have : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
   have h0 : expMeasure 1 (Iic 0) = 0 := by
     rw [← ofReal_cdf, cdf_expMeasure_eq one_pos]
     simp
@@ -182,6 +187,7 @@ lemma ae_nonneg (hmeas : ∀ i, Measurable (E i)) (hlaw : ∀ i, P.map (E i) = e
   simp only [mem_preimage, mem_Iic, not_le] at hω
   exact hω.le
 
+omit [IsProbabilityMeasure P] in
 /-- `Z_{k+1} = E_k` almost surely. -/
 theorem residualZ_ae_eq (hΛ : IsCompensator Λ) (hmeas : ∀ i, Measurable (E i))
     (hlaw : ∀ i, P.map (E i) = expMeasure 1) (k : ℕ) :
@@ -189,18 +195,21 @@ theorem residualZ_ae_eq (hΛ : IsCompensator Λ) (hmeas : ∀ i, Measurable (E i
   filter_upwards [ae_nonneg hmeas hlaw] with ω hω
   exact residualZ_eq hΛ hω k
 
+omit [IsProbabilityMeasure P] in
 /-- The residuals `Z_1, Z_2, …` are independent. -/
 theorem residualZ_iIndep (hΛ : IsCompensator Λ) (hmeas : ∀ i, Measurable (E i))
     (hlaw : ∀ i, P.map (E i) = expMeasure 1) (hind : iIndepFun E P) :
     iIndepFun (residualZ Λ E) P :=
   (iIndepFun_congr fun k => residualZ_ae_eq hΛ hmeas hlaw k).2 hind
 
+omit [IsProbabilityMeasure P] in
 /-- Each `Z_{k+1}` has law `Exp(1)`. -/
 theorem residualZ_law (hΛ : IsCompensator Λ) (hmeas : ∀ i, Measurable (E i))
     (hlaw : ∀ i, P.map (E i) = expMeasure 1) (k : ℕ) :
     P.map (residualZ Λ E k) = expMeasure 1 := by
   rw [Measure.map_congr (residualZ_ae_eq hΛ hmeas hlaw k), hlaw]
 
+omit [IsProbabilityMeasure P] in
 /-- `E Z_k = 1`. -/
 theorem residualZ_mean (hΛ : IsCompensator Λ) (hmeas : ∀ i, Measurable (E i))
     (hlaw : ∀ i, P.map (E i) = expMeasure 1) (k : ℕ) :
@@ -210,11 +219,12 @@ theorem residualZ_mean (hΛ : IsCompensator Λ) (hmeas : ∀ i, Measurable (E i)
     (f := fun x : ℝ => x) measurable_id.aestronglyMeasurable
   rw [← h, hlaw k, expMeasure_mean]
 
+omit [IsProbabilityMeasure P] in
 /-- `Var Z_k = 1`. -/
 theorem residualZ_variance (hΛ : IsCompensator Λ) (hmeas : ∀ i, Measurable (E i))
     (hlaw : ∀ i, P.map (E i) = expMeasure 1) (k : ℕ) :
     Var[residualZ Λ E k; P] = 1 := by
-  haveI : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
+  have : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
   rw [variance_congr (residualZ_ae_eq hΛ hmeas hlaw k), ← variance_id_map (hmeas k).aemeasurable,
     hlaw k, variance_eq_integral measurable_id.aemeasurable]
   have hm : ∫ x, id x ∂(expMeasure 1) = 1 := expMeasure_mean
@@ -228,7 +238,7 @@ theorem residualZ_variance (hΛ : IsCompensator Λ) (hmeas : ∀ i, Measurable (
 theorem void_prob (hΛ : IsCompensator Λ) (hmeas : ∀ i, Measurable (E i))
     (hlaw : ∀ i, P.map (E i) = expMeasure 1) {t : ℝ} (ht : 0 ≤ t) :
     P {ω | t < eventTime Λ E 1 ω} = ENNReal.ofReal (exp (-Λ t)) := by
-  haveI : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
+  have : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
   have hΛt : 0 ≤ Λ t := by have := hΛ.mono ht; rw [hΛ.zero] at this; exact this
   have hset : {ω | t < eventTime Λ E 1 ω} = (E 0 ⁻¹' Iic (Λ t))ᶜ := by
     ext ω

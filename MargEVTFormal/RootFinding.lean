@@ -79,7 +79,7 @@ noncomputable def bisect (G : ℝ → ℝ) (p : ℝ) (n : ℕ) (ab : ℝ × ℝ)
 variable {G : ℝ → ℝ} {p a b : ℝ}
 
 /-- Invariant: `G(a_n) < p ≤ G(b_n)` and the width is `(b - a)/2ⁿ`. -/
-theorem bisect_invariant (ha : G a < p) (hb : p ≤ G b) (hab : a ≤ b) (n : ℕ) :
+theorem bisect_invariant (ha : G a < p) (hb : p ≤ G b) (_hab : a ≤ b) (n : ℕ) :
     G (bisect G p n (a, b)).1 < p ∧ p ≤ G (bisect G p n (a, b)).2 ∧
       (bisect G p n (a, b)).2 - (bisect G p n (a, b)).1 = (b - a) / 2 ^ n := by
   induction n with

@@ -34,7 +34,7 @@ theorem ma_L2 {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
     MemLp (maSum F ε t) 2 P ∧
       Tendsto (fun N => eLpNorm (fun ω => maSum F ε t ω -
         ∑ ℓ ∈ range N, F ^ ℓ *ᵥ ε (t - ℓ) ω) 2 P) atTop (𝓝 0) := by
-  haveI : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
+  have : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
   set term : ℕ → Ω → (n → ℝ) := fun ℓ ω => F ^ ℓ *ᵥ ε (t - ℓ) ω with hterm_def
   have hmeasT : ∀ ℓ, AEStronglyMeasurable (term ℓ) P := fun ℓ =>
     ((Continuous.matrix_mulVec continuous_const continuous_id).measurable.comp

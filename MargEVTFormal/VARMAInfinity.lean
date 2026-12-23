@@ -69,6 +69,7 @@ theorem lintegral_majorant_lt_top {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
   exact ENNReal.mul_lt_top (lt_top_iff_ne_top.2 (tsum_nnnorm_pow_ne_top hF))
     (lt_top_iff_ne_top.2 hB0)
 
+omit [MeasurableSpace Ω] in
 /-- If the majorant is finite, the MA(∞) series converges absolutely. -/
 lemma summable_of_majorant {F : Matrix n n ℝ} {ε : ℤ → Ω → (n → ℝ)} {t : ℤ} {ω : Ω}
     (h : majorant F ε t ω ≠ ⊤) : Summable (fun ℓ : ℕ => F ^ ℓ *ᵥ ε (t - ℓ) ω) := by
