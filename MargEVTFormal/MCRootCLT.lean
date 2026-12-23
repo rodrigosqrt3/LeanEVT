@@ -18,7 +18,9 @@ slope `q_n = (p − Ĝ_n(z_T)) / (ẑ_n − z_T)`, which is measurable and conve
 (`root_expansion`). The limit then follows from the CLT and Slutsky's lemma in Mathlib.
 
 The convergence `ẑ_n → z_T`, the differentiability of `Ĝ_n`, and the uniform convergence of
-its derivatives are hypotheses here. The first is proved in `UniformMC`; the uniform law of
+its derivatives are hypotheses here. `UniformMC` proves consistency of the Monte Carlo quantile, but
+the two results are not
+composed here; the uniform law of
 large numbers for the derivatives is proved in `UniformLLNDeriv` (`mc_root_clt_ulln`). The
 standard error estimator is treated in `MCRootSE`.
 
@@ -243,8 +245,3 @@ end Prob
 
 end MCRootCLT
 end MargEVT
-
-#print axioms MargEVT.MCRootCLT.root_expansion
-#print axioms MargEVT.MCRootCLT.mc_root_clt_of_slope
-#print axioms MargEVT.MCRootCLT.limit_law
-#print axioms MargEVT.MCRootCLT.mc_root_clt

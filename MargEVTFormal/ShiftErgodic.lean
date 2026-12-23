@@ -111,8 +111,10 @@ theorem measurePreserving_shift : MeasurePreserving shift (iidLaw ν) (iidLaw ν
 
 /-- For large `N`, a cylinder and its shift by `N` are independent. -/
 lemma cylinder_mixing {s : Finset ℤ} {S : Set ((i : s) → E)} (hS : MeasurableSet S) :
-    ∃ N : ℕ, (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s S ∩ shift^[N] ⁻¹' cylinder (α := fun _ : ℤ => E) s S) =
-      (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s S) * (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s S) := by
+    ∃ N : ℕ, (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s S ∩ shift^[N] ⁻¹' cylinder (α := fun _ : ℤ
+        => E) s S) =
+      (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s S) * (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s
+          S) := by
   classical
   set M : ℕ := ∑ i ∈ s, i.natAbs with hM
   refine ⟨2 * M + 1, ?_⟩
@@ -136,17 +138,22 @@ lemma cylinder_mixing {s : Finset ℤ} {S : Set ((i : s) → E)} (hS : Measurabl
   let g : ((j : T) → E) → ((i : s) → E) :=
     fun y i => y ⟨(i : ℤ) + N, Finset.mem_map_of_mem _ i.property⟩
   have hg : Measurable g := measurable_pi_iff.mpr fun i => measurable_pi_apply _
-  have hB : MeasurableSet (cylinder (α := fun _ : ℤ => E) s S) := MeasurableSet.cylinder (α := fun _ : ℤ => E) s hS
-  have hpre : shift^[N] ⁻¹' cylinder (α := fun _ : ℤ => E) s S = (fun ω (j : T) => ω j) ⁻¹' (g ⁻¹' S) := by
+  have hB : MeasurableSet (cylinder (α := fun _ : ℤ => E) s S) := MeasurableSet.cylinder (α := fun _
+      : ℤ => E) s hS
+  have hpre : shift^[N] ⁻¹' cylinder (α := fun _ : ℤ => E) s S = (fun ω (j : T) => ω j) ⁻¹' (g ⁻¹'
+      S) := by
     ext ω
     change s.restrict (shift^[N] ω) ∈ S ↔ _
     rw [shift_iterate]
     exact Iff.rfl
-  have hmp : (iidLaw ν) (shift^[N] ⁻¹' cylinder (α := fun _ : ℤ => E) s S) = (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s S) :=
+  have hmp : (iidLaw ν) (shift^[N] ⁻¹' cylinder (α := fun _ : ℤ => E) s S) = (iidLaw ν) (cylinder (α
+      := fun _ : ℤ => E) s S) :=
     ((measurePreserving_shift ν).iterate N).measure_preimage hB.nullMeasurableSet
   have key := (indepFun_iff_measure_inter_preimage_eq_mul.1 hind) S (g ⁻¹' S) hS (hS.preimage hg)
-  have key' : (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s S ∩ shift^[N] ⁻¹' cylinder (α := fun _ : ℤ => E) s S) =
-      (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s S) * (iidLaw ν) (shift^[N] ⁻¹' cylinder (α := fun _ : ℤ => E) s S) := by
+  have key' : (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s S ∩ shift^[N] ⁻¹' cylinder (α := fun _ :
+      ℤ => E) s S) =
+      (iidLaw ν) (cylinder (α := fun _ : ℤ => E) s S) * (iidLaw ν) (shift^[N] ⁻¹' cylinder (α := fun
+          _ : ℤ => E) s S) := by
     rw [hpre]
     exact key
   rw [key', hmp]

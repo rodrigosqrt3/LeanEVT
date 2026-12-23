@@ -57,7 +57,8 @@ theorem log_intensity {μ σ ξ y : ℝ} (hσ : 0 < σ) (hξ : ξ ≠ 0)
     Real.log (ppIntensity μ σ ξ y) =
       -Real.log σ - (1 / ξ + 1) * Real.log (ppBracket μ σ ξ y) := by
   unfold ppIntensity
-  rw [if_neg hξ, if_pos hq, Real.log_mul (inv_ne_zero hσ.ne') (Real.rpow_pos_of_pos hq _).ne',
+  rw [ite_eq_right hξ, ite_eq_left hq, Real.log_mul (inv_ne_zero hσ.ne') (Real.rpow_pos_of_pos hq
+      _).ne',
     Real.log_inv, Real.log_rpow hq]
   ring
 
@@ -65,7 +66,7 @@ theorem log_intensity {μ σ ξ y : ℝ} (hσ : 0 < σ) (hξ : ξ ≠ 0)
 theorem log_intensity_gumbel {μ σ y : ℝ} (hσ : 0 < σ) :
     Real.log (ppIntensity μ σ 0 y) = -Real.log σ - (y - μ) / σ := by
   unfold ppIntensity
-  rw [if_pos rfl, Real.log_mul (inv_ne_zero hσ.ne') (Real.exp_pos _).ne', Real.log_inv,
+  rw [ite_eq_left rfl, Real.log_mul (inv_ne_zero hσ.ne') (Real.exp_pos _).ne', Real.log_inv,
     Real.log_exp]
   ring
 
@@ -155,7 +156,7 @@ theorem loglik_closed_form {μ φ ξ : ℝ → ℝ} {u ny : ℝ} {n m : ℕ} (hn
       (Real.exp_pos _) hu
     rw [hω]
     simp only at this ⊢
-    rw [this, gpdSurv, if_neg (hξd j hj)]
+    rw [this, gpdSurv, ite_eq_right (hξd j hj)]
   rw [hexc, compensator_step hny hωstep]
   congr 2
   refine Finset.sum_congr rfl fun j hj => ?_
@@ -213,21 +214,12 @@ theorem gpdSurv_continuous_xi (σ y : ℝ) :
   have hw : ContinuousWithinAt (fun ξ => gpdSurv ξ σ y) {0}ᶜ 0 := by
     show Tendsto (fun ξ => gpdSurv ξ σ y) (𝓝[≠] 0) (𝓝 (gpdSurv 0 σ y))
     have h := compensator_gumbel_limit (y / σ)
-    rw [gpdSurv, if_pos rfl]
+    rw [gpdSurv, ite_eq_left rfl]
     refine h.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with ξ hξ
     have hξ' : ξ ≠ 0 := hξ
-    rw [gpdSurv, if_neg hξ', mul_div_assoc]
+    rw [gpdSurv, ite_eq_right hξ', mul_div_assoc]
   exact continuousWithinAt_compl_self.1 hw
 
 end NHPPLikelihood
 end MargEVT
-
-#print axioms MargEVT.NHPPLikelihood.omega_eq
-#print axioms MargEVT.NHPPLikelihood.log_intensity
-#print axioms MargEVT.NHPPLikelihood.log_intensity_gumbel
-#print axioms MargEVT.NHPPLikelihood.compensator_step
-#print axioms MargEVT.NHPPLikelihood.loglik_closed_form
-#print axioms MargEVT.NHPPLikelihood.compensator_gumbel_limit
-#print axioms MargEVT.NHPPLikelihood.exceedance_gumbel_limit
-#print axioms MargEVT.NHPPLikelihood.gpdSurv_continuous_xi

@@ -39,14 +39,15 @@ theorem beta_pos (hσ : 0 < σ) (hu : 0 < 1 + ξ * ((u - μ) / σ)) : 0 < σ + �
   rw [this]
   exact mul_pos hσ hu
 
-/-- If `1 - F(x) = c [1 + ξ(x - μ)/σ]^{-1/ξ}`, then
+/-- If `1 - F(x) = c [1 + ξ(x - μ)/σ]^{-1/ξ}` at `x = u` and `x = u + y`, then
 `(1 - F(u + y))/(1 - F(u)) = [1 + ξ y / β(u)]^{-1/ξ}` with `β(u) = σ + ξ(u - μ)`. -/
 theorem excess_gpd (hσ : 0 < σ) (hc : c ≠ 0) (S : ℝ → ℝ)
-    (hS : ∀ x, S x = c * (1 + ξ * ((x - μ) / σ)) ^ (-1 / ξ))
+    (hSu : S u = c * (1 + ξ * ((u - μ) / σ)) ^ (-1 / ξ))
+    (hSuy : S (u + y) = c * (1 + ξ * ((u + y - μ) / σ)) ^ (-1 / ξ))
     (hu : 0 < 1 + ξ * ((u - μ) / σ)) (huy : 0 ≤ 1 + ξ * ((u + y - μ) / σ)) :
     S (u + y) / S u = (1 + ξ * (y / (σ + ξ * (u - μ)))) ^ (-1 / ξ) := by
   have hβ := beta_pos hσ hu
-  rw [hS, hS, mul_div_mul_left _ _ hc, ← div_rpow huy hu.le]
+  rw [hSu, hSuy, mul_div_mul_left _ _ hc, ← div_rpow huy hu.le]
   congr 1
   have hσ' : σ ≠ 0 := hσ.ne'
   have hβ' : σ + ξ * (u - μ) ≠ 0 := hβ.ne'
@@ -67,7 +68,3 @@ theorem excess_gpd_gumbel (hσ : 0 < σ) (hc : c ≠ 0) (S : ℝ → ℝ)
 
 end GEVtoGPD
 end MargEVT
-
-#print axioms MargEVT.GEVtoGPD.beta_pos
-#print axioms MargEVT.GEVtoGPD.excess_gpd
-#print axioms MargEVT.GEVtoGPD.excess_gpd_gumbel

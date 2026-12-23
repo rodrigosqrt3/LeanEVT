@@ -56,9 +56,9 @@ theorem ma_L2 {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
       _ = ((‖F ^ ℓ‖₊ : ℝ≥0) : ℝ≥0∞) * K := by
           rw [eLpNorm_const_smul, (hident (t - ℓ)).eLpNorm_eq, hK]
           congr 1
-          simp [enorm_eq_nnnorm]
+          simp [eNorm_eq_nnNorm]
   have hsum : ∑' ℓ, ‖g ℓ‖ₑ ≠ ⊤ := by
-    refine ne_top_of_le_ne_top ?_ (ENNReal.tsum_le_tsum hgle)
+    refine ne_top_of_le_ne_top ?_ (tsum_le_tsum hgle)
     rw [ENNReal.tsum_mul_right]
     exact ENNReal.mul_ne_top (tsum_nnnorm_pow_ne_top hF) hKtop
   have hSum : Summable g := Summable.of_eNorm hsum

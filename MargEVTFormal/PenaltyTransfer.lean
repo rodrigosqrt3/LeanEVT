@@ -58,7 +58,7 @@ theorem score_increment {S : E → F} {H : E → E →L[ℝ] F} {θt θh : E}
   have e0 : θt + (0 : ℝ) • (θh - θt) = θt := by rw [zero_smul, add_zero]
   simp only [e1, e0] at hftc
   unfold avgInfo
-  rw [ContinuousLinearMap.neg_apply, neg_neg, ContinuousLinearMap.intervalIntegral_apply hint]
+  rw [neg_apply, neg_neg, ContinuousLinearMap.intervalIntegral_apply hint]
   exact hftc.symm
 
 /-- If `S(θ̃) = 0`, `S(θ̂) = gP`, `S` has derivative `H` along the segment with `H`
@@ -122,6 +122,3 @@ theorem penalty_transfer_block {S : (Fin d → ℝ) → (Fin d → ℝ)}
 end Block
 
 end MargEVT
-
-#print axioms MargEVT.penalty_transfer
-#print axioms MargEVT.penalty_transfer_block

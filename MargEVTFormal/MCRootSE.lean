@@ -137,7 +137,7 @@ theorem se_consistent [MeasurableSpace C(Icc a b, ℝ)] [BorelSpace C(Icc a b, �
     have hn0 : 0 < n := hn
     unfold sHat2
     rw [sum_sq_dev _ hn0]
-    simp only [mcMean, Gr, hV_def, hu_def, Function.comp, ContinuousMap.mul_apply, pow_two]
+    simp only [mcMean, Gr, hV_def, hu_def, Function.comp, mul_apply, pow_two]
     ring
   refine ⟨hs, t3, ?_⟩
   have hse : Tendsto (fun n => Real.sqrt (sHat2 hab W zhat n ω) / gHat hab Wd zhat n ω) atTop
@@ -155,6 +155,3 @@ theorem se_consistent [MeasurableSpace C(Icc a b, ℝ)] [BorelSpace C(Icc a b, �
 
 end MCRootSE
 end MargEVT
-
-#print axioms MargEVT.MCRootSE.sum_sq_dev
-#print axioms MargEVT.MCRootSE.se_consistent

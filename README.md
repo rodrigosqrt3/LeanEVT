@@ -16,11 +16,15 @@ Extreme value theory:
   is a GEV distribution. The proof follows de Haan and Ferreira (2006), Theorem 1.1.3, through
   `FTGAffine`, `FTGQuantile`, `FTGTypes` (convergence of types), `FTGRealT` and
   `FTGFunctional`.
-- `PBdH`, `PBdHConverse`: Pickands–Balkema–de Haan, both directions.
+- `PBdH`, `PBdHConverse`: Pickands–Balkema–de Haan, both directions, with pointwise
+  convergence of the normalized excess distribution (not the uniform version).
+- `GEVLimit`: every GEV is a limit of normalized maxima, which makes Fisher–Tippett–Gnedenko
+  an equivalence.
 - `GEVMaxStable`, `GEVtoGPD`, `GPDQuantile`, `MRL`, `ExtremalIndex`, `ExtremalDependence`.
 - `PoissonUnification`, `PoissonBlocks`, `PoissonLevels`: exceedance counts are binomial and
-  converge to Poisson; the GEV, r-largest and GPD laws follow from the counts. Counts on
-  disjoint time blocks and level bands converge jointly to independent Poisson variables.
+  converge to Poisson; the GEV law, the law of the r-th largest and the GPD law follow from the
+  counts. Counts on equal disjoint time blocks and two level sets converge jointly to
+  independent Poisson variables.
 
 Dissertation-specific results:
 
@@ -33,7 +37,7 @@ Dissertation-specific results:
   `UniformLLNDeriv`, `MCRootCLT`, `MCRootSE`, `RootFinding`, `ConditionalRL`,
   `ImplicitSensitivity`, `IntegralC1`, `ImplicitSensitivityDominated`);
 - the VAR covariate model: stability, the MA(∞) representation, and the stationary solution,
-  which is ergodic, unique, and Gaussian for Gaussian innovations (`VARStable`, `VARCompanion`,
+  which is ergodic, unique, and a Gaussian process for Gaussian innovations (`VARStable`, `VARCompanion`,
   `VARPolyIdentity`, `VARMAInfinity`, `VARMAInfinityL2`, `ShiftErgodic`, `VARErgodic`,
   `VARUnique`, `VARGaussian`);
 - residual diagnostics and evaluation (`Residuals`, `ResidualsIndep`, `PoissonCount`,
@@ -44,8 +48,8 @@ Each file's header says what it proves and what it leaves out.
 
 ## Not formalized
 
-- Convergence of the exceedance point process as a random measure. Only finite grids of
-  rectangles are treated; Mathlib does not yet have Poisson processes.
+- Convergence of the exceedance point process as a random measure. Only equal time blocks
+  and two level sets are treated; Mathlib does not yet have Poisson processes.
 - Independence of counts over disjoint intervals for the time-change construction of the
   non-homogeneous Poisson process.
 - Domains of attraction (von Mises conditions, regular variation).

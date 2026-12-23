@@ -139,7 +139,8 @@ theorem gev_fisher_mu_integrable_iff (hσ : 0 < σ) (hξ : ξ < 0) (hξ1 : -1 < 
       (h.sub hR).congr (Eventually.of_forall fun z => by simp)
     have hinvm : AEStronglyMeasurable (fun z : ℝ => K1⁻¹ * (exp (-(z ^ a)))⁻¹)
         (volume.restrict (Ioo 0 1)) :=
-      (measurable_const.mul (measurable_exp.comp (measurable_id.pow_const a).neg).inv).aestronglyMeasurable
+      (measurable_const.mul (measurable_exp.comp (measurable_id.pow_const
+          a).neg).inv).aestronglyMeasurable
     have hinvb : ∀ᵐ z ∂(volume.restrict (Ioo (0 : ℝ) 1)),
         ‖K1⁻¹ * (exp (-(z ^ a)))⁻¹‖ ≤ |K1⁻¹| * exp 1 := by
       refine ae_restrict_of_forall_mem measurableSet_Ioo fun z hz => ?_
@@ -157,6 +158,3 @@ theorem gev_fisher_mu_integrable_iff (hσ : 0 < σ) (hξ : ξ < 0) (hξ1 : -1 < 
 
 end ShapeBoundGEV
 end MargEVT
-
-#print axioms MargEVT.ShapeBoundGEV.score_mu_hasDerivAt
-#print axioms MargEVT.ShapeBoundGEV.gev_fisher_mu_integrable_iff

@@ -87,7 +87,7 @@ def firstAt (M : ℕ → Ω → ℝ) (z : ℝ) (k : ℕ) : Set Ω :=
 lemma failures_eq_iff (ω : Ω) (k : ℕ) :
     failures M z ω = k ↔ ω ∈ firstAt M z k ∨ (k = 0 ∧ ω ∈ never M z) := by
   simp only [failures, firstAt, never, exc, mem_inter_iff, mem_iInter, mem_compl_iff,
-    mem_setOf_eq, Finset.mem_range, not_lt]
+    Set.mem_ofPred_eq, Finset.mem_range, not_lt]
   by_cases h : ∃ j, z < M j ω
   · have hne : ({k | z < M k ω} : Set ℕ).Nonempty := h
     have hmem : z < M (sInf {k | z < M k ω}) ω := Nat.sInf_mem hne
@@ -116,7 +116,7 @@ lemma failures_eq_iff (ω : Ω) (k : ℕ) :
 lemma failures_preimage (k : ℕ) :
     failures M z ⁻¹' {k} = firstAt M z k ∪ ({_ω | k = 0} ∩ never M z) := by
   ext ω
-  simp only [mem_preimage, mem_singleton_iff, mem_union, mem_inter_iff, mem_setOf_eq]
+  simp only [mem_preimage, mem_singleton_iff, mem_union, mem_inter_iff, Set.mem_ofPred_eq]
   exact failures_eq_iff ω k
 
 lemma measurableSet_never (hM : ∀ k, Measurable (M k)) : MeasurableSet (never M z) :=
@@ -195,9 +195,9 @@ lemma measure_firstAt (k : ℕ) :
     · intro h
       refine ⟨fun j hj => ?_, ?_⟩
       · have := h j (by omega)
-        rwa [if_pos hj] at this
+        rwa [ite_eq_left hj] at this
       · have := h k (by omega)
-        rwa [if_neg (lt_irrefl k)] at this
+        rwa [ite_eq_right (lt_irrefl k)] at this
   have hmeas : ∀ j, j ∈ Finset.range (k + 1) →
       MeasurableSet[MeasurableSpace.comap (ind M z j) inferInstance] (s j) := by
     intro j _
@@ -210,7 +210,7 @@ lemma measure_firstAt (k : ℕ) :
   have hrest : ∀ j ∈ Finset.range k, P (s j) = ENNReal.ofReal (1 - 1 / T) := by
     intro j hj
     have : j < k := Finset.mem_range.1 hj
-    simp only [hs, if_pos this]
+    simp only [hs, ite_eq_left this]
     exact measure_compl_exc hM hG hT hind j
   rw [Finset.prod_congr rfl hrest, hlast, measure_exc hM hG hT hind, Finset.prod_const,
     Finset.card_range, ENNReal.ofReal_mul (pow_nonneg hq k), ENNReal.ofReal_pow hq]
@@ -258,7 +258,7 @@ theorem waitTime_pmf (k : ℕ) (hk : 1 ≤ k) :
     P.real {ω | waitTime M z ω = k} = (1 - 1 / T) ^ (k - 1) * (1 / T) := by
   have hset : {ω | waitTime M z ω = k} = failures M z ⁻¹' {k - 1} := by
     ext ω
-    simp only [waitTime, mem_setOf_eq, mem_preimage, mem_singleton_iff]
+    simp only [waitTime, Set.mem_ofPred_eq, mem_preimage, mem_singleton_iff]
     omega
   have hq : 0 ≤ (1 - 1 / T) ^ (k - 1) * (1 / T) := by
     have : 0 < T := by linarith
@@ -303,10 +303,3 @@ end Indep
 
 end WaitingTime
 end MargEVT
-
-#print axioms MargEVT.WaitingTime.prob_exceed
-#print axioms MargEVT.WaitingTime.expected_count
-#print axioms MargEVT.WaitingTime.exceedance_eventually
-#print axioms MargEVT.WaitingTime.failures_law
-#print axioms MargEVT.WaitingTime.waitTime_pmf
-#print axioms MargEVT.WaitingTime.waitTime_mean

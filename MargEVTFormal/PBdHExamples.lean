@@ -39,7 +39,7 @@ noncomputable def expSurv (r x : ℝ) : ℝ := if 0 ≤ x then exp (-(r * x)) el
 theorem exp_excess {r u y : ℝ} (hr : 0 < r) (hu : 0 ≤ u) (hy : 0 ≤ y) :
     excessSurv (expSurv r) u y = gpdSurv 0 (1 / r) y := by
   unfold excessSurv expSurv gpdSurv
-  rw [if_pos (show (0 : ℝ) ≤ u + y by linarith), if_pos hu, if_pos rfl, ← exp_sub]
+  rw [ite_eq_left (show (0 : ℝ) ≤ u + y by linarith), ite_eq_left hu, ite_eq_left rfl, ← exp_sub]
   congr 1
   rw [one_div, div_inv_eq_mul]
   ring
@@ -53,7 +53,7 @@ theorem pareto_excess {α u y : ℝ} (hα : 0 < α) (hu : 1 ≤ u) (hy : 0 ≤ y
   have hu0 : 0 < u := by linarith
   have hξ : (1 / α) ≠ 0 := by positivity
   unfold excessSurv paretoSurv gpdSurv
-  rw [if_pos (show (1 : ℝ) ≤ u + y by linarith), if_pos hu, if_neg hξ]
+  rw [ite_eq_left (show (1 : ℝ) ≤ u + y by linarith), ite_eq_left hu, ite_eq_right hξ]
   have h1 : 1 + 1 / α * y / (u / α) = 1 + y / u := by field_simp
   have h2 : (0 : ℝ) ≤ 1 + y / u := by positivity
   have h3 : -1 / (1 / α) = -α := by field_simp
@@ -71,7 +71,7 @@ theorem uniform_excess {u y : ℝ} (hu0 : 0 ≤ u) (hu1 : u < 1) (hy : 0 ≤ y) 
     excessSurv unifSurv u y = gpdSurv (-1) (1 - u) y := by
   have hβ : 0 < 1 - u := by linarith
   unfold excessSurv unifSurv gpdSurv
-  rw [if_neg (by norm_num), show (-1 : ℝ) / -1 = 1 by norm_num, rpow_one,
+  rw [ite_eq_right (by norm_num), show (-1 : ℝ) / -1 = 1 by norm_num, rpow_one,
     min_eq_left (by linarith : 1 - u ≤ 1), max_eq_left hβ.le,
     min_eq_left (by linarith : 1 - (u + y) ≤ 1)]
   have hfac : 1 + -1 * y / (1 - u) = (1 - (u + y)) / (1 - u) := by field_simp; ring
@@ -141,7 +141,8 @@ lemma Jint_tendsto (c : ℝ) : Tendsto (fun u => Jint u c) atTop (𝓝 (exp (-c)
   refine tendsto_integral_filter_of_dominated_convergence (fun s => exp (-s)) ?_ ?_
     (integrableOn_exp_neg_Ioi c) ?_
   · exact Eventually.of_forall fun u =>
-      (by fun_prop : Continuous fun s : ℝ => exp (-s) * exp (-(s ^ 2) / (2 * u ^ 2))).aestronglyMeasurable
+      (by fun_prop : Continuous fun s : ℝ => exp (-s) * exp (-(s ^ 2) / (2 * u ^
+          2))).aestronglyMeasurable
   · refine Eventually.of_forall fun u => Eventually.of_forall fun s => ?_
     rw [Real.norm_eq_abs, abs_of_pos (mul_pos (exp_pos _) (exp_pos _))]
     have : exp (-(s ^ 2) / (2 * u ^ 2)) ≤ 1 := by
@@ -180,11 +181,3 @@ theorem normal_excess_limit (y : ℝ) :
 
 end PBdHExamples
 end MargEVT
-
-#print axioms MargEVT.PBdHExamples.exp_excess
-#print axioms MargEVT.PBdHExamples.pareto_excess
-#print axioms MargEVT.PBdHExamples.uniform_excess
-#print axioms MargEVT.PBdHExamples.gpd_excess
-#print axioms MargEVT.PBdHExamples.normalTail_subst
-#print axioms MargEVT.PBdHExamples.Jint_tendsto
-#print axioms MargEVT.PBdHExamples.normal_excess_limit

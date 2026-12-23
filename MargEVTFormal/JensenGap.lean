@@ -175,7 +175,7 @@ theorem omega_convex_location {σ ξ z : ℝ} (_hσ : 0 < σ) (hξ : -1 < ξ) :
     have hset : {m | ξ ≤ 0 ∨ 0 < 1 + ξ * (z - m) / σ} = {m | c + d * m ∈ (univ : Set ℝ)} := by
       ext m; simp [hneg.le]
     have hfun : omegaLoc σ ξ z = fun m => (max (c + d * m) 0) ^ (-1 / ξ) := by
-      funext m; rw [omegaLoc, if_neg hneg.ne, hqaff]
+      funext m; rw [omegaLoc, ite_eq_right hneg.ne, hqaff]
     rw [hset, hfun]
     exact convexOn_comp_affine (convexOn_max_rpow ha) c d
   · subst hzero
@@ -183,7 +183,7 @@ theorem omega_convex_location {σ ξ z : ℝ} (_hσ : 0 < σ) (hξ : -1 < ξ) :
         = {m | (-(z / σ)) + σ⁻¹ * m ∈ (univ : Set ℝ)} := by
       ext m; simp
     have hfun : omegaLoc σ 0 z = fun m => exp ((-(z / σ)) + σ⁻¹ * m) := by
-      funext m; rw [omegaLoc, if_pos rfl]; congr 1; ring
+      funext m; rw [omegaLoc, ite_eq_left rfl]; congr 1; ring
     rw [hset, hfun]
     exact convexOn_comp_affine convexOn_exp _ _
   · have hset : {m | ξ ≤ 0 ∨ 0 < 1 + ξ * (z - m) / σ} = {m | c + d * m ∈ Ioi (0 : ℝ)} := by
@@ -194,14 +194,8 @@ theorem omega_convex_location {σ ξ z : ℝ} (_hσ : 0 < σ) (hξ : -1 < ξ) :
     intro m hm
     have hm' : 0 < c + d * m := hm
     show (c + d * m) ^ (-1 / ξ) = omegaLoc σ ξ z m
-    rw [omegaLoc, if_neg hpos.ne', hqaff, max_eq_left hm'.le]
+    rw [omegaLoc, ite_eq_right hpos.ne', hqaff, max_eq_left hm'.le]
 
 end Location
 
 end MargEVT
-
-#print axioms MargEVT.jensen_A
-#print axioms MargEVT.exp_jensen
-#print axioms MargEVT.approx_level_ge
-#print axioms MargEVT.omega_convex_location
-

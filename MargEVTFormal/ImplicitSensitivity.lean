@@ -124,7 +124,7 @@ theorem implicit_rl_derivative (F : Θ → ℝ → ℝ) {θ₀ : Θ} {u p zT : �
     ext h
     have e := congrArg (fun L : Θ →L[ℝ] ℝ => L h) hzero
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
-      ContinuousLinearMap.id_apply, ContinuousLinearMap.zero_apply] at e
+      ContinuousLinearMap.id_apply, zero_apply] at e
     have hsplit : f' (h, ψ' h) = Dθ h + ψ' h * gz := by
       have : (h, ψ' h) = ((h, 0) : Θ × ℝ) + ((0 : Θ), ψ' h) := by simp
       rw [this, map_add, ← hinr, ← hinl, ContinuousLinearMap.comp_apply,
@@ -132,7 +132,7 @@ theorem implicit_rl_derivative (F : Θ → ℝ → ℝ) {θ₀ : Θ} {u p zT : �
     rw [hsplit] at e
     have hgz0 : gz ≠ 0 := hgzpos.ne'
     have hD : Dθ h = -(ψ' h * gz) := by linarith
-    simp only [ContinuousLinearMap.smul_apply, smul_eq_mul]
+    simp only [smul_apply, smul_eq_mul]
     rw [hD]
     field_simp
   -- ψ agrees with the generalized quantile near θ₀
@@ -181,6 +181,3 @@ theorem implicit_rl_gradient_explicit (F : Θ → ℝ → ℝ) {θ₀ : Θ} {u p
   rw [smul_neg, neg_smul, neg_neg]
 
 end MargEVT
-
-#print axioms MargEVT.implicit_rl_derivative
-#print axioms MargEVT.implicit_rl_gradient_explicit

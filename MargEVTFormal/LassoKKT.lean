@@ -9,8 +9,9 @@ import Mathlib
 # KKT conditions for the adaptive LASSO with a box constraint
 
 The objective is `Q(θ) = f(θ) + η Σ_{k ∈ 𝒫} w_k |θ_k|` over a box `θ_k ≥ b_k` (`k ∈ B`),
-with `f` the negative log-likelihood, `η ≥ 0`, `w_k ≥ 0` and the exact (unsmoothed) penalty,
-as in the dissertation, Chapter 3. If `f` is differentiable at a local minimizer `θ̂` of `Q`
+with `f` the negative log-likelihood, `η ≥ 0`, `w_k ≥ 0` and the exact (unsmoothed) penalty
+(the dissertation, Chapter 3, optimizes a smoothed version). If `f` is differentiable at a local
+minimizer `θ̂` of `Q`
 on the box and the bounded coordinates are not penalized, then `θ̂` satisfies the KKT
 conditions (`kkt_necessary`). If `f` is also convex on the box, the KKT conditions imply a
 global minimum (`kkt_sufficient`, and `kkt_sufficient_linear` for general linear constraints
@@ -20,8 +21,8 @@ the soft threshold `sign(a)[|a| - η]₊` is the unique minimizer of `½(x - a)�
 
 ## Not formalized
 
-Necessity of the multiplier form when a penalized coordinate also enters the linear
-constraints (existence of multipliers, Farkas' lemma).
+Necessity of the multiplier form for general linear constraints (Farkas' lemma). The
+two-dimensional shape block is treated in `KKTFarkas`.
 -/
 
 open Filter Topology Set
@@ -140,7 +141,7 @@ lemma l1pen_line (P : Finset ι) (w θ : ι → ℝ) (k : ι) (t : ℝ) :
     intro j
     by_cases hjk : j = k
     · subst hjk
-      simp only [Pi.add_apply, Pi.smul_apply, ek_apply, if_true, smul_eq_mul, mul_one]
+      simp only [Pi.add_apply, Pi.smul_apply, ek_apply, ite_true, smul_eq_mul, mul_one]
       split_ifs <;> ring
     · have hkj : k ≠ j := fun h => hjk h.symm
       simp [ek_apply, hkj, hjk]
@@ -199,7 +200,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
       filter_upwards [hmink k, hnear] with t ht hnt
       have hmem := mem_box_line hθ k t (fun hkB => absurd hkB (hPB k hk))
       have h1 := ht hmem
-      rw [hQ, hQ0, if_pos hk, abs_of_pos hpos, abs_of_pos (by linarith : 0 < θh k + t)] at h1
+      rw [hQ, hQ0, ite_eq_left hk, abs_of_pos hpos, abs_of_pos (by linarith : 0 < θh k + t)] at h1
       simp only [zero_smul, add_zero, mul_zero]
       nlinarith
     exact hloc.hasDerivAt_eq_zero (hψ k (η * w k))
@@ -210,7 +211,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
       filter_upwards [hmink k, hnear] with t ht hnt
       have hmem := mem_box_line hθ k t (fun hkB => absurd hkB (hPB k hk))
       have h1 := ht hmem
-      rw [hQ, hQ0, if_pos hk, abs_of_neg hneg, abs_of_neg (by linarith : θh k + t < 0)] at h1
+      rw [hQ, hQ0, ite_eq_left hk, abs_of_neg hneg, abs_of_neg (by linarith : θh k + t < 0)] at h1
       simp only [zero_smul, add_zero, mul_zero]
       nlinarith
     have := hloc.hasDerivAt_eq_zero (hψ k (-(η * w k)))
@@ -224,7 +225,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
       have htp : (0 : ℝ) < t := htpos
       have hmem := mem_box_line hθ k t (fun hkB => absurd hkB (hPB k hk))
       have h1 := ht hmem
-      rw [hQ, hQ0, if_pos hk, hz, zero_add, abs_zero, abs_of_pos htp] at h1
+      rw [hQ, hQ0, ite_eq_left hk, hz, zero_add, abs_zero, abs_of_pos htp] at h1
       simp only [zero_smul, add_zero, mul_zero]
       nlinarith
     have hl : f' (ek k) + (-(η * w k)) ≤ 0 := by
@@ -233,7 +234,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
       have htn : t < 0 := htneg
       have hmem := mem_box_line hθ k t (fun hkB => absurd hkB (hPB k hk))
       have h1 := ht hmem
-      rw [hQ, hQ0, if_pos hk, hz, zero_add, abs_zero, abs_of_neg htn] at h1
+      rw [hQ, hQ0, ite_eq_left hk, hz, zero_add, abs_zero, abs_of_neg htn] at h1
       simp only [zero_smul, add_zero, mul_zero]
       nlinarith
     show |f' (ek k)| ≤ η * w k
@@ -247,7 +248,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
     have htp : (0 : ℝ) < t := htpos
     have hmem := mem_box_line hθ k t (fun _ => by rw [hbd]; linarith)
     have h1 := ht hmem
-    rw [hQ, hQ0, if_neg hkP] at h1
+    rw [hQ, hQ0, ite_eq_right hkP] at h1
     simp only [hf0]
     linarith
   · -- above the bound: local minimum on both sides
@@ -258,7 +259,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
       filter_upwards [hmink k, hnear] with t ht hnt
       have hmem := mem_box_line hθ k t (fun _ => by linarith)
       have h1 := ht hmem
-      rw [hQ, hQ0, if_neg hkP] at h1
+      rw [hQ, hQ0, ite_eq_right hkP] at h1
       simp only [zero_smul, add_zero]
       linarith
     exact hloc.hasDerivAt_eq_zero (hd k)
@@ -268,7 +269,7 @@ theorem kkt_necessary {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
       filter_upwards [hmink k] with t ht
       have hmem := mem_box_line hθ k t (fun h => absurd h hkB)
       have h1 := ht hmem
-      rw [hQ, hQ0, if_neg hkP] at h1
+      rw [hQ, hQ0, ite_eq_right hkP] at h1
       simp only [zero_smul, add_zero]
       linarith
     exact hloc.hasDerivAt_eq_zero (hd k)
@@ -306,7 +307,7 @@ theorem kkt_sufficient {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
     simp only [Pi.sub_apply]
     have hηw : 0 ≤ η * w k := mul_nonneg hη (hw k)
     by_cases hP : k ∈ P
-    · simp only [if_pos hP]
+    · simp only [ite_eq_left hP]
       rcases lt_trichotomy (θh k) 0 with hneg | hz | hpos
       · have hg : f' (ek k) = η * w k := by have := Kneg k hP hneg; linarith
         rw [hg, abs_of_neg hneg]
@@ -323,7 +324,7 @@ theorem kkt_sufficient {f : (ι → ℝ) → ℝ} {f' : (ι → ℝ) →L[ℝ] �
         rw [hg, abs_of_pos hpos]
         have : 0 ≤ |θ k| - θ k := by have := le_abs_self (θ k); linarith
         nlinarith [mul_nonneg hηw this]
-    · simp only [if_neg hP, sub_self, mul_zero, add_zero]
+    · simp only [ite_eq_right hP, sub_self, mul_zero, add_zero]
       by_cases hB : k ∈ B
       · rcases (hθ k hB).lt_or_eq with hlt | heq
         · rw [Kfree k hB hlt, mul_zero]
@@ -381,7 +382,7 @@ theorem kkt_sufficient_linear {J : Type*} [Fintype J]
       η * ((if k ∈ P then w k * |θ k| else 0) - (if k ∈ P then w k * |θh k| else 0)) := by
     intro k
     by_cases hP : k ∈ P
-    · simp only [if_pos hP]
+    · simp only [ite_eq_left hP]
       obtain ⟨hs1, hs2⟩ := hs k hP
       have hsθ : s k * θ k ≤ |θ k| := by
         calc s k * θ k ≤ |s k * θ k| := le_abs_self _
@@ -479,12 +480,3 @@ example : softThr 2.5 1 = 1.5 ∧ softThr 0.7 1 = 0 ∧ softThr (-3) 1 = -2 := b
 
 end LassoKKT
 end MargEVT
-
-#print axioms MargEVT.LassoKKT.first_order_of_convex
-#print axioms MargEVT.LassoKKT.kkt_necessary
-#print axioms MargEVT.LassoKKT.kkt_sufficient
-#print axioms MargEVT.LassoKKT.kkt_sufficient_linear
-#print axioms MargEVT.LassoKKT.kkt_not_sufficient_nonconvex
-#print axioms MargEVT.LassoKKT.softThr_strong
-#print axioms MargEVT.LassoKKT.softThr_unique
-#print axioms MargEVT.LassoKKT.softThr_eq_sign

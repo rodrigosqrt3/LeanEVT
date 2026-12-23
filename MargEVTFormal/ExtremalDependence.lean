@@ -139,9 +139,9 @@ theorem chibar_cal_eq {q pXY : ℝ} :
       = 2 * Real.log (1 - q) / Real.log pXY - 1 := by
   ring
 
-/-- The semiparametric transformation is continuous at the threshold: the lower branch equals
+/-- The two branches of the semiparametric transformation agree at the threshold: the lower one is
 `(1 - ζ)·1` and the upper one `1 - ζ [1 + 0]^{-1/ξ}`. -/
-theorem semipar_continuous_at_u {ζ ξ β : ℝ} :
+theorem semipar_branches_agree {ζ ξ β : ℝ} :
     (1 - ζ) * 1 = 1 - ζ * (1 + ξ * (0 : ℝ) / β) ^ (-1 / ξ) := by
   simp
 

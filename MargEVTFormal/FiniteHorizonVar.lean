@@ -32,16 +32,16 @@ lemma sum_reflect (c : ℕ → ℝ) (J : ℕ) :
     ∑ j ∈ range J, c (J - j) = ∑ h ∈ Ico 1 (J + 1), c h := by
   refine Finset.sum_nbij' (fun j => J - j) (fun h => J - h) ?_ ?_ ?_ ?_ ?_
   · intro j hj
-    simp only [Finset.mem_coe, Finset.coe_range, Finset.coe_Ico, Set.mem_Iio, Set.mem_Ico, mem_range, mem_Ico] at *
+    simp only [mem_range, mem_Ico] at *
     omega
   · intro h hh
-    simp only [Finset.mem_coe, Finset.coe_range, Finset.coe_Ico, Set.mem_Iio, Set.mem_Ico, mem_range, mem_Ico] at *
+    simp only [mem_range, mem_Ico] at *
     omega
   · intro j hj
-    simp only [Finset.mem_coe, Finset.coe_range, Finset.coe_Ico, Set.mem_Iio, Set.mem_Ico, mem_range, mem_Ico] at *
+    simp only [mem_range, mem_Ico] at *
     omega
   · intro h hh
-    simp only [Finset.mem_coe, Finset.coe_range, Finset.coe_Ico, Set.mem_Iio, Set.mem_Ico, mem_range, mem_Ico] at *
+    simp only [mem_range, mem_Ico] at *
     omega
   · intro j _
     rfl
@@ -59,7 +59,7 @@ theorem double_sum_toeplitz (c : ℕ → ℝ) (J : ℕ) :
     -- split off the last row and column
     have hcol : ∀ j ∈ range J, c (Nat.dist j J) = c (J - j) := by
       intro j hj
-      simp only [Finset.mem_coe, Finset.coe_range, Finset.coe_Ico, Set.mem_Iio, Set.mem_Ico, mem_range, mem_Ico] at *
+      simp only [mem_range, mem_Ico] at *
       congr 1
       unfold Nat.dist
       omega
@@ -111,6 +111,3 @@ theorem var_mean_stationary {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 end FiniteHorizonVar
 end MargEVT
-
-#print axioms MargEVT.FiniteHorizonVar.double_sum_toeplitz
-#print axioms MargEVT.FiniteHorizonVar.var_mean_stationary

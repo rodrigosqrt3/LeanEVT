@@ -16,8 +16,9 @@ there is `u` with `1 − ε < F(u) < 1`). If for some scale `s(u) > 0`
 
 for every `x` with `1 + ξ x > 0` as `F(u) ↑ 1`, then `F` is in the domain of attraction of the
 standard GEV: with `b_n = F⁻(1 − 1/(n+2))` and `a_n = s(b_n)`, `F(a_n x + b_n)^n → exp(−tail ξ x)`
-(`domain_of_attraction_of_excess`). Together with `excess_tendsto` in `PBdHCore` this gives both
-directions of the Pickands–Balkema–de Haan theorem. The proof shows `(n+2)(1 − F(b_n)) → 1` and
+(`domain_of_attraction_of_excess`). `GEVLimit` extends the convergence to all `x`
+(`attraction_of_excess`). The limits are pointwise in `x`. The proof shows `(n+2)(1 − F(b_n)) → 1`
+and
 then uses `pow_of_n_tail`, the converse of `n_tail`.
 -/
 

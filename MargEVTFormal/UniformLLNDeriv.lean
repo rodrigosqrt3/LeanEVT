@@ -52,7 +52,8 @@ variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
 /-- Uniform law of large numbers (Newey and McFadden 1994, Lemma 2.4, almost sure
 version). If `K` is compact and `W_r` are i.i.d. in `C(K, ℝ)` with `E ‖W_0‖_∞ < ∞`, then
 almost surely `n⁻¹ Σ_{r<n} W_r → E W_0` uniformly on `K`. -/
-theorem ulln {K : Type*} [TopologicalSpace K] [CompactSpace K] [MeasurableSpace C(K, ℝ)] [BorelSpace C(K, ℝ)]
+theorem ulln {K : Type*} [TopologicalSpace K] [CompactSpace K] [MeasurableSpace C(K, ℝ)] [BorelSpace
+    C(K, ℝ)]
     (W : ℕ → Ω → C(K, ℝ)) (hint : Integrable (W 0) P)
     (hindep : Pairwise (fun i j => IndepFun (W i) (W j) P))
     (hident : ∀ i, IdentDistrib (W i) (W 0) P P) :
@@ -63,7 +64,7 @@ theorem ulln {K : Type*} [TopologicalSpace K] [CompactSpace K] [MeasurableSpace 
   have e1 : (fun (n : ℕ) (z : K) => (n : ℝ)⁻¹ * ∑ r ∈ Finset.range n, W r ω z) =
       fun (n : ℕ) => ⇑((n : ℝ)⁻¹ • ∑ r ∈ Finset.range n, W r ω) := by
     funext n z
-    simp [ContinuousMap.smul_apply, ContinuousMap.coe_sum, Finset.sum_apply]
+    simp [smul_apply, FunLike.coe_sum, Finset.sum_apply]
   have e2 : (fun z => ∫ ω', W 0 ω' z ∂P) = ⇑(∫ ω', W 0 ω' ∂P) := by
     funext z
     exact (ContinuousMap.integral_apply hint z).symm
@@ -88,7 +89,8 @@ theorem ulln_Icc {a b : ℝ} (hab : a ≤ b) [MeasurableSpace C(Icc a b, ℝ)] [
   exact h
 
 /-- The limit `z ↦ E W_0(z)` is continuous. -/
-theorem mean_continuous {a b : ℝ} (hab : a ≤ b) [MeasurableSpace C(Icc a b, ℝ)] [BorelSpace C(Icc a b, ℝ)]
+theorem mean_continuous {a b : ℝ} (hab : a ≤ b) [MeasurableSpace C(Icc a b, ℝ)] [BorelSpace C(Icc a
+    b, ℝ)]
     (W : ℕ → Ω → C(Icc a b, ℝ)) (hint : Integrable (W 0) P) :
     Continuous (fun x => ∫ ω', W 0 ω' (projIcc a b hab x) ∂P) := by
   have e : (fun x => ∫ ω', W 0 ω' (projIcc a b hab x) ∂P) =
@@ -131,8 +133,3 @@ theorem mc_root_clt_ulln {Gc : ℝ → ℕ → Ω → ℝ} {a b : ℝ} (hab : a 
 
 end UniformLLNDeriv
 end MargEVT
-
-#print axioms MargEVT.UniformLLNDeriv.ulln
-#print axioms MargEVT.UniformLLNDeriv.ulln_Icc
-#print axioms MargEVT.UniformLLNDeriv.mean_continuous
-#print axioms MargEVT.UniformLLNDeriv.mc_root_clt_ulln

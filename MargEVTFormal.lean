@@ -12,6 +12,7 @@ import MargEVTFormal.FTGQuantile
 import MargEVTFormal.FTGRealT
 import MargEVTFormal.FTGTypes
 import MargEVTFormal.FiniteHorizonVar
+import MargEVTFormal.GEVLimit
 import MargEVTFormal.GEVMaxStable
 import MargEVTFormal.GEVtoGPD
 import MargEVTFormal.GPDQuantile

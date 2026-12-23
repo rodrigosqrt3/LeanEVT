@@ -78,7 +78,3 @@ theorem pickands_balkema_de_haan {F G : ℝ → ℝ} {a b : ℕ → ℝ} (hF : I
     hF.mono hF.nonneg hF.le_one (fun n => mul_pos hσ (ha n)) key hl1 hlt hx
 
 end MargEVTFormal.PBdH
-
-/-! Axioms used by the main theorems. -/
-#print axioms MargEVTFormal.FTG.fisher_tippett_gnedenko
-#print axioms MargEVTFormal.PBdH.pickands_balkema_de_haan

@@ -19,13 +19,12 @@ dissertation, Chapter 3. Here `Q` is the shock covariance of the companion form.
 
 ## Not formalized
 
-* The passage from VAR(p) to companion form, and the equivalence between the root condition
-  on `det(I - Σ Φ_i z^i)` and `ρ(F) < 1` (Lütkepohl, §2.1).
 * That the mean and covariance of the random process follow the recursions proved here
   pathwise.
 * That every invariant law, not only Gaussian ones, is `N((I - F)⁻¹ c, Σ∞)`.
 
-The MA(∞) representation is in `VARMAInfinity` and `VARMAInfinityL2`, ergodicity in
+The companion form and the root condition are in `VARCompanion`. The MA(∞) representation is in
+`VARMAInfinity` and `VARMAInfinityL2`, ergodicity in
 `VARErgodic`, uniqueness of the stationary process in `VARUnique`, and Gaussianity in
 `VARGaussian`.
 -/
@@ -656,22 +655,3 @@ end GaussianMatrix
 
 end VAR
 end MargEVT
-
-#print axioms MargEVT.VAR.neumann_of_rho_lt_one
-#print axioms MargEVT.VAR.path_eq
-#print axioms MargEVT.VAR.tendsto_path_sub
-#print axioms MargEVT.VAR.mean_tendsto
-#print axioms MargEVT.VAR.stationary_mean_unique
-#print axioms MargEVT.VAR.lyapunov
-#print axioms MargEVT.VAR.lyapunov_unique
-#print axioms MargEVT.VAR.covPath_tendsto
-#print axioms MargEVT.VAR.covPath_burnin_bound
-#print axioms MargEVT.VAR.burnin_mean_bound
-#print axioms MargEVT.VAR.burnin_not_exact_example
-#print axioms MargEVT.VAR.law_stationary_of_invariant
-#print axioms MargEVT.VAR.block_law_indep_start
-#print axioms MargEVT.VAR.gaussian_invariant
-#print axioms MargEVT.VAR.gaussian_law_stationary
-#print axioms MargEVT.VAR.gaussian_invariant_matrix
-#print axioms MargEVT.VAR.lyapunov_solution_eq_statCov
-#print axioms MargEVT.VAR.stationary_gaussian_invariant

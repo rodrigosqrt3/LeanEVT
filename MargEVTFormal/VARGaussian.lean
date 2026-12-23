@@ -193,5 +193,93 @@ theorem ma_hasGaussianLaw {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
         (fun _ => zero_le) hbound
   exact ⟨_, _, hZ.map_eq_gaussianReal⟩
 
+/-- The stationary solution is jointly Gaussian at finitely many times, i.e. it is a Gaussian
+process. -/
+theorem ma_jointly_hasGaussianLaw {κ : Type*} [Finite κ] {F : Matrix n n ℝ}
+    (hF : VAR.GeomDecay F) {ε : ℤ → Ω → (n → ℝ)} (hmeas : ∀ t, Measurable (ε t))
+    (hind : iIndepFun ε P) (hident : ∀ t, IdentDistrib (ε t) (ε 0) P P)
+    (hG : HasGaussianLaw (ε 0) P) (τ : κ → ℤ) :
+    HasGaussianLaw (fun ω i => maSum F ε (τ i) ω) P := by
+  classical
+  have := Fintype.ofFinite κ
+  have hmv : ∀ M : Matrix n n ℝ, Measurable (fun v : n → ℝ => M *ᵥ v) := fun M =>
+    (Continuous.matrix_mulVec continuous_const continuous_id).measurable
+  have hGs : ∀ s, HasGaussianLaw (ε s) P := fun s =>
+    ⟨(hmeas s).aemeasurable, by rw [(hident s).map_eq]; exact hG.isGaussian_map⟩
+  have hXm : ∀ t, Measurable (maSum F ε t) := fun t => by
+    unfold maSum
+    exact Measurable.tsum fun ℓ => (hmv _).comp (hmeas _)
+  set S : ℕ → ℤ → Ω → (n → ℝ) := fun N t ω => ∑ ℓ ∈ range N, F ^ ℓ *ᵥ ε (t - ℓ) ω with hS
+  have hSm : ∀ N t, Measurable (S N t) := fun N t =>
+    Finset.measurable_sum _ fun ℓ _ => (hmv _).comp (hmeas _)
+  -- the joint partial sums are a linear image of finitely many innovations
+  have hSG : ∀ N, HasGaussianLaw (fun ω i => S N (τ i) ω) P := by
+    intro N
+    set s : Finset ℤ := (Finset.univ ×ˢ range N).image fun q : κ × ℕ => τ q.1 - (q.2 : ℤ)
+      with hs
+    have hmem : ∀ (i : κ) (ℓ : Fin N), τ i - ((ℓ : ℕ) : ℤ) ∈ s := fun i ℓ =>
+      Finset.mem_image.mpr ⟨(i, ℓ), Finset.mem_product.mpr
+        ⟨Finset.mem_univ _, Finset.mem_range.mpr ℓ.isLt⟩, rfl⟩
+    have hjoint : HasGaussianLaw (fun ω (u : s) => ε u ω) P :=
+      iIndepFun.hasGaussianLaw (fun u : s => hGs u) (hind.precomp Subtype.val_injective)
+    let A : (s → n → ℝ) →ₗ[ℝ] (κ → n → ℝ) :=
+      { toFun := fun v i => ∑ ℓ : Fin N, F ^ (ℓ : ℕ) *ᵥ v ⟨_, hmem i ℓ⟩
+        map_add' := fun v w => by
+          funext i
+          simp only [Pi.add_apply, Matrix.mulVec_add, Finset.sum_add_distrib]
+        map_smul' := fun c v => by
+          funext i
+          simp only [Pi.smul_apply, Matrix.mulVec_smul, Finset.smul_sum, RingHom.id_apply] }
+    refine (hjoint.map_fun A.toContinuousLinearMap).congr (ae_of_all _ fun ω => ?_)
+    funext i
+    exact (Finset.sum_range (fun ℓ => F ^ ℓ *ᵥ ε (τ i - ℓ) ω)).symm
+  have hZm : Measurable (fun ω i => maSum F ε (τ i) ω) :=
+    measurable_pi_iff.mpr fun i => hXm (τ i)
+  have hsumm := ma_summable_ae hF hmeas hident hG.integrable
+  refine ⟨hZm.aemeasurable, isGaussian_of_map_eq_gaussianReal fun L => ?_⟩
+  rw [Measure.map_map L.measurable hZm]
+  have hZ : HasGaussianLaw (fun ω => L (fun i => maSum F ε (τ i) ω)) P := by
+    refine hasGaussianLaw_of_tendsto (Y := fun N ω => L (fun i => S N (τ i) ω))
+      (fun N => (hSG N).map_fun L) (L.measurable.comp hZm).aemeasurable ?_ ?_
+    · filter_upwards [hsumm] with ω hω
+      exact (L.continuous.tendsto _).comp
+        (tendsto_pi_nhds.mpr fun i => (hω (τ i)).hasSum.tendsto_sum_nat)
+    · have h1 : ∀ i, Tendsto (fun N => ∫⁻ ω, ‖maSum F ε (τ i) ω - S N (τ i) ω‖ₑ ∂P)
+          atTop (𝓝 0) := by
+        intro i
+        refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+          (ma_L2 hF hmeas hident hG.memLp_two (τ i)).2 (fun _ => zero_le) fun N => ?_
+        rw [← eLpNorm_one_eq_lintegral_eNorm (f := fun ω => maSum F ε (τ i) ω - S N (τ i) ω)
+          ((hXm _).sub (hSm N _)).aestronglyMeasurable]
+        exact eLpNorm_le_eLpNorm_of_exponent_le (by norm_num)
+      have hbound : ∀ N, ∫⁻ ω, ‖L (fun i => S N (τ i) ω) - L (fun i => maSum F ε (τ i) ω)‖ₑ ∂P ≤
+          ‖L‖ₑ * ∑ i, ∫⁻ ω, ‖maSum F ε (τ i) ω - S N (τ i) ω‖ₑ ∂P := by
+        intro N
+        have hsum : ∑ i, ∫⁻ ω, ‖maSum F ε (τ i) ω - S N (τ i) ω‖ₑ ∂P
+            = ∫⁻ ω, ∑ i, ‖maSum F ε (τ i) ω - S N (τ i) ω‖ₑ ∂P :=
+          (lintegral_finsetSum _ fun i _ => ((hXm (τ i)).sub (hSm N (τ i))).eNorm).symm
+        rw [hsum, ← lintegral_const_mul' _ _ eNorm_ne_top]
+        refine lintegral_mono fun ω => ?_
+        rw [← map_sub]
+        refine (L.le_opENorm _).trans ?_
+        gcongr
+        rw [eNorm_sub_rev, ← ofReal_norm_eq_enorm]
+        simp_rw [← ofReal_norm_eq_enorm]
+        rw [← ENNReal.ofReal_sum_of_nonneg fun i _ => norm_nonneg _]
+        refine ENNReal.ofReal_le_ofReal ?_
+        refine (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun i => ?_
+        exact Finset.single_le_sum
+          (f := fun i => ‖maSum F ε (τ i) ω - S N (τ i) ω‖)
+          (fun _ _ => norm_nonneg _) (Finset.mem_univ i)
+      have hup : Tendsto (fun N => ‖L‖ₑ * ∑ i, ∫⁻ ω, ‖maSum F ε (τ i) ω - S N (τ i) ω‖ₑ ∂P)
+          atTop (𝓝 0) := by
+        have h0 := tendsto_finsetSum Finset.univ fun i _ => h1 i
+        rw [Finset.sum_const_zero] at h0
+        have := ENNReal.Tendsto.const_mul h0 (a := ‖L‖ₑ) (Or.inr eNorm_ne_top)
+        rwa [mul_zero] at this
+      exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup
+        (fun _ => zero_le) hbound
+  exact ⟨_, _, hZ.map_eq_gaussianReal⟩
+
 end VARGaussian
 end MargEVT

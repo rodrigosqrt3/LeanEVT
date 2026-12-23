@@ -115,7 +115,7 @@ theorem eventTime_le_iff (hΛ : IsCompensator Λ) (k : ℕ) (ω : Ω) {t : ℝ} 
 theorem counting_eq (hΛ : IsCompensator Λ) (ω : Ω) {t : ℝ} (ht : 0 ≤ t) :
     {k : ℕ | 1 ≤ k ∧ eventTime Λ E k ω ≤ t} = {k : ℕ | 1 ≤ k ∧ arrival E k ω ≤ Λ t} := by
   ext k
-  simp only [mem_setOf_eq, eventTime_le_iff hΛ k ω ht]
+  simp only [Set.mem_ofPred_eq, eventTime_le_iff hΛ k ω ht]
 
 /-- `t_k ≤ t_{k+1}` when `E_k ≥ 0`. -/
 theorem eventTime_mono (hΛ : IsCompensator Λ) {ω : Ω} (hE : ∀ i, 0 ≤ E i ω) (k : ℕ) :
@@ -232,12 +232,12 @@ theorem void_prob (hΛ : IsCompensator Λ) (hmeas : ∀ i, Measurable (E i))
   have hΛt : 0 ≤ Λ t := by have := hΛ.mono ht; rw [hΛ.zero] at this; exact this
   have hset : {ω | t < eventTime Λ E 1 ω} = (E 0 ⁻¹' Iic (Λ t))ᶜ := by
     ext ω
-    simp only [mem_setOf_eq, mem_compl_iff, mem_preimage, mem_Iic, not_le]
+    simp only [Set.mem_ofPred_eq, mem_compl_iff, mem_preimage, mem_Iic, not_le]
     rw [← not_le, eventTime_le_iff hΛ 1 ω ht, not_le]
     simp [arrival]
   rw [hset, prob_compl_eq_one_sub ((hmeas 0) measurableSet_Iic),
     ← Measure.map_apply (hmeas 0) measurableSet_Iic, hlaw 0, ← ofReal_cdf,
-    cdf_expMeasure_eq one_pos, if_pos hΛt, one_mul, ← ENNReal.ofReal_one,
+    cdf_expMeasure_eq one_pos, ite_eq_left hΛt, one_mul, ← ENNReal.ofReal_one,
     ← ENNReal.ofReal_sub 1 (q := 1 - exp (-Λ t))
       (by linarith [exp_le_one_iff.2 (neg_nonpos.2 hΛt)])]
   congr 1
@@ -245,13 +245,3 @@ theorem void_prob (hΛ : IsCompensator Λ) (hmeas : ∀ i, Measurable (E i))
 
 end ResidualsIndep
 end MargEVT
-
-#print axioms MargEVT.ResidualsIndep.comp_ginv
-#print axioms MargEVT.ResidualsIndep.counting_eq
-#print axioms MargEVT.ResidualsIndep.eventTime_mono
-#print axioms MargEVT.ResidualsIndep.residualZ_eq
-#print axioms MargEVT.ResidualsIndep.residualZ_iIndep
-#print axioms MargEVT.ResidualsIndep.residualZ_law
-#print axioms MargEVT.ResidualsIndep.residualZ_mean
-#print axioms MargEVT.ResidualsIndep.residualZ_variance
-#print axioms MargEVT.ResidualsIndep.void_prob

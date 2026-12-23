@@ -15,10 +15,7 @@ inverses of the nonzero eigenvalues of `F` (`root_iff_inv_mem_spectrum`), so all
 outside the unit circle iff `ρ(F) < 1` (`roots_outside_iff_rho_lt_one`). This gives the
 geometric decay of `‖F^k‖` used in `VARStable` (`geomDecay_of_roots_outside`).
 
-## Not formalized
-
-The identity `det(I - zF) = det(I - Σ z^i Φ_i)` for all `z`; only the equality of the zero sets
-for `z ≠ 0` is proved.
+The identity `det(I - zF) = det(I - Σ z^i Φ_i)` for all `z` is in `VARPolyIdentity`.
 -/
 
 open Matrix
@@ -53,17 +50,17 @@ lemma companion_mulVec_zero (x : Fin (m + 1) × ι → K) (a : ι) :
 lemma companion_mulVec_succ (x : Fin (m + 1) × ι → K) (i : Fin m) (a : ι) :
     (companion Φ *ᵥ x) (i.succ, a) = x (i.castSucc, a) := by
   simp only [companion, mulVec, dotProduct, of_apply, Fintype.sum_prod_type]
-  simp only [Fin.succ_ne_zero, if_false]
+  simp only [Fin.succ_ne_zero, ite_false]
   rw [Finset.sum_eq_single i.castSucc]
   · simp [Matrix.one_apply]
   · intro j _ hj
     refine Finset.sum_eq_zero fun b _ => ?_
-    rw [if_neg]
+    rw [ite_eq_right]
     · simp
     · intro h
       apply hj
       ext
-      simp only [Fin.val_succ, Fin.coe_castSucc] at h ⊢
+      simp only [Fin.val_succ, Fin.val_castSucc] at h ⊢
       omega
   · simp
 
@@ -90,8 +87,8 @@ theorem companion_form (V ε : ℤ → ι → K) (k : ℤ)
     simp only [Pi.add_apply, Finset.sum_apply]
     rfl
   · rw [Pi.add_apply, companion_mulVec_succ]
-    simp only [state, shock, if_neg (Fin.succ_ne_zero i'), add_zero, Fin.val_succ,
-      Fin.coe_castSucc]
+    simp only [state, shock, ite_eq_right (Fin.succ_ne_zero i'), add_zero, Fin.val_succ,
+      Fin.val_castSucc]
     congr 1
     push_cast
     ring
@@ -176,7 +173,7 @@ theorem eigen_iff (t : K) :
         rw [← hwa, pow_succ]
         ring
       · rw [companion_mulVec_succ]
-        simp only [Pi.smul_apply, smul_eq_mul, Fin.val_succ, Fin.coe_castSucc]
+        simp only [Pi.smul_apply, smul_eq_mul, Fin.val_succ, Fin.val_castSucc]
         have hi : m - i'.val = (m - (i'.val + 1)) + 1 := by have := i'.isLt; omega
         rw [hi, pow_succ]
         ring
@@ -201,7 +198,8 @@ lemma revDet_zero_ne : revDet Φ 0 ≠ 0 := by
 
 /-- For `z ≠ 0`, `λ^p I - Σ λ^{p-i} Φ_i = λ^p (I - Σ z^i Φ_i)` with `λ = 1/z`. -/
 lemma stdPoly_inv (z : K) (hz : z ≠ 0) :
-    stdPoly Φ z⁻¹ = z⁻¹ ^ (m + 1) • ((1 : Matrix ι ι K) - ∑ j : Fin (m + 1), z ^ (j.val + 1) • Φ j) := by
+    stdPoly Φ z⁻¹ = z⁻¹ ^ (m + 1) • ((1 : Matrix ι ι K) - ∑ j : Fin (m + 1), z ^ (j.val + 1) • Φ j)
+        := by
   rw [stdPoly, smul_sub, Finset.smul_sum]
   congr 1
   refine Finset.sum_congr rfl fun j _ => ?_
@@ -260,7 +258,7 @@ theorem spectralRadius_lt_one_iff {n : Type*} [Fintype n] [DecidableEq n]
   rw [e, Finset.sup_lt_iff (by simp)]
   simp only [Set.Finite.mem_toFinset]
   refine forall₂_congr fun t _ => ?_
-  rw [enorm_eq_nnnorm, ENNReal.coe_lt_one_iff, ← NNReal.coe_lt_one, coe_nnnorm]
+  rw [eNorm_eq_nnNorm, ENNReal.coe_lt_one_iff, ← NNReal.coe_lt_one, coe_nnNorm]
 
 /-! ### Real coefficients -/
 
@@ -288,12 +286,3 @@ theorem geomDecay_of_roots_outside (Φ : Fin (m + 1) → Matrix ι ι ℝ)
 
 end VARCompanion
 end MargEVT
-
-#print axioms MargEVT.VARCompanion.companion_form
-#print axioms MargEVT.VARCompanion.eigen_iff
-#print axioms MargEVT.VARCompanion.mem_spectrum_companion_iff
-#print axioms MargEVT.VARCompanion.root_iff_inv_mem_spectrum
-#print axioms MargEVT.VARCompanion.roots_outside_iff_eigs_inside
-#print axioms MargEVT.VARCompanion.spectralRadius_lt_one_iff
-#print axioms MargEVT.VARCompanion.roots_outside_iff_rho_lt_one
-#print axioms MargEVT.VARCompanion.geomDecay_of_roots_outside

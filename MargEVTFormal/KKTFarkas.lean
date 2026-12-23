@@ -50,16 +50,17 @@ lemma abs_incr_le (a v : ℝ) :
   rcases lt_trichotomy a 0 with ha | ha | ha
   · have hev : ∀ᶠ t in 𝓝 (0 : ℝ), a + t * v < 0 := hc.eventually (eventually_lt_nhds ha)
     filter_upwards [hev.filter_mono nhdsWithin_le_nhds] with t ht
-    rw [absDir, if_neg (not_lt.2 ha.le), if_pos ha, abs_of_neg ht, abs_of_neg ha]
+    rw [absDir, ite_eq_right (not_lt.2 ha.le), ite_eq_left ha, abs_of_neg ht, abs_of_neg ha]
     linarith
   · subst ha
     filter_upwards [self_mem_nhdsWithin] with t ht
     have ht0 : 0 ≤ t := le_of_lt ht
-    rw [absDir, if_neg (lt_irrefl 0), if_neg (lt_irrefl 0), zero_add, abs_zero, sub_zero,
+    rw [absDir, ite_eq_right (lt_irrefl 0), ite_eq_right (lt_irrefl 0), zero_add, abs_zero,
+        sub_zero,
       abs_mul, abs_of_nonneg ht0]
   · have hev : ∀ᶠ t in 𝓝 (0 : ℝ), 0 < a + t * v := hc.eventually (eventually_gt_nhds ha)
     filter_upwards [hev.filter_mono nhdsWithin_le_nhds] with t ht
-    rw [absDir, if_pos ha, abs_of_pos ht, abs_of_pos ha]
+    rw [absDir, ite_eq_left ha, abs_of_pos ht, abs_of_pos ha]
     linarith
 
 /-- If `φ(0) ≤ φ(t)` for small `t > 0`, then `φ'(0) ≥ 0`. -/
@@ -100,7 +101,7 @@ lemma feasible_dir (ha : a ∈ feasible τ₁ τ₂ b) (v : ℝ × ℝ)
     ∀ᶠ t in 𝓝[>] (0 : ℝ), a + t • v ∈ feasible τ₁ τ₂ b := by
   filter_upwards [slack_ev (by linarith [ha.1]) h1, slack_ev (by linarith [ha.2]) h2]
     with t ht1 ht2
-  simp only [feasible, mem_setOf_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
+  simp only [feasible, Set.mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
     smul_eq_mul]
   constructor <;> nlinarith
 
@@ -138,17 +139,17 @@ lemma choose_subgrad {a c T : ℝ} (hc : 0 ≤ c) (h1 : 0 ≤ -T + c * absDir a 
     (h2 : 0 ≤ T + c * absDir a (-1)) :
     ∃ s, |s| ≤ 1 ∧ s * a = |a| ∧ c * s = T := by
   rcases lt_trichotomy a 0 with ha | ha | ha
-  · rw [absDir, if_neg (not_lt.2 ha.le), if_pos ha] at h1 h2
+  · rw [absDir, ite_eq_right (not_lt.2 ha.le), ite_eq_left ha] at h1 h2
     refine ⟨-1, by norm_num, by rw [abs_of_neg ha]; ring, by linarith⟩
   · subst ha
-    simp only [absDir, lt_irrefl, if_false, abs_one, abs_neg, mul_one] at h1 h2
+    simp only [absDir, lt_irrefl, ite_false, abs_one, abs_neg, mul_one] at h1 h2
     rcases hc.lt_or_eq with hcpos | hc0
     · refine ⟨T / c, ?_, by simp, by field_simp⟩
       rw [abs_div, abs_of_pos hcpos, div_le_one hcpos, abs_le]
       constructor <;> linarith
     · subst hc0
       refine ⟨0, by simp, by simp, by linarith⟩
-  · rw [absDir, if_pos ha] at h1 h2
+  · rw [absDir, ite_eq_left ha] at h1 h2
     refine ⟨1, by norm_num, by rw [abs_of_pos ha]; ring, by linarith⟩
 
 /-- Necessary KKT conditions with multipliers for the shape block. -/
@@ -211,15 +212,15 @@ theorem kkt_block_necessary (hτ : τ₁ < τ₂) (hc : 0 ≤ c) (hF : HasFDeriv
       · exact absurd h (by linarith)
       · exact h
     rw [ha2] at hp hq
-    simp only [absDir, lt_irrefl, if_false, abs_one, abs_neg] at hp hq
+    simp only [absDir, lt_irrefl, ite_false, abs_one, abs_neg] at hp hq
     obtain ⟨T, hT⟩ : ∃ T, T = max (τ₁ * d₀ - d₁) (-c) := ⟨_, rfl⟩
     have hLT : τ₁ * d₀ - d₁ ≤ T := by rw [hT]; exact le_max_left _ _
     have hcT : -c ≤ T := by rw [hT]; exact le_max_right _ _
     have hTU : T ≤ τ₂ * d₀ - d₁ := by rw [hT]; exact max_le (by nlinarith) (by linarith)
     have hTc : T ≤ c := by rw [hT]; exact max_le (by linarith) (by linarith)
     obtain ⟨s, hs, hsa, hcs⟩ := choose_subgrad (a := 0) (T := T) hc
-      (by simp only [absDir, lt_irrefl, if_false, abs_one]; linarith)
-      (by simp only [absDir, lt_irrefl, if_false, abs_neg, abs_one]; linarith)
+      (by simp only [absDir, lt_irrefl, ite_false, abs_one]; linarith)
+      (by simp only [absDir, lt_irrefl, ite_false, abs_neg, abs_one]; linarith)
     have hD' : 0 < τ₂ - τ₁ := by linarith
     have hDne : τ₂ - τ₁ ≠ 0 := hD'.ne'
     refine ⟨s, (τ₂ * d₀ - d₁ - T) / (τ₂ - τ₁), (T - (τ₁ * d₀ - d₁)) / (τ₂ - τ₁), hs,
@@ -234,7 +235,3 @@ theorem kkt_block_necessary (hτ : τ₁ < τ₂) (hc : 0 ≤ c) (hF : HasFDeriv
 
 end KKTFarkas
 end MargEVT
-
-#print axioms MargEVT.KKTFarkas.dir_nonneg
-#print axioms MargEVT.KKTFarkas.choose_subgrad
-#print axioms MargEVT.KKTFarkas.kkt_block_necessary

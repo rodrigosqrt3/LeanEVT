@@ -60,10 +60,10 @@ theorem gpdSurv_ratio {ξ β d y : ℝ} (hβ : 0 < β) (hsupp : 0 < 1 + ξ * d /
   unfold gpdSurv
   have hβ0 : β ≠ 0 := hβ.ne'
   by_cases hξ : ξ = 0
-  · rw [if_pos hξ, if_pos hξ, if_pos hξ, hξ, zero_mul, add_zero, ← Real.exp_sub]
+  · rw [ite_eq_left hξ, ite_eq_left hξ, ite_eq_left hξ, hξ, zero_mul, add_zero, ← Real.exp_sub]
     congr 1
     ring
-  · rw [if_neg hξ, if_neg hξ, if_neg hξ]
+  · rw [ite_eq_right hξ, ite_eq_right hξ, ite_eq_right hξ]
     have hβa : β + ξ * d = β * (1 + ξ * d / β) := by
       field_simp <;> ring
     have hβ' : 0 < β + ξ * d := by
@@ -107,7 +107,3 @@ theorem gpdScale_threshold_stable {μ σ ξ u v y : ℝ}
   rw [gpdSurv_threshold_stable hβu (sub_nonneg.2 huv) hsupp hy, gpdScale_shift μ σ ξ u v]
 
 end MargEVT
-
-#print axioms MargEVT.beta_star_const
-#print axioms MargEVT.gpdSurv_threshold_stable
-#print axioms MargEVT.gpdScale_threshold_stable

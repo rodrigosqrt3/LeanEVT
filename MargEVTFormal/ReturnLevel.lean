@@ -192,6 +192,3 @@ theorem marginal_rl_unique {p : ℝ} (hu : Gmarg μ Gc u < p) (hp1 : p < 1) {d :
 end Marginal
 
 end MargEVT
-
-#print axioms MargEVT.marginal_rl_exists
-#print axioms MargEVT.marginal_rl_unique

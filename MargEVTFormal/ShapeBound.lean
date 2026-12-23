@@ -61,7 +61,7 @@ theorem intensity_near_end (hσ : 0 < σ) (hξ : ξ < 0) {y : ℝ} (hy : y < upp
     ppIntensity μ σ ξ y = σ⁻¹ * ((|ξ| / σ) * (upperEnd μ σ ξ - y)) ^ (1 / |ξ| - 1) := by
   have hq : 0 < ppBracket μ σ ξ y := by rw [bracket_eq_dist hσ hξ]; exact dist_pos hσ hξ hy
   unfold ppIntensity
-  rw [if_neg hξ.ne, if_pos hq, bracket_eq_dist hσ hξ, exponent_eq hξ]
+  rw [ite_eq_right hξ.ne, ite_eq_left hq, bracket_eq_dist hσ hξ, exponent_eq hξ]
 
 /-- `z(y) = (|ξ|/σ)(e - y) → 0⁺` as `y → e⁻`. -/
 lemma dist_tendsto (hσ : 0 < σ) (hξ : ξ < 0) :
@@ -294,18 +294,3 @@ example : ((-0.3 : ℝ) - (-0.5)) / (1 - 0) = 0.2 ∧ (-0.5 : ℝ) - 0.2 * 0 = -
 
 end ShapeBound
 end MargEVT
-
-#print axioms MargEVT.ShapeBound.intensity_near_end
-#print axioms MargEVT.ShapeBound.intensity_tendsto_zero
-#print axioms MargEVT.ShapeBound.intensity_const
-#print axioms MargEVT.ShapeBound.intensity_tendsto_atTop
-#print axioms MargEVT.ShapeBound.intensity_bdd_iff
-#print axioms MargEVT.ShapeBound.score_mu
-#print axioms MargEVT.ShapeBound.fisher_integrand_eq
-#print axioms MargEVT.ShapeBound.fisher_integrable_iff
-#print axioms MargEVT.ShapeBound.fisher_mu_integrable_iff
-#print axioms MargEVT.ShapeBound.fisher_integral_value
-#print axioms MargEVT.ShapeBound.fisher_log_divergence
-#print axioms MargEVT.ShapeBound.affine_bound_iff_ends
-#print axioms MargEVT.ShapeBound.zeta_inverse
-#print axioms MargEVT.ShapeBound.active_at_start_only

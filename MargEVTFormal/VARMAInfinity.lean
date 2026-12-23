@@ -51,19 +51,19 @@ theorem lintegral_majorant_lt_top {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
     ∫⁻ ω, majorant F ε t ω ∂P < ⊤ := by
   have hB : ∀ s, ∫⁻ ω, (‖ε s ω‖₊ : ℝ≥0∞) ∂P = ∫⁻ ω, (‖ε 0 ω‖₊ : ℝ≥0∞) ∂P := by
     intro s
-    have := (hident s).comp (measurable_nnnorm.coe_nnreal_ennreal)
+    have := (hident s).comp (measurable_nnNorm.coe_nnreal_ennreal)
     exact this.lintegral_eq
   have hB0 : ∫⁻ ω, (‖ε 0 ω‖₊ : ℝ≥0∞) ∂P ≠ ⊤ := by
     have := hint.hasFiniteIntegral
     rw [HasFiniteIntegral] at this
-    simpa [enorm_eq_nnnorm] using this.ne
+    simpa [eNorm_eq_nnNorm] using this.ne
   unfold majorant
-  rw [lintegral_tsum (fun ℓ => (((hmeas _).nnnorm.const_mul _).coe_nnreal_ennreal).aemeasurable)]
+  rw [lintegral_tsum (fun ℓ => (((hmeas _).nnNorm.const_mul _).coe_nnreal_ennreal).aemeasurable)]
   simp_rw [ENNReal.coe_mul]
   have : ∀ ℓ : ℕ, ∫⁻ ω, (‖F ^ ℓ‖₊ : ℝ≥0∞) * (‖ε (t - ℓ) ω‖₊ : ℝ≥0∞) ∂P =
       (‖F ^ ℓ‖₊ : ℝ≥0∞) * ∫⁻ ω, (‖ε 0 ω‖₊ : ℝ≥0∞) ∂P := by
     intro ℓ
-    rw [lintegral_const_mul _ (hmeas _).nnnorm.coe_nnreal_ennreal, hB]
+    rw [lintegral_const_mul _ (hmeas _).nnNorm.coe_nnreal_ennreal, hB]
   simp_rw [this]
   rw [ENNReal.tsum_mul_right]
   exact ENNReal.mul_lt_top (lt_top_iff_ne_top.2 (tsum_nnnorm_pow_ne_top hF))
@@ -91,7 +91,7 @@ theorem ma_summable_ae {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
       exact ENNReal.tsum_eq_iSup_nat
     rw [e]
     exact Measurable.iSup fun N => Finset.measurable_sum _ fun ℓ _ =>
-      ((hmeas _).nnnorm.const_mul _).coe_nnreal_ennreal
+      ((hmeas _).nnNorm.const_mul _).coe_nnreal_ennreal
   filter_upwards [ae_lt_top hm (lintegral_majorant_lt_top hF hmeas hident hint t).ne]
     with ω hω
   exact summable_of_majorant hω.ne
@@ -156,8 +156,3 @@ theorem ma_lintegral_lt_top {F : Matrix n n ℝ} (hF : VAR.GeomDecay F)
 
 end VARMAInfinity
 end MargEVT
-
-#print axioms MargEVT.VARMAInfinity.lintegral_majorant_lt_top
-#print axioms MargEVT.VARMAInfinity.ma_summable_ae
-#print axioms MargEVT.VARMAInfinity.ma_solves_var
-#print axioms MargEVT.VARMAInfinity.ma_lintegral_lt_top

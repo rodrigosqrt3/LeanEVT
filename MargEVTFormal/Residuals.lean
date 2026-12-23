@@ -16,8 +16,8 @@ continuous, monotone and unbounded, then `Λ(τ) - Λ(s)` has law `Exp(1)`
 (`timeChange_law`). We also compute the mean and variance of `Exp(1)`.
 
 Mathlib has no Poisson processes, so the survival formula is a hypothesis. Independence
-of the `Z_k` and their joint law are proved in `ResidualsIndep`, and the Poisson counts
-in `PoissonCount`.
+of the `Z_k` and their joint law are proved in `ResidualsIndep` for the time-change
+construction of the process, and the Poisson counts in `PoissonCount`.
 
 ## Not formalized
 
@@ -42,7 +42,8 @@ noncomputable def residual (r : ℝ → ℝ) (tk : ℕ → ℝ) (k : ℕ) : ℝ 
 
 variable {r : ℝ → ℝ}
 
-theorem compensator_continuous (hr : ∀ a b, IntervalIntegrable r volume a b) : Continuous (compensator r) :=
+theorem compensator_continuous (hr : ∀ a b, IntervalIntegrable r volume a b) : Continuous
+    (compensator r) :=
   intervalIntegral.continuous_primitive hr 0
 
 /-- `Z_k = ∫_{t_{k-1}}^{t_k} r(s) ds`. -/
@@ -61,7 +62,8 @@ theorem compensator_monotone (hr : ∀ a b, IntervalIntegrable r volume a b) (hp
   linarith
 
 /-- For ordered event times, `Z_k ≥ 0`. -/
-theorem residual_nonneg (hr : ∀ a b, IntervalIntegrable r volume a b) (hpos : ∀ s, 0 ≤ r s) {tk : ℕ → ℝ}
+theorem residual_nonneg (hr : ∀ a b, IntervalIntegrable r volume a b) (hpos : ∀ s, 0 ≤ r s) {tk : ℕ
+    → ℝ}
     (hmono : Monotone tk) (k : ℕ) : 0 ≤ residual r tk k := by
   unfold residual
   have := compensator_monotone hr hpos (hmono (Nat.sub_le k 1))
@@ -125,7 +127,7 @@ theorem timeChange_tail (hc : Continuous Λ) (hm : Monotone Λ) (hlim : Tendsto 
   obtain ⟨c, hsc, hcx, hafter⟩ := exists_cut hc hm hlim (s := s) hx
   have hset : {ω | x < Λ (τ ω) - Λ s} = {ω | c < τ ω} := by
     ext ω
-    simp only [mem_setOf_eq]
+    simp only [Set.mem_ofPred_eq]
     constructor
     · intro h
       by_contra hle
@@ -160,13 +162,14 @@ theorem timeChange_law (hc : Continuous Λ) (hm : Monotone Λ) (hlim : Tendsto �
     have hnull : P {ω | τ ω ≤ s} = 0 := by
       have h1 := hsurv s le_rfl
       simp only [sub_self, neg_zero, exp_zero, ENNReal.ofReal_one] at h1
-      have h2 := prob_compl_eq_one_sub (μ := P) (measurableSet_lt (f := fun _ => s) measurable_const hτ)
+      have h2 := prob_compl_eq_one_sub (μ := P) (measurableSet_lt (f := fun _ => s) measurable_const
+          hτ)
       rw [h1, tsub_self] at h2
       have : {ω | τ ω ≤ s} = {ω | s < τ ω}ᶜ := by ext ω; simp
       rw [this, h2]
     refine measure_mono_null (fun ω hω => ?_) hnull
     simp only [mem_preimage, mem_Iic] at hω
-    simp only [mem_setOf_eq]
+    simp only [Set.mem_ofPred_eq]
     by_contra hlt
     push Not at hlt
     have := hm hlt.le
@@ -233,12 +236,3 @@ theorem exp_var_one : ∫ x in Ioi (0 : ℝ), (x - 1) ^ 2 * exp (-x) = 1 := by
 
 end Residuals
 end MargEVT
-
-#print axioms MargEVT.Residuals.compensator_continuous
-#print axioms MargEVT.Residuals.residual_eq_integral
-#print axioms MargEVT.Residuals.residual_nonneg
-#print axioms MargEVT.Residuals.sum_residuals
-#print axioms MargEVT.Residuals.timeChange_tail
-#print axioms MargEVT.Residuals.timeChange_law
-#print axioms MargEVT.Residuals.exp_mean_one
-#print axioms MargEVT.Residuals.exp_var_one

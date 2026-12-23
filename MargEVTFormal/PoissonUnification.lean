@@ -111,7 +111,7 @@ theorem exceed_law {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (h
       rw [binom_zero_succ]
       have : {ω | exceed X u 0 ω = ((k + 1 : ℕ) : ℝ)} = ∅ := by
         ext ω
-        simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, exceed,
+        simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, exceed,
           Finset.range_zero, Finset.sum_empty]
         push_cast
         intro h
@@ -136,7 +136,7 @@ theorem exceed_law {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (h
     have hE : ∀ c : ℝ, {ω | exceed X u n ω = c} = Y ⁻¹' {y | cnt y = c} := by
       intro c
       ext ω
-      simp only [Set.mem_setOf_eq, Set.mem_preimage, exceed, cnt, hY]
+      simp only [Set.mem_ofPred_eq, Set.mem_preimage, exceed, cnt, hY]
       rw [Finset.sum_coe_sort (range n) (fun i => if u < X i ω then (1 : ℝ) else 0)]
     have hEm : ∀ c : ℝ, MeasurableSet {y : range n → ℝ | cnt y = c} := fun c =>
       measurableSet_eq_fun hcnt measurable_const
@@ -155,17 +155,17 @@ theorem exceed_law {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (h
           ({ω | exceed X u n ω = c - 1} ∩ {ω | u < X n ω}) := by
       intro c
       ext ω
-      simp only [Set.mem_setOf_eq, Set.mem_union, Set.mem_inter_iff, Set.mem_compl_iff,
+      simp only [Set.mem_ofPred_eq, Set.mem_union, Set.mem_inter_iff, Set.mem_compl_iff,
         exceed_succ]
       by_cases h : u < X n ω
-      · have e1 : (if u < X n ω then (1 : ℝ) else 0) = 1 := if_pos h
+      · have e1 : (if u < X n ω then (1 : ℝ) else 0) = 1 := ite_eq_left h
         rw [e1]
         constructor
         · intro e; exact Or.inr ⟨by linarith, h⟩
         · rintro (⟨_, h'⟩ | ⟨e, _⟩)
           · exact absurd h h'
           · linarith
-      · have e1 : (if u < X n ω then (1 : ℝ) else 0) = 0 := if_neg h
+      · have e1 : (if u < X n ω then (1 : ℝ) else 0) = 0 := ite_eq_right h
         rw [e1, add_zero]
         constructor
         · intro e; exact Or.inl ⟨e, h⟩
@@ -187,7 +187,7 @@ theorem exceed_law {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (X i)) (h
     | zero =>
       have hempty : {ω | exceed X u n ω = ((0 : ℕ) : ℝ) - 1} = ∅ := by
         ext ω
-        simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, Nat.cast_zero]
+        simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, Nat.cast_zero]
         intro h
         linarith [exceed_nonneg X u n ω]
       rw [hempty, measureReal_empty, ih 0, binom_succ_zero]
@@ -257,7 +257,7 @@ theorem fewer_than_r_exceedances {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measur
       ⋃ j ∈ range r, {ω | exceed X (a n * z + b n) n ω = j} := by
     intro n
     ext ω
-    simp only [Set.mem_setOf_eq, Set.mem_iUnion, Finset.mem_range, exists_prop]
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Finset.mem_range, exists_prop]
     constructor
     · intro h
       rw [exceed_natCast] at h ⊢
@@ -284,12 +284,12 @@ theorem fewer_than_r_exceedances {X : ℕ → Ω → ℝ} (hmeas : ∀ i, Measur
 theorem tail_mul {ξ z x : ℝ} (hz : 0 < 1 + ξ * z) (hx : 0 < 1 + ξ * x) :
     tail ξ (z + (1 + ξ * z) * x) = tail ξ z * tail ξ x := by
   by_cases hξ : ξ = 0
-  · simp only [tail, if_pos hξ]
+  · simp only [tail, ite_eq_left hξ]
     subst hξ
     rw [← exp_add]
     congr 1
     ring
-  · simp only [tail, if_neg hξ]
+  · simp only [tail, ite_eq_right hξ]
     rw [show 1 + ξ * (z + (1 + ξ * z) * x) = (1 + ξ * z) * (1 + ξ * x) by ring,
       Real.mul_rpow hz.le hx.le]
 

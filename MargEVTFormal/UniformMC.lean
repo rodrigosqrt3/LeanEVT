@@ -334,8 +334,3 @@ theorem uniform_mc_inversion (h : MCHyp μ law Gc traj) {a b p zT : ℝ}
 end MonteCarlo
 
 end MargEVT
-
-#print axioms MargEVT.uniform_of_monotone_pointwise
-#print axioms MargEVT.quantile_tendsto
-#print axioms MargEVT.uniform_mc_convergence
-#print axioms MargEVT.uniform_mc_inversion

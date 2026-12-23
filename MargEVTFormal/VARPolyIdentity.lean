@@ -11,7 +11,7 @@ import MargEVTFormal.VARCompanion
 For the companion matrix `F` of a VAR(p) we prove the polynomial identity
 `det(I - z F) = det(I - Σ_{i=1}^p Φ_i z^i)` for all `z`, over any field
 (`det_one_sub_smul_companion`). `VARCompanion` only shows that both sides vanish at the same
-`z`; this identity closes item 4 of its hypotheses. See the dissertation, Chapter 3, and
+`z`. See the dissertation, Chapter 3, and
 Lütkepohl (2005), §2.1.
 
 ## Proof sketch
@@ -75,7 +75,7 @@ theorem mul_elimU (z : K) :
       split_ifs with hjk
       · simp [mulVec, dotProduct, Matrix.one_apply] <;> ring
       · simp [mulVec, dotProduct]
-    simp only [hrow, elimL, elimU, of_apply, if_true, Finset.mul_sum]
+    simp only [hrow, elimL, elimU, of_apply, ite_true, Finset.mul_sum]
     congr 1
     · by_cases hj : j = 0
       · subst hj; simp
@@ -85,20 +85,20 @@ theorem mul_elimU (z : K) :
     · refine Finset.sum_congr rfl fun k _ => ?_
       split_ifs <;> ring
   · rw [companion_mulVec_succ]
-    simp only [elimL, elimU, of_apply, Fin.succ_ne_zero, if_false]
+    simp only [elimL, elimU, of_apply, Fin.succ_ne_zero, ite_false]
     have hv : ∀ x : Fin (m + 1), x.val = x.val := fun _ => rfl
     by_cases h1 : j ≤ i'.castSucc
     · have h2 : j ≤ i'.succ := le_trans h1 (Fin.castSucc_le_succ i')
       have h3 : j ≠ i'.succ := by
         intro h; rw [h] at h1; exact absurd h1 (not_le.2 Fin.castSucc_lt_succ)
-      rw [if_pos h1, if_pos h2, if_neg h3]
+      rw [ite_eq_left h1, ite_eq_left h2, ite_eq_right h3]
       have he : i'.succ.val - j.val = (i'.castSucc.val - j.val) + 1 := by
         have := Fin.le_def.1 h1
-        simp only [Fin.val_succ, Fin.coe_castSucc] at this ⊢
+        simp only [Fin.val_succ, Fin.val_castSucc] at this ⊢
         omega
       rw [he, pow_succ]
       ring
-    · rw [if_neg h1]
+    · rw [ite_eq_right h1]
       by_cases h2 : j ≤ i'.succ
       · have h3 : j = i'.succ := by
           apply Fin.ext
@@ -107,10 +107,10 @@ theorem mul_elimU (z : K) :
             intro h; exact h1 (Fin.le_def.2 (by simpa using h))
           simp only [Fin.val_succ] at a1 ⊢
           omega
-        rw [if_pos h2, if_pos h3, h3, Nat.sub_self, pow_zero]
+        rw [ite_eq_left h2, ite_eq_left h3, h3, Nat.sub_self, pow_zero]
         ring
       · have h3 : j ≠ i'.succ := fun h => h2 (le_of_eq h)
-        rw [if_neg h2, if_neg h3]
+        rw [ite_eq_right h2, ite_eq_right h3]
         ring
 
 /-- `L` is block upper triangular. -/
@@ -118,15 +118,15 @@ lemma elimL_blockTriangular (z : K) : BlockTriangular (elimL Φ z) Prod.fst := b
   intro r c hlt
   have hr : r.1 ≠ 0 := by
     intro h; rw [h] at hlt; exact absurd hlt (not_lt.2 (Fin.zero_le _))
-  simp only [elimL, of_apply, if_neg hr]
-  rw [if_neg (ne_of_lt hlt)]
+  simp only [elimL, of_apply, ite_eq_right hr]
+  rw [ite_eq_right (ne_of_lt hlt)]
 
 /-- `U` is block lower triangular. -/
 lemma elimU_blockTriangular (z : K) :
     BlockTriangular (elimU (ι := ι) (m := m) z) (fun x => OrderDual.toDual x.1) := by
   intro r c hlt
   have h : r.1 < c.1 := OrderDual.toDual_lt_toDual.1 hlt
-  simp only [elimU, of_apply, if_neg (not_le.2 h)]
+  simp only [elimU, of_apply, ite_eq_right (not_le.2 h)]
 
 /-- The diagonal blocks of `U` are identities, so `det U = 1`. -/
 lemma det_elimU (z : K) : det (elimU (ι := ι) (m := m) z) = 1 := by
@@ -137,16 +137,16 @@ lemma det_elimU (z : K) : det (elimU (ι := ι) (m := m) z) = 1 := by
     have hxy : x.1 = y.1 := by
       have := hx.trans hy.symm
       exact OrderDual.toDual_inj.1 this
-    simp only [toSquareBlock_def, toBlock_apply, elimU, of_apply, hxy, le_refl, if_true,
+    simp only [toSquareBlock_def, toBlock_apply, elimU, of_apply, hxy, le_refl, ite_true,
       Nat.sub_self, pow_zero, one_mul]
     rw [Matrix.one_apply, Matrix.one_apply]
     by_cases h2 : x.2 = y.2
     · have : (⟨x, hx⟩ : {i // OrderDual.toDual i.1 = k}) = ⟨y, hy⟩ :=
         Subtype.ext (Prod.ext hxy h2)
-      rw [if_pos h2, if_pos this]
+      rw [ite_eq_left h2, ite_eq_left this]
     · have : (⟨x, hx⟩ : {i // OrderDual.toDual i.1 = k}) ≠ ⟨y, hy⟩ := by
         intro h; exact h2 (congrArg (fun w => w.1.2) h)
-      rw [if_neg h2, if_neg this]
+      rw [ite_eq_right h2, ite_eq_right this]
   rw [this, det_one]
 
 /-- The `(0,0)` block of `L` is `I - Σ z^{k+1} Φ_k` and the other diagonal blocks are
@@ -159,15 +159,16 @@ lemma det_elimL (z : K) : det (elimL Φ z) = revDet Φ z := by
       ext ⟨x, hx⟩ ⟨y, hy⟩
       have hx0 : x.1 ≠ 0 := by rw [hx]; exact Fin.succ_ne_zero i
       have hxy : y.1 = x.1 := hy.trans hx.symm
-      simp only [toSquareBlock_def, toBlock_apply, elimL, of_apply, if_neg hx0, if_pos hxy]
+      simp only [toSquareBlock_def, toBlock_apply, elimL, of_apply, ite_eq_right hx0, ite_eq_left
+          hxy]
       rw [Matrix.one_apply, Matrix.one_apply]
       by_cases h2 : x.2 = y.2
       · have : (⟨x, hx⟩ : {r // r.1 = i.succ}) = ⟨y, hy⟩ :=
           Subtype.ext (Prod.ext hxy.symm h2)
-        rw [if_pos h2, if_pos this]
+        rw [ite_eq_left h2, ite_eq_left this]
       · have : (⟨x, hx⟩ : {r // r.1 = i.succ}) ≠ ⟨y, hy⟩ := by
           intro h; exact h2 (congrArg (fun w => w.1.2) h)
-        rw [if_neg h2, if_neg this]
+        rw [ite_eq_right h2, ite_eq_right this]
     rw [this, det_one]
   simp only [hsucc, Finset.prod_const_one, mul_one]
   -- block 0, reindexed by ι
@@ -180,7 +181,7 @@ lemma det_elimL (z : K) : det (elimL Φ z) = revDet Φ z := by
   congr 1
   ext a c
   simp only [submatrix_apply, toSquareBlock_def, toBlock_apply, elimL, of_apply, e,
-    Equiv.coe_fn_mk, if_true, Fin.zero_le, Fin.val_zero, Nat.sub_zero, sub_apply,
+    Equiv.coe_fn_mk, ite_true, Fin.zero_le, Fin.val_zero, Nat.sub_zero, sub_apply,
     Finset.sum_apply, smul_apply, smul_eq_mul]
   simp [Matrix.sub_apply, Matrix.sum_apply, Matrix.smul_apply]
 
@@ -193,8 +194,3 @@ theorem det_one_sub_smul_companion (z : K) :
 
 end VARPolyIdentity
 end MargEVT
-
-#print axioms MargEVT.VARPolyIdentity.mul_elimU
-#print axioms MargEVT.VARPolyIdentity.det_elimU
-#print axioms MargEVT.VARPolyIdentity.det_elimL
-#print axioms MargEVT.VARPolyIdentity.det_one_sub_smul_companion

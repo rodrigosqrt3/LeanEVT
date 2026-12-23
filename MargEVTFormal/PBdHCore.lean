@@ -38,7 +38,7 @@ lemma tail_zero (ξ : ℝ) : tail ξ 0 = 1 := by
 
 lemma tail_eq_exp {ξ z : ℝ} (hξ : ξ ≠ 0) (h : 0 < 1 + ξ * z) :
     tail ξ z = exp (-(log (1 + ξ * z) / ξ)) := by
-  rw [tail, if_neg hξ, rpow_def_of_pos h]
+  rw [tail, ite_eq_right hξ, rpow_def_of_pos h]
   congr 1; ring
 
 lemma tail_pos {ξ z : ℝ} (h : 0 < 1 + ξ * z) : 0 < tail ξ z := by
@@ -70,12 +70,12 @@ lemma log_div_neg {ξ z : ℝ} (hξ : ξ ≠ 0) (h : 0 < 1 + ξ * z) (hz : z < 0
 
 lemma tail_lt_one {ξ z : ℝ} (h : 0 < 1 + ξ * z) (hz : 0 < z) : tail ξ z < 1 := by
   by_cases hξ : ξ = 0
-  · simp only [tail, if_pos hξ, exp_lt_one_iff]; linarith
+  · simp only [tail, ite_eq_left hξ, exp_lt_one_iff]; linarith
   · rw [tail_eq_exp hξ h, exp_lt_one_iff]; linarith [log_div_pos hξ h hz]
 
 lemma one_lt_tail {ξ z : ℝ} (h : 0 < 1 + ξ * z) (hz : z < 0) : 1 < tail ξ z := by
   by_cases hξ : ξ = 0
-  · simp only [tail, if_pos hξ, one_lt_exp_iff]; linarith
+  · simp only [tail, ite_eq_left hξ, one_lt_exp_iff]; linarith
   · rw [tail_eq_exp hξ h, one_lt_exp_iff]; linarith [log_div_neg hξ h hz]
 
 /-! ### From `p_n^n → e^{-τ}` to `n(1 - p_n) → τ` -/

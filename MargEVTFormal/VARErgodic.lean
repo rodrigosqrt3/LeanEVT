@@ -20,8 +20,8 @@ shift is ergodic, its measurable factor is also ergodic").
 the canonical innovations are i.i.d. with law `ν`, the path solves `V_t = ε_t + F V_{t−1}`
 almost surely, and its law is stationary and ergodic.
 
-Uniqueness among stationary solutions is proved in `VARUnique`. Gaussianity is not
-formalized.
+Uniqueness among stationary solutions is proved in `VARUnique`, and Gaussianity in
+`VARGaussian`.
 -/
 
 open MeasureTheory ProbabilityTheory Function

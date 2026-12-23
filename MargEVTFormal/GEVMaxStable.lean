@@ -55,15 +55,15 @@ theorem maxStable_ne {μ σ ξ : ℝ} (hσ : 0 < σ) (hξ : ξ ≠ 0) {n : ℕ} 
     field_simp
     ring
   unfold gevCDF
-  rw [if_neg hξ, if_neg hξ, key]
+  rw [ite_eq_right hξ, ite_eq_right hξ, key]
   by_cases hs : 0 < s
-  · rw [if_pos (mul_pos hc hs), if_pos hs, ← exp_natCast_mul]
+  · rw [ite_eq_left (mul_pos hc hs), ite_eq_left hs, ← exp_natCast_mul]
     congr 1
     have hcpow : c ^ (-1 / ξ) = (n : ℝ)⁻¹ := by
       rw [hcdef, ← rpow_mul hn0.le, show ξ * (-1 / ξ) = -1 by field_simp, rpow_neg_one]
     rw [mul_rpow hc.le hs.le, hcpow, mul_neg, ← mul_assoc, mul_inv_cancel₀ hn0.ne', one_mul]
   · have hcs : ¬ 0 < c * s := fun h => hs (pos_of_mul_pos_right h hc.le)
-    rw [if_neg hcs, if_neg hs]
+    rw [ite_eq_right hcs, ite_eq_right hs]
     split_ifs
     · exact zero_pow (by omega)
     · exact one_pow n
@@ -73,7 +73,7 @@ theorem maxStable_gumbel {μ σ : ℝ} (hσ : 0 < σ) {n : ℕ} (hn : 1 ≤ n) (
     gevCDF μ σ 0 (z + σ * log n) ^ n = gevCDF μ σ 0 z := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   unfold gevCDF
-  rw [if_pos rfl, if_pos rfl, ← exp_natCast_mul]
+  rw [ite_eq_left rfl, ite_eq_left rfl, ← exp_natCast_mul]
   congr 1
   have h : (z + σ * log n - μ) / σ = (z - μ) / σ + log n := by
     field_simp
@@ -90,9 +90,9 @@ theorem gev_mem_own_MDA {μ σ ξ : ℝ} (hσ : 0 < σ) (z : ℝ) :
   filter_upwards [eventually_ge_atTop 1] with n hn
   by_cases hξ : ξ = 0
   · subst hξ
-    rw [if_pos rfl, if_pos rfl, one_mul]
+    rw [ite_eq_left rfl, ite_eq_left rfl, one_mul]
     exact (maxStable_gumbel hσ hn z).symm
-  · rw [if_neg hξ, if_neg hξ]
+  · rw [ite_eq_right hξ, ite_eq_right hξ]
     exact (maxStable_ne hσ hξ hn z).symm
 
 /-! ## Examples of domains of attraction -/
@@ -115,7 +115,7 @@ theorem exp_attraction (z : ℝ) :
   refine (tendsto_one_add_div_pow_exp (-exp (-z))).congr' ?_
   filter_upwards [tendsto_log_nat.eventually_ge_atTop (-z), eventually_ge_atTop 1] with n hlog hn
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-  rw [Fexp, if_pos (by linarith), neg_add, exp_add, exp_neg (log n), exp_log hn0]
+  rw [Fexp, ite_eq_left (by linarith), neg_add, exp_add, exp_neg (log n), exp_log hn0]
   congr 1
   field_simp
   ring
@@ -133,7 +133,7 @@ theorem pareto_attraction {α : ℝ} (hα : 0 < α) (z : ℝ) :
   have hexp : -1 / (1 / α) = -α := by field_simp
   by_cases hz : 0 < z
   · have hG : gevCDF 1 (1 / α) (1 / α) z = exp (-z ^ (-α)) := by
-      simp only [gevCDF, if_neg hξ, hs, if_pos hz, hexp]
+      simp only [gevCDF, ite_eq_right hξ, hs, ite_eq_left hz, hexp]
     rw [hG]
     refine (tendsto_one_add_div_pow_exp (-z ^ (-α))).congr' ?_
     have hpow : Tendsto (fun n : ℕ => (n : ℝ) ^ (1 / α)) atTop atTop :=
@@ -145,20 +145,20 @@ theorem pareto_attraction {α : ℝ} (hα : 0 < α) (z : ℝ) :
       rwa [one_div_mul_cancel hz.ne'] at this
     have hrp : ((n : ℝ) ^ (1 / α)) ^ (-α) = (n : ℝ)⁻¹ := by
       rw [← rpow_mul hn0.le, show 1 / α * -α = -1 by field_simp, rpow_neg_one]
-    rw [Fpareto, if_pos hge, mul_rpow (rpow_nonneg hn0.le _) hz.le, hrp]
+    rw [Fpareto, ite_eq_left hge, mul_rpow (rpow_nonneg hn0.le _) hz.le, hrp]
     congr 1
     field_simp
     ring
   · have hG : gevCDF 1 (1 / α) (1 / α) z = 0 := by
       have hpos : 0 < 1 / α := by positivity
-      simp only [gevCDF, if_neg hξ, hs, if_neg hz, if_pos hpos]
+      simp only [gevCDF, ite_eq_right hξ, hs, ite_eq_right hz, ite_eq_left hpos]
     rw [hG]
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ge_atTop 1] with n hn
     have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
     have hle : (n : ℝ) ^ (1 / α) * z ≤ 0 :=
       mul_nonpos_of_nonneg_of_nonpos (rpow_nonneg hn0.le _) (not_lt.1 hz)
-    rw [Fpareto, if_neg (by linarith), zero_pow (by omega)]
+    rw [Fpareto, ite_eq_right (by linarith), zero_pow (by omega)]
 
 /-- The distribution function of `Uniform(0, 1)`. -/
 noncomputable def Funif (x : ℝ) : ℝ := if x < 0 then 0 else if x ≤ 1 then x else 1
@@ -171,7 +171,7 @@ theorem uniform_attraction (z : ℝ) :
   have hs : 1 + -1 * ((z - -1) / 1) = -z := by ring
   by_cases hz : z < 0
   · have hG : gevCDF (-1) 1 (-1) z = exp z := by
-      simp only [gevCDF, if_neg hξ, hs, if_pos (neg_pos.2 hz)]
+      simp only [gevCDF, ite_eq_right hξ, hs, ite_eq_left (neg_pos.2 hz)]
       norm_num
     rw [hG]
     refine (tendsto_one_add_div_pow_exp z).congr' ?_
@@ -188,10 +188,10 @@ theorem uniform_attraction (z : ℝ) :
     have h2 : 1 + z / n ≤ 1 := by
       have : z / n < 0 := div_neg_of_neg_of_pos hz hn0
       linarith
-    rw [Funif, if_neg (not_lt.2 h1), if_pos h2]
+    rw [Funif, ite_eq_right (not_lt.2 h1), ite_eq_left h2]
   · have hG : gevCDF (-1) 1 (-1) z = 1 := by
       have hz' : ¬ 0 < -z := by linarith [not_lt.1 hz]
-      simp only [gevCDF, if_neg hξ, hs, if_neg hz']
+      simp only [gevCDF, ite_eq_right hξ, hs, ite_eq_right hz']
       norm_num
     rw [hG]
     refine tendsto_const_nhds.congr' ?_
@@ -200,18 +200,10 @@ theorem uniform_attraction (z : ℝ) :
     have h1 : 1 ≤ 1 + z / n := by
       have : 0 ≤ z / n := div_nonneg (not_lt.1 hz) hn0.le
       linarith
-    rw [Funif, if_neg (by linarith)]
+    rw [Funif, ite_eq_right (by linarith)]
     split_ifs with h
     · rw [le_antisymm h h1, one_pow]
     · rw [one_pow]
 
 end GEVMaxStable
 end MargEVT
-
-#print axioms MargEVT.GEVMaxStable.maxStable_ne
-#print axioms MargEVT.GEVMaxStable.maxStable_gumbel
-#print axioms MargEVT.GEVMaxStable.gev_mem_own_MDA
-#print axioms MargEVT.GEVMaxStable.Fexp_eq_cdf
-#print axioms MargEVT.GEVMaxStable.exp_attraction
-#print axioms MargEVT.GEVMaxStable.pareto_attraction
-#print axioms MargEVT.GEVMaxStable.uniform_attraction

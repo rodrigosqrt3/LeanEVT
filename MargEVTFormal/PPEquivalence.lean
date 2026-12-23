@@ -44,6 +44,7 @@ noncomputable def ppTailMeasure (μ σ ξ z : ℝ) : ℝ :=
 /-- The GEV distribution function, with the Gumbel form at `ξ = 0`. -/
 noncomputable def gevCdf (μ σ ξ z : ℝ) : ℝ :=
   if ξ = 0 then exp (-exp (-((z - μ) / σ)))
+  else if 0 < ξ ∧ 1 + ξ * (z - μ) / σ ≤ 0 then 0
   else exp (-(max (1 + ξ * (z - μ) / σ) 0) ^ (-1 / ξ))
 
 /-- `P(M ≤ z) := exp(-Λ(A_z))`, the Poisson void probability. -/
@@ -75,7 +76,7 @@ lemma neg_bracket_rpow_hasDerivAt {μ σ ξ y : ℝ} (hσ : 0 < σ) (hξ : ξ �
   have e1 : ξ / σ * (-1 / ξ) = -σ⁻¹ := by field_simp
   have e : -(ξ / σ * (-1 / ξ) * ppBracket μ σ ξ y ^ (-1 / ξ - 1))
       = ppIntensity μ σ ξ y := by
-    rw [e1, ppIntensity, if_neg hξ, if_pos hq]; ring
+    rw [e1, ppIntensity, ite_eq_right hξ, ite_eq_left hq]; ring
   rw [e] at h
   exact h
 
@@ -89,7 +90,7 @@ lemma tail_integral_gumbel {μ σ : ℝ} (hσ : 0 < σ) (z : ℝ) :
         (-(exp (-((y - μ) / σ)) * -(1 / σ))) y :=
       (((hasDerivAt_id' y).sub_const μ).div_const σ).neg.exp.neg
     have e : -(exp (-((y - μ) / σ)) * -(1 / σ)) = ppIntensity μ σ 0 y := by
-      rw [ppIntensity, if_pos rfl]; ring
+      rw [ppIntensity, ite_eq_left rfl]; ring
     rw [e] at h
     exact h
   have hlim : Tendsto (fun y => -exp (-((y - μ) / σ))) atTop (𝓝 0) := by
@@ -205,10 +206,10 @@ theorem tail_integral {μ σ ξ z : ℝ} (hσ : 0 < σ) (hz : ξ < 0 ∨ 0 < ppB
     ppTailMeasure μ σ ξ z = gpdSurv ξ σ (z - μ) := by
   unfold gpdSurv
   rcases lt_trichotomy ξ 0 with hξ | hξ | hξ
-  · rw [if_neg hξ.ne, tail_integral_neg hσ hξ]; rfl
-  · subst hξ; rw [if_pos rfl, tail_integral_gumbel hσ]
+  · rw [ite_eq_right hξ.ne, tail_integral_neg hσ hξ]; rfl
+  · subst hξ; rw [ite_eq_left rfl, tail_integral_gumbel hσ]
   · have hz' : 0 < ppBracket μ σ ξ z := hz.resolve_left (not_lt.2 hξ.le)
-    rw [if_neg hξ.ne', tail_integral_pos hσ hξ hz']
+    rw [ite_eq_right hξ.ne', tail_integral_pos hσ hξ hz']
     unfold ppBracket at hz' ⊢
     rw [max_eq_left hz'.le]
 
@@ -230,8 +231,14 @@ lemma tail_ok {μ σ ξ u z : ℝ} (hσ : 0 < σ) (hu : 0 < ppBracket μ σ ξ u
 GEV(μ, σ, ξ) distribution function at `z`. -/
 theorem pp_gev {μ σ ξ u z : ℝ} (hσ : 0 < σ) (hu : 0 < 1 + ξ * (u - μ) / σ) (huz : u < z) :
     ppVoidProb μ σ ξ z = gevCdf μ σ ξ z := by
+  have h := tail_ok hσ hu huz.le
+  have hb : ¬ (0 < ξ ∧ 1 + ξ * (z - μ) / σ ≤ 0) := by
+    rintro ⟨h1, h2⟩
+    rcases h with h | h
+    · linarith
+    · exact absurd h (not_lt.2 h2)
   unfold ppVoidProb gevCdf
-  rw [tail_integral hσ (tail_ok hσ hu huz.le)]
+  rw [tail_integral hσ h, ite_eq_right hb]
   unfold gpdSurv
   split_ifs <;> rfl
 
@@ -258,7 +265,3 @@ theorem pp_gpd {μ σ ξ u y : ℝ} (hσ : 0 < σ) (hβ : 0 < gpdScale μ σ ξ 
       gpdSurv_ratio hσ hu']
 
 end MargEVT
-
-#print axioms MargEVT.tail_integral
-#print axioms MargEVT.pp_gev
-#print axioms MargEVT.pp_gpd
