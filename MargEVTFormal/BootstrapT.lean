@@ -17,10 +17,14 @@ We show that it contains `z` exactly when the statistic `X = (log ẑ − log z)
 random quantiles converge in probability to `a` and `b`, then the coverage tends to
 `F(b) − F(a)` (`coverage_tendsto`).
 
+The convergence of the quantiles follows from that of the conditional distribution functions
+`H_n` (`quantile_tendsto`), which gives `coverage_bootstrap_t`.
+
 ## Not formalized
 
-The two hypotheses: the limit of the statistic (which requires a consistent `s`) and the
-consistency of the bootstrap quantiles. Nothing is said on the accuracy of higher order.
+The two hypotheses of `coverage_bootstrap_t`: the limit of the statistic (which requires a
+consistent `s`) and `H_n(x) → Φ(x)` in probability for the bootstrap. Nothing is said on the
+accuracy of higher order.
 -/
 
 open MeasureTheory Filter Topology Set Real
@@ -159,6 +163,68 @@ theorem coverage_tendsto (hX : ∀ n, Measurable (X n))
     exact Or.inl ⟨by linarith [g1.1], by linarith [g2.2]⟩
   rw [Real.dist_eq, abs_lt] at h1 h2 h3 a1 a2 b1 b2 ⊢
   constructor <;> linarith [h1.1, h2.2, h3.2, a1.2, a2.1, b1.1, b2.2]
+
+/-! ### Convergence of the bootstrap quantiles -/
+
+/-- The quantile of order `α` of a distribution function `H`. -/
+noncomputable def quantile (H : ℝ → ℝ) (α : ℝ) : ℝ := sInf {x | α ≤ H x}
+
+/-- If `H(l) < α ≤ H(r)` for a non-decreasing `H`, the quantile lies in `[l, r]`. -/
+lemma quantile_mem_Icc {H : ℝ → ℝ} (hH : Monotone H) {α l r : ℝ} (hl : H l < α) (hr : α ≤ H r) :
+    quantile H α ∈ Icc l r := by
+  have hlow : ∀ x ∈ {x | α ≤ H x}, l ≤ x := by
+    intro x (hx : α ≤ H x)
+    by_contra h
+    exact absurd (hx.trans (hH (le_of_not_ge h))) (not_le.2 hl)
+  exact ⟨le_csInf ⟨r, hr⟩ hlow, csInf_le ⟨l, hlow⟩ hr⟩
+
+/-- **Consistency of the quantiles.** Let `H_n(ω, ·)` be random non-decreasing functions with
+`H_n(x) → F(x)` in probability for every `x`, where `F` is strictly increasing. Then the quantile
+of order `F(c)` of `H_n` converges to `c` in probability. -/
+theorem quantile_tendsto {H : ℕ → Ω → ℝ → ℝ} (hmono : ∀ n ω, Monotone (H n ω))
+    (hF : StrictMono F)
+    (hH : ∀ x, ∀ ε > 0, Tendsto (fun n => P.real {ω | ε ≤ |H n ω x - F x|}) atTop (𝓝 0))
+    (c : ℝ) :
+    ∀ ε > 0, Tendsto (fun n => P.real {ω | ε ≤ |quantile (H n ω) (F c) - c|}) atTop (𝓝 0) := by
+  intro ε hε
+  have h1 : F (c - ε / 2) < F c := hF (by linarith)
+  have h2 : F c < F (c + ε / 2) := hF (by linarith)
+  set η := min (F c - F (c - ε / 2)) (F (c + ε / 2) - F c) with hηdef
+  have hη : 0 < η := lt_min (by linarith) (by linarith)
+  have hbad := (hH (c - ε / 2) η hη).add (hH (c + ε / 2) η hη)
+  rw [add_zero] at hbad
+  refine squeeze_zero (fun n => measureReal_nonneg) (fun n => ?_) hbad
+  refine (measureReal_mono fun ω hω => ?_).trans (measureReal_union_le _ _)
+  by_contra h
+  simp only [mem_union, mem_ofPred_eq, not_or, not_le, abs_lt] at h
+  obtain ⟨⟨_, p2⟩, p3, _⟩ := h
+  have hl : H n ω (c - ε / 2) < F c := by
+    have := min_le_left (F c - F (c - ε / 2)) (F (c + ε / 2) - F c)
+    rw [← hηdef] at this
+    linarith
+  have hr : F c ≤ H n ω (c + ε / 2) := by
+    have := min_le_right (F c - F (c - ε / 2)) (F (c + ε / 2) - F c)
+    rw [← hηdef] at this
+    linarith
+  obtain ⟨q1, q2⟩ := quantile_mem_Icc (hmono n ω) hl hr
+  have : |quantile (H n ω) (F c) - c| ≤ ε / 2 := abs_le.2 ⟨by linarith, by linarith⟩
+  have hω' : ε ≤ |quantile (H n ω) (F c) - c| := hω
+  linarith
+
+/-- **Coverage of the bootstrap-t interval.** If `P(X_n ≤ x) → F(x)` and the bootstrap
+distribution functions satisfy `H_n(x) → F(x)` in probability, with `F` continuous and strictly
+increasing, then the coverage with the quantiles of orders `F(a)` and `F(b)` tends to
+`F(b) − F(a)`. -/
+theorem coverage_bootstrap_t {H : ℕ → Ω → ℝ → ℝ} (hX : ∀ n, Measurable (X n))
+    (hXF : ∀ x, Tendsto (fun n => P.real {ω | X n ω ≤ x}) atTop (𝓝 (F x)))
+    (hc : Continuous F) (hF : StrictMono F) (hmono : ∀ n ω, Monotone (H n ω))
+    (hH : ∀ x, ∀ ε > 0, Tendsto (fun n => P.real {ω | ε ≤ |H n ω x - F x|}) atTop (𝓝 0))
+    (hab : a < b) :
+    Tendsto (fun n => P.real {ω | quantile (H n ω) (F a) ≤ X n ω ∧
+      X n ω ≤ quantile (H n ω) (F b)}) atTop (𝓝 (F b - F a)) :=
+  coverage_tendsto (lo := fun n ω => quantile (H n ω) (F a))
+    (hi := fun n ω => quantile (H n ω) (F b)) hX hXF hc hab
+    (quantile_tendsto hmono hF hH a) (quantile_tendsto hmono hF hH b)
 
 end BootstrapT
 end MargEVT
