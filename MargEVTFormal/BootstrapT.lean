@@ -20,9 +20,14 @@ random quantiles converge in probability to `a` and `b`, then the coverage tends
 The convergence of the quantiles follows from that of the conditional distribution functions
 `H_n` (`quantile_tendsto`), which gives `coverage_bootstrap_t`.
 
+The steps of Slutsky type used to obtain the limit of a studentized statistic are
+`tendsto_prob_le_random` and its corollaries `tendsto_div` and `tendsto_add`, stated for a fixed
+data set.
+
 ## Not formalized
 
-The two hypotheses of `coverage_bootstrap_t`: the limit of the statistic (which requires a
+Passing from a fixed data set to convergence in probability over the data. The two hypotheses of
+`coverage_bootstrap_t`: the limit of the statistic (which requires a
 consistent `s`) and `H_n(x) → Φ(x)` in probability for the bootstrap. Nothing is said on the
 accuracy of higher order.
 -/
@@ -225,6 +230,91 @@ theorem coverage_bootstrap_t {H : ℕ → Ω → ℝ → ℝ} (hX : ∀ n, Measu
   coverage_tendsto (lo := fun n ω => quantile (H n ω) (F a))
     (hi := fun n ω => quantile (H n ω) (F b)) hX hXF hc hab
     (quantile_tendsto hmono hF hH a) (quantile_tendsto hmono hF hH b)
+
+/-! ### Slutsky-type steps -/
+
+/-- If `P(X_n ≤ x) → F(x)` with `F` continuous and `A_n → c` in probability, then
+`P(X_n ≤ A_n) → F(c)`. -/
+theorem tendsto_prob_le_random {A : ℕ → Ω → ℝ} {c : ℝ}
+    (hF : ∀ x, Tendsto (fun n => P.real {ω | X n ω ≤ x}) atTop (𝓝 (F x))) (hc : Continuous F)
+    (hA : ∀ ε > 0, Tendsto (fun n => P.real {ω | ε ≤ |A n ω - c|}) atTop (𝓝 0)) :
+    Tendsto (fun n => P.real {ω | X n ω ≤ A n ω}) atTop (𝓝 (F c)) := by
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  obtain ⟨δ0, hδ0, hFδ⟩ := Metric.continuous_iff.1 hc c (ε / 4) (by positivity)
+  set δ := δ0 / 2 with hδdef
+  have hδ : 0 < δ := by positivity
+  have h1 := hFδ (c + δ) (by
+    rw [Real.dist_eq, add_sub_cancel_left, abs_of_pos hδ]; linarith)
+  have h2 := hFδ (c - δ) (by
+    rw [Real.dist_eq, show c - δ - c = -δ by ring, abs_neg, abs_of_pos hδ]; linarith)
+  obtain ⟨N1, hN1⟩ := Metric.tendsto_atTop.1 (hF (c + δ)) (ε / 4) (by positivity)
+  obtain ⟨N2, hN2⟩ := Metric.tendsto_atTop.1 (hF (c - δ)) (ε / 4) (by positivity)
+  obtain ⟨N3, hN3⟩ := Metric.tendsto_atTop.1 (hA δ hδ) (ε / 4) (by positivity)
+  refine ⟨max N1 (max N2 N3), fun n hn => ?_⟩
+  have g1 := hN1 n (le_trans (le_max_left _ _) hn)
+  have g2 := hN2 n (le_trans ((le_max_left _ _).trans (le_max_right _ _)) hn)
+  have g3 := hN3 n (le_trans ((le_max_right _ _).trans (le_max_right _ _)) hn)
+  set B := {ω | δ ≤ |A n ω - c|} with hB
+  have good : ∀ ω, ω ∉ B → c - δ < A n ω ∧ A n ω < c + δ := by
+    intro ω hω
+    simp only [hB, mem_ofPred_eq, not_le, abs_lt] at hω
+    exact ⟨by linarith [hω.1], by linarith [hω.2]⟩
+  have up : P.real {ω | X n ω ≤ A n ω} ≤ P.real {ω | X n ω ≤ c + δ} + P.real B := by
+    have hs : {ω | X n ω ≤ A n ω} ⊆ {ω | X n ω ≤ c + δ} ∪ B := by
+      intro ω (hω : X n ω ≤ A n ω)
+      by_cases h : ω ∈ B
+      · exact Or.inr h
+      exact Or.inl (show X n ω ≤ c + δ by linarith [(good ω h).2])
+    exact (measureReal_mono hs).trans (measureReal_union_le _ _)
+  have low : P.real {ω | X n ω ≤ c - δ} ≤ P.real {ω | X n ω ≤ A n ω} + P.real B := by
+    have hs : {ω | X n ω ≤ c - δ} ⊆ {ω | X n ω ≤ A n ω} ∪ B := by
+      intro ω (hω : X n ω ≤ c - δ)
+      by_cases h : ω ∈ B
+      · exact Or.inr h
+      exact Or.inl (show X n ω ≤ A n ω by linarith [(good ω h).1])
+    exact (measureReal_mono hs).trans (measureReal_union_le _ _)
+  rw [Real.dist_eq, abs_lt] at g1 g2 g3 h1 h2 ⊢
+  constructor <;> linarith [g1.2, g2.1, g3.2, h1.2, h2.1]
+
+/-- Division by a consistent scale: `Y_n > 0` and `Y_n → 1` in probability. -/
+theorem tendsto_div {Y : ℕ → Ω → ℝ} (hY : ∀ n ω, 0 < Y n ω)
+    (hF : ∀ x, Tendsto (fun n => P.real {ω | X n ω ≤ x}) atTop (𝓝 (F x))) (hc : Continuous F)
+    (hY1 : ∀ ε > 0, Tendsto (fun n => P.real {ω | ε ≤ |Y n ω - 1|}) atTop (𝓝 0)) (x : ℝ) :
+    Tendsto (fun n => P.real {ω | X n ω / Y n ω ≤ x}) atTop (𝓝 (F x)) := by
+  have hA : ∀ ε > 0, Tendsto (fun n => P.real {ω | ε ≤ |x * Y n ω - x|}) atTop (𝓝 0) := by
+    intro ε hε
+    have hx : 0 < |x| + 1 := by positivity
+    refine squeeze_zero (fun n => measureReal_nonneg) (fun n => ?_)
+      (hY1 (ε / (|x| + 1)) (div_pos hε hx))
+    refine measureReal_mono fun ω (hω : ε ≤ |x * Y n ω - x|) => ?_
+    change ε / (|x| + 1) ≤ |Y n ω - 1|
+    rw [div_le_iff₀ hx]
+    rw [show x * Y n ω - x = x * (Y n ω - 1) by ring, abs_mul] at hω
+    nlinarith [abs_nonneg (Y n ω - 1)]
+  have h := tendsto_prob_le_random hF hc hA
+  have heq : ∀ n, {ω | X n ω / Y n ω ≤ x} = {ω | X n ω ≤ x * Y n ω} := by
+    intro n
+    ext ω
+    exact div_le_iff₀ (hY n ω)
+  simpa only [heq] using h
+
+/-- A negligible remainder: `R_n → 0` in probability. -/
+theorem tendsto_add {R : ℕ → Ω → ℝ}
+    (hF : ∀ x, Tendsto (fun n => P.real {ω | X n ω ≤ x}) atTop (𝓝 (F x))) (hc : Continuous F)
+    (hR : ∀ ε > 0, Tendsto (fun n => P.real {ω | ε ≤ |R n ω|}) atTop (𝓝 0)) (x : ℝ) :
+    Tendsto (fun n => P.real {ω | X n ω + R n ω ≤ x}) atTop (𝓝 (F x)) := by
+  have hA : ∀ ε > 0, Tendsto (fun n => P.real {ω | ε ≤ |x - R n ω - x|}) atTop (𝓝 0) := by
+    intro ε hε
+    have : ∀ n ω, x - R n ω - x = -R n ω := fun n ω => by ring
+    simpa only [this, abs_neg] using hR ε hε
+  have h := tendsto_prob_le_random hF hc hA
+  have heq : ∀ n, {ω | X n ω + R n ω ≤ x} = {ω | X n ω ≤ x - R n ω} := by
+    intro n
+    ext ω
+    change X n ω + R n ω ≤ x ↔ X n ω ≤ x - R n ω
+    constructor <;> intro h <;> linarith
+  simpa only [heq] using h
 
 end BootstrapT
 end MargEVT
