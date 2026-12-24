@@ -1,0 +1,164 @@
+/-
+Copyright (c) 2026 Rodrigo Villa. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rodrigo Villa
+-/
+import Mathlib
+
+/-!
+# First-order validity of a bootstrap-t interval with an inflated standard error
+
+For an estimate `ẑ` with total standard error `s`, the interval is
+`[ẑ exp(−q_hi s/ẑ), ẑ exp(−q_lo s/ẑ)]`, where `q_lo, q_hi` are bootstrap quantiles of the
+studentized statistic and `s² = se² + se_cov²` adds the variance due to the covariates.
+
+We show that it contains `z` exactly when the statistic `X = (log ẑ − log z)/(s/ẑ)` lies in
+`[q_lo, q_hi]` (`mem_interval_iff`), and that if `P(X ≤ x) → F(x)` for a continuous `F` and the
+random quantiles converge in probability to `a` and `b`, then the coverage tends to
+`F(b) − F(a)` (`coverage_tendsto`).
+
+## Not formalized
+
+The two hypotheses: the limit of the statistic (which requires a consistent `s`) and the
+consistency of the bootstrap quantiles. Nothing is said on the accuracy of higher order.
+-/
+
+open MeasureTheory Filter Topology Set Real
+
+namespace MargEVT
+namespace BootstrapT
+
+/-- The interval contains `z` if and only if the statistic lies between the two quantiles. -/
+theorem mem_interval_iff {zhat z s qlo qhi : ℝ} (hzhat : 0 < zhat) (hz : 0 < z) (hs : 0 < s) :
+    (zhat * exp (-qhi * s / zhat) ≤ z ∧ z ≤ zhat * exp (-qlo * s / zhat)) ↔
+      qlo ≤ (log zhat - log z) / (s / zhat) ∧ (log zhat - log z) / (s / zhat) ≤ qhi := by
+  have hr : 0 < s / zhat := div_pos hs hzhat
+  have h : ∀ q : ℝ, log (zhat * exp (-q * s / zhat)) = log zhat - q * (s / zhat) := by
+    intro q
+    rw [log_mul hzhat.ne' (exp_pos _).ne', log_exp]
+    ring
+  rw [← log_le_log_iff (mul_pos hzhat (exp_pos _)) hz,
+    ← log_le_log_iff hz (mul_pos hzhat (exp_pos _)), h, h, le_div_iff₀ hr, div_le_iff₀ hr]
+  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+  {X lo hi : ℕ → Ω → ℝ} {F : ℝ → ℝ} {a b : ℝ}
+
+/-- `P(X_n < x) → F(x)` when `P(X_n ≤ x) → F(x)` for every `x` and `F` is continuous. -/
+lemma tendsto_prob_lt (_hX : ∀ n, Measurable (X n))
+    (hF : ∀ x, Tendsto (fun n => P.real {ω | X n ω ≤ x}) atTop (𝓝 (F x)))
+    (hc : Continuous F) (x : ℝ) :
+    Tendsto (fun n => P.real {ω | X n ω < x}) atTop (𝓝 (F x)) := by
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  obtain ⟨δ, hδ, hδF⟩ := Metric.continuous_iff.1 hc x (ε / 2) (by positivity)
+  have hy : dist (x - δ / 2) x < δ := by
+    rw [Real.dist_eq, show x - δ / 2 - x = -(δ / 2) by ring, abs_neg,
+      abs_of_pos (by positivity)]
+    linarith
+  have h1 := hδF _ hy
+  obtain ⟨N1, hN1⟩ := Metric.tendsto_atTop.1 (hF (x - δ / 2)) (ε / 2) (by positivity)
+  obtain ⟨N2, hN2⟩ := Metric.tendsto_atTop.1 (hF x) ε hε
+  refine ⟨max N1 N2, fun n hn => ?_⟩
+  have h2 := hN1 n (le_trans (le_max_left _ _) hn)
+  have h3 := hN2 n (le_trans (le_max_right _ _) hn)
+  have hlow : P.real {ω | X n ω ≤ x - δ / 2} ≤ P.real {ω | X n ω < x} :=
+    measureReal_mono fun ω (h : X n ω ≤ x - δ / 2) => show X n ω < x by linarith
+  have hup : P.real {ω | X n ω < x} ≤ P.real {ω | X n ω ≤ x} :=
+    measureReal_mono fun ω (h : X n ω < x) => h.le
+  rw [Real.dist_eq, abs_lt] at h1 h2 h3 ⊢
+  constructor <;> linarith [h1.1, h2.1, h3.2]
+
+/-- The probability of a fixed closed interval. -/
+lemma tendsto_prob_Icc (hX : ∀ n, Measurable (X n))
+    (hF : ∀ x, Tendsto (fun n => P.real {ω | X n ω ≤ x}) atTop (𝓝 (F x)))
+    (hc : Continuous F) {c d : ℝ} (hcd : c ≤ d) :
+    Tendsto (fun n => P.real {ω | c ≤ X n ω ∧ X n ω ≤ d}) atTop (𝓝 (F d - F c)) := by
+  have h : ∀ n, P.real {ω | c ≤ X n ω ∧ X n ω ≤ d} =
+      P.real {ω | X n ω ≤ d} - P.real {ω | X n ω < c} := by
+    intro n
+    have hsub : {ω | X n ω < c} ⊆ {ω | X n ω ≤ d} :=
+      fun ω (h : X n ω < c) => show X n ω ≤ d by linarith
+    rw [← measureReal_sdiff hsub (measurableSet_lt (hX n) measurable_const)]
+    congr 1
+    ext ω
+    simp only [Set.mem_sdiff, mem_ofPred_eq, not_lt]
+    exact and_comm
+  simp_rw [h]
+  exact (hF d).sub (tendsto_prob_lt hX hF hc c)
+
+/-- **Coverage with random quantiles.** If `P(X_n ≤ x) → F(x)` with `F` continuous and
+`lo_n → a`, `hi_n → b` in probability, `a < b`, then `P(lo_n ≤ X_n ≤ hi_n) → F(b) − F(a)`. -/
+theorem coverage_tendsto (hX : ∀ n, Measurable (X n))
+    (hF : ∀ x, Tendsto (fun n => P.real {ω | X n ω ≤ x}) atTop (𝓝 (F x)))
+    (hc : Continuous F) (hab : a < b)
+    (hlo : ∀ ε > 0, Tendsto (fun n => P.real {ω | ε ≤ |lo n ω - a|}) atTop (𝓝 0))
+    (hhi : ∀ ε > 0, Tendsto (fun n => P.real {ω | ε ≤ |hi n ω - b|}) atTop (𝓝 0)) :
+    Tendsto (fun n => P.real {ω | lo n ω ≤ X n ω ∧ X n ω ≤ hi n ω}) atTop
+      (𝓝 (F b - F a)) := by
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  -- a margin `δ` on each side
+  obtain ⟨δa, hδa, hFa⟩ := Metric.continuous_iff.1 hc a (ε / 4) (by positivity)
+  obtain ⟨δb, hδb, hFb⟩ := Metric.continuous_iff.1 hc b (ε / 4) (by positivity)
+  set δ := min (min (δa / 2) (δb / 2)) ((b - a) / 4) with hδdef
+  have hδ : 0 < δ :=
+    lt_min (lt_min (by positivity) (by positivity)) (by linarith)
+  have hδ1 : δ ≤ δa / 2 := (min_le_left _ _).trans (min_le_left _ _)
+  have hδ2 : δ ≤ δb / 2 := (min_le_left _ _).trans (min_le_right _ _)
+  have hδ3 : δ ≤ (b - a) / 4 := min_le_right _ _
+  have near : ∀ y x δ' : ℝ, |y - x| = δ → δ ≤ δ' / 2 → 0 < δ' → dist y x < δ' := by
+    intro y x δ' h1 h2 h3
+    rw [Real.dist_eq, h1]
+    linarith
+  have habs : ∀ x : ℝ, |x + δ - x| = δ ∧ |x - δ - x| = δ := by
+    intro x
+    constructor
+    · rw [add_sub_cancel_left, abs_of_pos hδ]
+    · rw [show x - δ - x = -δ by ring, abs_neg, abs_of_pos hδ]
+  have a1 := hFa _ (near _ _ _ (habs a).1 hδ1 hδa)
+  have a2 := hFa _ (near _ _ _ (habs a).2 hδ1 hδa)
+  have b1 := hFb _ (near _ _ _ (habs b).1 hδ2 hδb)
+  have b2 := hFb _ (near _ _ _ (habs b).2 hδ2 hδb)
+  -- limits of the fixed intervals and of the bad events
+  have hin := tendsto_prob_Icc hX hF hc (c := a + δ) (d := b - δ) (by linarith)
+  have hout := tendsto_prob_Icc hX hF hc (c := a - δ) (d := b + δ) (by linarith)
+  have hbad := (hlo δ hδ).add (hhi δ hδ)
+  rw [add_zero] at hbad
+  obtain ⟨N1, hN1⟩ := Metric.tendsto_atTop.1 hin (ε / 4) (by positivity)
+  obtain ⟨N2, hN2⟩ := Metric.tendsto_atTop.1 hout (ε / 4) (by positivity)
+  obtain ⟨N3, hN3⟩ := Metric.tendsto_atTop.1 hbad (ε / 4) (by positivity)
+  refine ⟨max N1 (max N2 N3), fun n hn => ?_⟩
+  have h1 := hN1 n (le_trans (le_max_left _ _) hn)
+  have h2 := hN2 n (le_trans ((le_max_left _ _).trans (le_max_right _ _)) hn)
+  have h3 := hN3 n (le_trans ((le_max_right _ _).trans (le_max_right _ _)) hn)
+  set B := {ω | δ ≤ |lo n ω - a|} ∪ {ω | δ ≤ |hi n ω - b|} with hB
+  set T := {ω | lo n ω ≤ X n ω ∧ X n ω ≤ hi n ω} with hT
+  have hBle : P.real B ≤
+      P.real {ω | δ ≤ |lo n ω - a|} + P.real {ω | δ ≤ |hi n ω - b|} :=
+    measureReal_union_le _ _
+  have good : ∀ ω, ω ∉ B → (a - δ < lo n ω ∧ lo n ω < a + δ) ∧
+      (b - δ < hi n ω ∧ hi n ω < b + δ) := by
+    intro ω hω
+    simp only [hB, mem_union, mem_ofPred_eq, not_or, not_le, abs_lt] at hω
+    obtain ⟨⟨p1, p2⟩, p3, p4⟩ := hω
+    exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+  have low : P.real {ω | a + δ ≤ X n ω ∧ X n ω ≤ b - δ} ≤ P.real T + P.real B := by
+    refine (measureReal_mono fun ω hω => ?_).trans (measureReal_union_le T B)
+    by_cases h : ω ∈ B
+    · exact Or.inr h
+    obtain ⟨g1, g2⟩ := good ω h
+    obtain ⟨x1, x2⟩ := hω
+    exact Or.inl ⟨by linarith [g1.2], by linarith [g2.1]⟩
+  have up : P.real T ≤ P.real {ω | a - δ ≤ X n ω ∧ X n ω ≤ b + δ} + P.real B := by
+    refine (measureReal_mono fun ω hω => ?_).trans (measureReal_union_le _ B)
+    by_cases h : ω ∈ B
+    · exact Or.inr h
+    obtain ⟨g1, g2⟩ := good ω h
+    obtain ⟨x1, x2⟩ := hω
+    exact Or.inl ⟨by linarith [g1.1], by linarith [g2.2]⟩
+  rw [Real.dist_eq, abs_lt] at h1 h2 h3 a1 a2 b1 b2 ⊢
+  constructor <;> linarith [h1.1, h2.2, h3.2, a1.2, a2.1, b1.1, b2.2]
+
+end BootstrapT
+end MargEVT

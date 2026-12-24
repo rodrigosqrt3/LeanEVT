@@ -27,7 +27,7 @@ ORDER="Backtest BootstrapVariance GEVMaxStable ExtremalIndex FiniteHorizonVar GE
 GPDQuantile ConditionalRL ExtremalDependence ReturnLevel ImplicitSensitivity IntegralC1 ImplicitSensitivityDominated JensenGap JensenGapJoint KKTFarkas LassoKKT AdaptiveBIC MCRootCLT UniformLLNDeriv
 MCRootSE ModifiedScale PPEquivalence NHPPLikelihood PBdHExamples PenaltyTransfer Residuals
 FTGAffine FTGFunctional FTGQuantile FTGTypes FTGRealT FTGClassification PBdHCore PBdH PBdHConverse GEVLimit PoissonUnification PoissonBlocks PoissonLevels ResidualsIndep PoissonCount PoissonIncrements ShapeBound ShapeBoundGEV UniformMC VARStable VARCompanion VARMAInfinity VARMAInfinityL2 ShiftErgodic VARErgodic VARUnique VARGaussian
-VARPolyIdentity WaitingTime RootFinding MRL SimMetrics MomentLevel"
+VARPolyIdentity WaitingTime RootFinding MRL SimMetrics MomentLevel BootstrapT OracleSupport"
 [ $# -gt 0 ] && ORDER="$*"
 
 : > build_sequential.log

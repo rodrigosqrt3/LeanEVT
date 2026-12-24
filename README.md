@@ -31,7 +31,8 @@ Dissertation-specific results:
 - point-process likelihood and its relation to the GEV and GPD parameterizations
   (`NHPPLikelihood`, `PPEquivalence`, `ModifiedScale`);
 - KKT conditions and BIC for the adaptive LASSO (`LassoKKT`, `KKTFarkas`, `AdaptiveBIC`,
-  `PenaltyTransfer`);
+  `PenaltyTransfer`), and the support lemma for the asymptotics of the estimator
+  (`OracleSupport`);
 - marginal return levels: existence, uniqueness, Jensen gap, Monte Carlo root and its central
   limit theorem, sensitivity (`ReturnLevel`, `JensenGap`, `JensenGapJoint`, `UniformMC`,
   `UniformLLNDeriv`, `MCRootCLT`, `MCRootSE`, `RootFinding`, `ConditionalRL`,
@@ -42,7 +43,7 @@ Dissertation-specific results:
   `VARPolyIdentity`, `VARMAInfinity`, `VARMAInfinityL2`, `ShiftErgodic`, `VARErgodic`,
   `VARUnique`, `VARGaussian`);
 - residual diagnostics and evaluation (`Residuals`, `ResidualsIndep`, `PoissonCount`,
-  `PoissonIncrements`, `Backtest`, `SimMetrics`, `BootstrapVariance`, `WaitingTime`, `FiniteHorizonVar`);
+  `PoissonIncrements`, `Backtest`, `SimMetrics`, `BootstrapVariance`, `BootstrapT`, `WaitingTime`, `FiniteHorizonVar`);
 - shape-parameter bounds (`ShapeBound`, `ShapeBoundGEV`).
 
 Each file's header says what it proves and what it leaves out.
