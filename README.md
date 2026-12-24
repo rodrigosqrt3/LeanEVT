@@ -35,7 +35,8 @@ Dissertation-specific results:
 - marginal return levels: existence, uniqueness, Jensen gap, Monte Carlo root and its central
   limit theorem, sensitivity (`ReturnLevel`, `JensenGap`, `JensenGapJoint`, `UniformMC`,
   `UniformLLNDeriv`, `MCRootCLT`, `MCRootSE`, `RootFinding`, `ConditionalRL`,
-  `ImplicitSensitivity`, `IntegralC1`, `ImplicitSensitivityDominated`);
+  `ImplicitSensitivity`, `IntegralC1`, `ImplicitSensitivityDominated`), and bounds from the mean
+  and variance of the annual tail measure (`MomentLevel`);
 - the VAR covariate model: stability, the MA(∞) representation, and the stationary solution,
   which is ergodic, unique, and a Gaussian process for Gaussian innovations (`VARStable`, `VARCompanion`,
   `VARPolyIdentity`, `VARMAInfinity`, `VARMAInfinityL2`, `ShiftErgodic`, `VARErgodic`,
